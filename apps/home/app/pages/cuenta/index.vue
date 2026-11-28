@@ -1,5 +1,5 @@
 <template>
-  <!-- La cuenta de la familia (0018; Luis, 2026-11-27), opcional, con la barra de la familia y en su card. Sin ella,
+  <!-- La cuenta de la familia (0020; Luis, 2026-11-27), opcional, con la barra de la familia y en su card. Sin ella,
        entrar con correo y PIN («Olvidé Mi PIN» lleva al código por correo; crearla está en el menú). Con ella, su correo,
        cambiar el PIN, cerrar sesión y, en la papelera junto al título, eliminarla. -->
   <div class="ui-panel ui-panel-body mx-auto w-full max-w-md">

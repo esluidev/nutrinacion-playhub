@@ -3,7 +3,7 @@ import type { Avance } from './catalogo'
 import { GENEROS } from './perfiles'
 import type { Genero, Perfil } from './perfiles'
 
-// La cuenta del adulto (0018, tarea 025): los perfiles, lo que terminó cada uno y dónde iba suben a la cuenta y bajan a
+// La cuenta del adulto (0020, tarea 025): los perfiles, lo que terminó cada uno y dónde iba suben a la cuenta y bajan a
 // cada dispositivo donde se entre. De cada perfil gana el cambio más nuevo; uno eliminado viaja marcado, sin sus datos,
 // para quitarlo de los demás dispositivos. Sin dibujo ni Vue, con sus pruebas (tests/cuenta.test.ts).
 
