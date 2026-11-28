@@ -35,8 +35,8 @@
 
     <UiAlert v-if="error" tone="danger" class="mt-4">{{ error }}</UiAlert>
 
-    <!-- Recién dado de alta: su enlace de acceso a Educators se crea y sale por correo; aquí se
-         copia si el correo no llega. Al cerrar, vuelve a donde se pidió el alta. -->
+    <!-- Recién dado de alta: su invitación se crea y sale por correo; aquí se copia el enlace si el
+         correo no llega. Al cerrar, vuelve a donde se pidió el alta. -->
     <EducadorAcceso :educador-id="recienCreado" crear-al-abrir @close="navigateTo(volverA)" />
 
     <div class="mt-5 flex items-center justify-end gap-3">
@@ -109,7 +109,7 @@ async function submit() {
     return
   }
   toast.success(reactivado ? t('educators.reactivated') : t('educators.added'))
-  // Su acceso a Educators: un enlace que sale por correo (y se puede copiar) en el diálogo.
+  // Su invitación: un enlace que sale por correo (y se puede copiar) en el diálogo.
   if (id) recienCreado.value = id
   else navigateTo(volverA.value)
 }

@@ -1,13 +1,11 @@
 <template>
-  <!-- El acceso de un educador a Educators (0013): un enlace, como las invitaciones. Sin PIN es su
-       «Enlace de Acceso» (primer acceso); con PIN, «Restablecer PIN». Al crearlo sale por correo y
-       dice cómo quedó el envío; mientras siga pendiente se ve qué enlace es, cuándo se creó y vence,
-       se copia, se reenvía y se revoca. -->
-  <UiDialog :open="!!educador" :title="titulo" :split="!!enlaceVigente" @update:open="(v) => { if (!v) emit('close') }">
+  <!-- La invitación de un educador (0013, 0019): un enlace, como las de administradores y colaboradores. Al crearla
+       sale por correo y dice cómo quedó el envío; mientras siga pendiente se ve el enlace, cuándo se creó y vence, se
+       copia, se reenvía y se revoca. Con él el educador acepta: si no tiene cuenta, elige su PIN; si ya la tiene, entra.
+       Admin no ve ni restablece el PIN de nadie: quien lo olvida pide un código a su correo desde Educators. -->
+  <UiDialog :open="!!educador" :title="t('educators.accessLink')" :split="!!enlaceVigente" @update:open="(v) => { if (!v) emit('close') }">
     <template v-if="educador">
-      <p class="ui-text">
-        {{ t('educators.accessIntro', { nombre: educador.nombre }) }} <strong class="text-ink">{{ educador.email }}</strong> {{ t('educators.accessIntro2') }}
-      </p>
+      <p class="ui-text">{{ t('educators.accessIntro', { nombre: educador.nombre }) }} <strong class="text-ink">{{ educador.email }}</strong>.</p>
 
       <!-- El correo de este momento: enviándose (neutro), enviado (lima) o sin salir (coral, falta) -->
       <UiAlert v-if="envio" class="mt-4" :tone="TONO[envio]" :icon="ICONO[envio]">
@@ -15,31 +13,24 @@
         <UiButton v-if="envio === 'fallido'" class="mt-3" tone="neutral" size="sm" icon="retry" @click="enviar">{{ t('invMail.retry') }}</UiButton>
       </UiAlert>
 
-      <!-- El enlace pendiente: qué enlace es, cuándo se creó y vence, y cómo quedó su correo -->
+      <!-- El enlace pendiente: cuándo se creó y vence, y cómo quedó su correo -->
       <div v-if="enlaceVigente" class="mt-4 rounded-control border border-line bg-canvas px-5 py-4">
-        <p class="eyebrow mb-1">{{ conPin ? t('educators.linkReset') : t('educators.linkFirst') }}</p>
+        <p class="eyebrow mb-1">{{ t('educators.linkFirst') }}</p>
         <p class="select-all break-all font-mono text-caption font-semibold text-ink">{{ url || '…' }}</p>
         <p class="ui-caption mt-2">{{ fechas }}</p>
         <InvitacionCorreo v-if="!envio" class="mt-1" :enviado-en="enlaceVigente.correoEnviadoEn" :error="enlaceVigente.correoError" />
-        <!-- Revocar: coral (quitar) -->
-        <button type="button" class="ui-link mt-2 text-caption" data-tone="coral" @click="revocando = true">{{ t('educators.revokeLink') }}</button>
       </div>
-      <p v-if="enlaceVigente && conPin" class="ui-caption mt-3">{{ t('educators.linkResetNote') }}</p>
-
-      <template v-if="!enlaceVigente">
-        <p v-if="educador.enlace?.vencido" class="ui-caption mt-4">{{ t('educators.linkExpired', { fecha: fechaCorta(educador.enlace.expiraEn, locale) }) }}</p>
-        <p class="ui-caption mt-4">{{ conPin ? t('educators.hasPin') : t('educators.noPin') }}</p>
-      </template>
+      <p v-else-if="educador.enlace?.vencido" class="ui-caption mt-4">{{ t('educators.linkExpired', { fecha: fechaCorta(educador.enlace.expiraEn, locale) }) }}</p>
     </template>
 
     <template #actions>
       <template v-if="enlaceVigente">
+        <!-- Revocar: coral (quitar) -->
+        <UiButton variant="ghost" tone="coral" icon="ban" @click="revocando = true">{{ t('invLink.revoke') }}</UiButton>
         <UiButton tone="neutral" icon="send" :loading="envio === 'enviando'" @click="enviar">{{ t('invMail.resend') }}</UiButton>
         <UiButton icon="copy" @click="copiar">{{ t('educators.copyLink') }}</UiButton>
       </template>
-      <UiButton v-else :loading="creando" icon="link" @click="crear">
-        {{ conPin ? t('educators.createLinkPin') : t('educators.createLink') }}
-      </UiButton>
+      <UiButton v-else :loading="creando" icon="send" @click="crear">{{ t('educators.createLink') }}</UiButton>
     </template>
   </UiDialog>
 
@@ -52,7 +43,7 @@
     @update:open="(v) => (revocando = v)"
     @confirm="revocar"
   >
-    <p>{{ t(conPin ? 'educators.revokeLinkWarnPin' : 'educators.revokeLinkWarn', { nombre: educador?.nombre ?? '' }) }}</p>
+    <p>{{ t('educators.revokeLinkWarn', { nombre: educador?.nombre ?? '' }) }}</p>
   </UiConfirmDialog>
 </template>
 
@@ -60,7 +51,7 @@
 import type { UiTone } from '@playhub/ui/app/utils/ui-tones'
 import type { UiIconName } from '@playhub/ui/app/utils/ui-icons'
 
-// `crearAlAbrir`: el alta de un educador abre el diálogo y su enlace se crea y se envía solo.
+// `crearAlAbrir`: el alta de un educador abre el diálogo y su invitación se crea y se envía sola.
 const props = defineProps<{ educadorId: number | null, crearAlAbrir?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 
@@ -70,9 +61,6 @@ const { educators, crearAcceso, revocarAcceso, enviarCorreoAcceso } = useEducato
 
 const educador = computed(() => (props.educadorId === null ? null : educators.value.find(e => e.id === props.educadorId) ?? null))
 const enlaceVigente = computed(() => (educador.value?.enlace && !educador.value.enlace.vencido ? educador.value.enlace : null))
-// Con PIN, el enlace es para restablecerlo; sin él, el de primer acceso.
-const conPin = computed(() => educador.value?.acceso === 'pin')
-const titulo = computed(() => (conPin.value ? t('educators.resetPin') : t('educators.accessLink')))
 const fechas = computed(() => {
   const e = enlaceVigente.value
   if (!e) return ''
@@ -113,7 +101,7 @@ async function enviar() {
   envio.value = r.ok ? 'enviado' : 'fallido'
 }
 
-// Crear el enlace y mandarlo por correo enseguida, como al crear una invitación.
+// Crear la invitación y mandarla por correo enseguida, como las de administradores.
 async function crear() {
   const id = props.educadorId
   if (id === null || creando.value) return
@@ -127,7 +115,7 @@ async function crear() {
   await enviar()
 }
 
-// Revocar el pendiente, como una invitación: deja de valer y el diálogo vuelve a ofrecer crear otro.
+// Revocar la pendiente: su enlace deja de valer y el diálogo vuelve a ofrecer enviar otra.
 async function revocar() {
   const id = props.educadorId
   if (id === null) return
@@ -153,7 +141,7 @@ watch(() => props.educadorId, (id) => {
   envio.value = null
   motivo.value = ''
   revocando.value = false
-  // Con PIN (un alta que reactivó a alguien que ya lo tenía), no hace falta enlace.
-  if (id !== null && props.crearAlAbrir && !enlaceVigente.value && !conPin.value) crear()
+  // Quien ya aceptó (un alta que reactivó a alguien que ya estaba en la organización) no necesita otra.
+  if (id !== null && props.crearAlAbrir && !enlaceVigente.value && educador.value?.acceso !== 'aceptada') crear()
 }, { immediate: true })
 </script>

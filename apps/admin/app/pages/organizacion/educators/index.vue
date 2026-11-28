@@ -58,13 +58,12 @@
         <span class="text-body font-semibold tabular-nums text-muted">{{ row.talleres }}</span>
       </template>
       <template #cell-acceso="{ row }">
-        <!-- Solo avisa lo pendiente o lo que falta: sin PIN, con su enlace (sol) o sin él (coral); con PIN, un enlace
-             para restablecerlo sin usar (sol). Con PIN y nada pendiente, en texto. -->
-        <UiBadge v-if="row.acceso !== 'pin'" :tone="enlacePendiente(row) ? 'sun' : 'coral'" class="whitespace-nowrap">
-          {{ enlacePendiente(row) ? t('educators.notActivated') : t('educators.noAccess') }}
+        <!-- Solo avisa lo pendiente o lo que falta: con su enlace vigente (sol) o sin él (coral: no se envió, venció o
+             se revocó). Aceptada, en texto. -->
+        <UiBadge v-if="row.acceso !== 'aceptada'" :tone="enlacePendiente(row) ? 'sun' : 'coral'" class="whitespace-nowrap">
+          {{ enlacePendiente(row) ? t('educators.invitePending') : t('educators.notInvited') }}
         </UiBadge>
-        <UiBadge v-else-if="enlacePendiente(row)" tone="sun" class="whitespace-nowrap">{{ t('educators.pinResetPending') }}</UiBadge>
-        <span v-else class="text-body font-semibold text-muted">{{ t('educators.withPin') }}</span>
+        <span v-else class="text-body font-semibold text-muted">{{ t('educators.inviteAccepted') }}</span>
       </template>
       <template #cell-estado="{ row }">
         <UiBadge :tone="row.estado === 'activo' ? 'lime' : 'neutral'" :dot="row.estado === 'activo'">
@@ -72,17 +71,18 @@
         </UiBadge>
       </template>
       <template #cell-acciones="{ row }">
-        <!-- Acciones de tabla, neutras: su acceso a Educators (sin PIN, su enlace; con PIN, restablecerlo), editar y
+        <!-- Acciones de tabla, neutras: su invitación mientras no la acepte (verla, reenviarla o revocarla), editar y
              quitarlo (solo quien administra la organización: sin talleres dados se elimina; con talleres, se da de baja
              y la confirmación lo dice). -->
         <div class="flex items-center justify-end gap-2">
           <UiButton
+            v-if="row.acceso !== 'aceptada'"
             tone="neutral"
             size="sm"
-            :icon="row.acceso === 'pin' ? 'key' : 'link'"
+            icon="send"
             icon-only
-            :label="row.acceso === 'pin' ? t('educators.resetPin') : t('educators.accessLink')"
-            :title="row.acceso === 'pin' ? t('educators.resetPin') : t('educators.accessLink')"
+            :label="t('educators.accessLink')"
+            :title="t('educators.accessLink')"
             @click.stop="educadorAcceso = row.id"
           />
           <UiButton tone="neutral" size="sm" icon="pencil" icon-only :label="t('common.edit')" :title="t('common.edit')" @click.stop="navigateTo(`/organizacion/educators/${row.id}/editar`)" />
@@ -133,7 +133,7 @@
       </template>
     </UiDataTable>
 
-    <!-- Su acceso a Educators: el enlace de primer acceso o el de restablecer el PIN (0013) -->
+    <!-- Su invitación a Educators (0019) -->
     <EducadorAcceso :educador-id="educadorAcceso" @close="educadorAcceso = null" />
 
     <!-- Quitar a un educador: sin talleres dados se elimina; con talleres dados se da de baja (se conserva su historial).
@@ -229,7 +229,7 @@ async function confirmarEliminarGrupo() {
   toast.success(t('educators.groupDeleted'))
 }
 
-// ── Su acceso: el educador del diálogo ────────────────────────────────────────
+// ── Su invitación: el educador del diálogo ────────────────────────────────────────
 const educadorAcceso = ref<number | null>(null)
 const enlacePendiente = (e: Educator) => !!e.enlace && !e.enlace.vencido
 // El puesto y el teléfono llegan como «—» si no se guardaron: en la tabla no se escribe nada.

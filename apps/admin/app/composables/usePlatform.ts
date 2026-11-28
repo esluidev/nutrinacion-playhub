@@ -28,7 +28,7 @@ export interface UsoOrganizacion {
   personalizados: number
   talleres: number
   jornadas: number
-  educadores_sin_acceso: number   // aún no eligieron su PIN
+  educadores_sin_acceso: number   // no han aceptado su invitación (0019)
   talleres_proximos: number
   ultima_actividad: string | null
 }

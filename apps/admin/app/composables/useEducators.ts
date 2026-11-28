@@ -6,10 +6,11 @@
 // La carga es perezosa y por organización: al invocarse con un contexto distinto al último
 // cargado, se refresca solo.
 
-// La URL de Educators (`configuraciones.educators_url`, 0013), para el enlace de acceso.
+// La URL de Educators (`configuraciones.educators_url`, 0013), para el enlace de la invitación.
 export const urlDeEducators = () => urlDeApp('educators')
 
-// El enlace de acceso de un educador: abre en Educators la página donde elige su PIN.
+// El enlace de la invitación de un educador (0019): abre en Educators la página donde la acepta, eligiendo su PIN si
+// todavía no tiene cuenta.
 export function enlaceAcceso(base: string, token: string): string {
   return `${base}/acceso/${token}`
 }
@@ -30,9 +31,9 @@ export interface Educator {
   email: string
   telefono: string
   estado: 'activo' | 'inactivo'
-  // El acceso a Educators: con PIN o sin él todavía. El enlace de acceso (0013) va aparte: el
-  // pendiente se ve y se copia mientras no venza, también si ya tiene PIN (para elegir uno nuevo).
-  acceso: 'pin' | 'sin-pin'
+  // Su invitación (0019): aceptada (ya está en la organización con su cuenta) o pendiente. El enlace va aparte: se ve,
+  // se copia, se reenvía y se revoca mientras no venza. Admin no toca el PIN de nadie.
+  acceso: 'aceptada' | 'pendiente'
   enlace: EnlaceAcceso | null
   grupo: string            // primer grupo (chip de la card); '' si no está en ninguno
   grupos: string[]         // todos (la membresía real es N:M)
@@ -40,8 +41,7 @@ export interface Educator {
   talleres: number
 }
 
-// El enlace de acceso pendiente de un educador (0013) y cómo quedó su correo. Es de primer acceso
-// si aún no tiene PIN y para restablecerlo si ya lo tiene.
+// El enlace pendiente de la invitación de un educador (0013, 0019) y cómo quedó su correo.
 export interface EnlaceAcceso {
   token: string
   creadoEn: string | null
@@ -60,13 +60,15 @@ export interface EducadorDetalle {
   telefono: string | null
   profesion: string | null
   activo: boolean
+  // Aceptó la invitación: su correo es el de su cuenta y ya no se cambia (0019).
+  tieneCuenta?: boolean
 }
 
 const DEMO_EDUCATORS: Educator[] = [
-  { id: 1, nombre: 'Maria Lopez Hernandez', initials: 'ML', profesion: 'Nutrióloga', email: 'maria.lopez@nutrinacion.org', telefono: '+52 55 1234 5678', estado: 'activo', acceso: 'pin', enlace: null, grupo: 'Zona Norte', grupos: ['Zona Norte'], grupoIds: [1], talleres: 8 },
-  { id: 2, nombre: 'Carlos Ramirez Torres', initials: 'CR', profesion: 'Educador en Salud', email: 'carlos.ramirez@nutrinacion.org', telefono: '+52 55 2345 6789', estado: 'activo', acceso: 'pin', enlace: null, grupo: 'Zona Norte', grupos: ['Zona Norte'], grupoIds: [1], talleres: 5 },
-  { id: 3, nombre: 'Ana Torres Gutierrez', initials: 'AT', profesion: 'Psicóloga Infantil', email: 'ana.torres@nutrinacion.org', telefono: '+52 55 3456 7890', estado: 'activo', acceso: 'pin', enlace: null, grupo: 'Zona Sur', grupos: ['Zona Sur'], grupoIds: [2], talleres: 6 },
-  { id: 4, nombre: 'Pedro Sanchez Morales', initials: 'PS', profesion: 'Chef Educativo', email: 'pedro.sanchez@nutrinacion.org', telefono: '+52 55 4567 8901', estado: 'activo', acceso: 'pin', enlace: null, grupo: 'Zona Norte', grupos: ['Zona Norte'], grupoIds: [1], talleres: 4 },
+  { id: 1, nombre: 'Maria Lopez Hernandez', initials: 'ML', profesion: 'Nutrióloga', email: 'maria.lopez@nutrinacion.org', telefono: '+52 55 1234 5678', estado: 'activo', acceso: 'aceptada', enlace: null, grupo: 'Zona Norte', grupos: ['Zona Norte'], grupoIds: [1], talleres: 8 },
+  { id: 2, nombre: 'Carlos Ramirez Torres', initials: 'CR', profesion: 'Educador en Salud', email: 'carlos.ramirez@nutrinacion.org', telefono: '+52 55 2345 6789', estado: 'activo', acceso: 'aceptada', enlace: null, grupo: 'Zona Norte', grupos: ['Zona Norte'], grupoIds: [1], talleres: 5 },
+  { id: 3, nombre: 'Ana Torres Gutierrez', initials: 'AT', profesion: 'Psicóloga Infantil', email: 'ana.torres@nutrinacion.org', telefono: '+52 55 3456 7890', estado: 'activo', acceso: 'aceptada', enlace: null, grupo: 'Zona Sur', grupos: ['Zona Sur'], grupoIds: [2], talleres: 6 },
+  { id: 4, nombre: 'Pedro Sanchez Morales', initials: 'PS', profesion: 'Chef Educativo', email: 'pedro.sanchez@nutrinacion.org', telefono: '+52 55 4567 8901', estado: 'activo', acceso: 'aceptada', enlace: null, grupo: 'Zona Norte', grupos: ['Zona Norte'], grupoIds: [1], talleres: 4 },
 ]
 
 const DEMO_GROUPS: EducatorGroup[] = [
@@ -82,7 +84,7 @@ interface EducadorRow {
   telefono: string | null
   profesion: string | null
   activo: boolean
-  tiene_pin: boolean
+  tiene_cuenta: boolean | null
   acceso_token: string | null
   acceso_creado_en: string | null
   acceso_expira_en: string | null
@@ -130,7 +132,7 @@ export function useEducators() {
       supabase
         .from('educadores')
         .select(`
-          id, nombre, apellido, correo, telefono, profesion, activo, tiene_pin,
+          id, nombre, apellido, correo, telefono, profesion, activo, tiene_cuenta,
           acceso_token, acceso_creado_en, acceso_expira_en, acceso_correo_enviado_en, acceso_correo_error,
           educador_grupo_miembros!educador_grupo_miembros_educador_id_fkey ( grupo:educador_grupos ( id, nombre ) )
         `)
@@ -161,7 +163,7 @@ export function useEducators() {
           email: e.correo ?? '—',
           telefono: e.telefono ?? '—',
           estado: e.activo ? 'activo' : 'inactivo',
-          acceso: e.tiene_pin ? 'pin' : 'sin-pin',
+          acceso: e.tiene_cuenta ? 'aceptada' : 'pendiente',
           enlace: e.acceso_token && e.acceso_expira_en
             ? {
                 token: e.acceso_token,
@@ -364,15 +366,18 @@ export function useEducators() {
     }
     const { data } = await useSupabaseClient()
       .from('educadores')
-      .select('id, nombre, apellido, correo, telefono, profesion, activo')
+      .select('id, nombre, apellido, correo, telefono, profesion, activo, tiene_cuenta')
       .eq('id', educadorId)
       .is('deleted_at', null)
       .maybeSingle()
-    return data ?? null
+    if (!data) return null
+    const { tiene_cuenta, ...ficha } = data
+    return { ...ficha, tieneCuenta: !!tiene_cuenta }
   }
 
-  // Edita la ficha. El correo es con el que entra en Educators: cambiarlo cambia su entrada,
-  // pero no su PIN ni sus sesiones. Inactivo (`activo`): no se le asignan talleres nuevos (la base
+  // Edita la ficha. El correo es a donde llega su invitación: si se cambia antes de que la acepte, el enlace
+  // pendiente deja de valer (la base lo anula) y hay que enviarla otra vez; aceptada, el correo es el de su cuenta y
+  // no se manda (la base rechaza cambiarlo). Inactivo (`activo`): no se le asignan talleres nuevos (la base
   // lo rechaza) y no entra en Educators; su historial se conserva.
   async function updateEducador(educadorId: number, datos: Omit<EducadorDetalle, 'id'>) {
     if (demo) return { error: null }
@@ -381,7 +386,7 @@ export function useEducators() {
       .update({
         nombre: datos.nombre.trim(),
         apellido: datos.apellido?.trim() || null,
-        correo: datos.correo.trim().toLowerCase(),
+        ...(datos.tieneCuenta ? {} : { correo: datos.correo.trim().toLowerCase() }),
         telefono: datos.telefono?.trim() || null,
         profesion: datos.profesion?.trim() || null,
         activo: datos.activo,
@@ -407,9 +412,9 @@ export function useEducators() {
     return { error: null }
   }
 
-  // El enlace de acceso a Educators (0013), como las invitaciones: con él el educador ve su correo y
-  // elige su PIN, la primera vez o cuando lo olvidó. Vence a los 7 días y vale una vez; crear otro
-  // reemplaza al anterior. No toca su PIN ni sus sesiones hasta que lo use.
+  // La invitación del educador (0013, 0019): un enlace que le llega por correo. Con él acepta ser educador de la
+  // organización: si no tiene cuenta, elige su PIN; si ya la tiene, entra. Vence a los 7 días y vale una vez; crear
+  // otro reemplaza al anterior.
   async function crearAcceso(educadorId: number): Promise<{ token: string | null, error: string | null }> {
     if (demo) return { token: 'demo', error: null }
     const { data, error } = await useSupabaseClient().rpc('educador_crear_acceso', { p_educador_id: educadorId })
@@ -437,7 +442,7 @@ export function useEducators() {
     return { error: null }
   }
 
-  // Revoca el enlace pendiente, como una invitación: deja de valer. Su PIN, si lo tiene, sigue valiendo.
+  // Revoca la invitación pendiente: su enlace deja de valer.
   async function revocarAcceso(educadorId: number): Promise<{ error: string | null }> {
     if (demo) return { error: null }
     const { error } = await useSupabaseClient().rpc('educador_revocar_acceso', { p_educador_id: educadorId })

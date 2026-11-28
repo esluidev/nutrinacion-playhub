@@ -14,7 +14,8 @@
               v-model="form.correo"
               type="email"
               :label="t('educators.fEmail')"
-              :hint="t('educators.fEmailEditHint')"
+              :hint="educador?.tieneCuenta ? t('educators.fEmailAccountHint') : t('educators.fEmailEditHint')"
+              :disabled="educador?.tieneCuenta"
               required
             />
           </div>
@@ -77,7 +78,7 @@ definePageMeta({ layout: 'dashboard' })
 const { t } = useT()
 const route = useRoute()
 const { toast } = useToast()
-const { getEducadorDetalle, updateEducador, darDeBaja, tieneHistorial, eliminarEducador } = useEducators()
+const { getEducadorDetalle, updateEducador, darDeBaja, tieneHistorial, eliminarEducador, crearAcceso, enviarCorreoAcceso } = useEducators()
 const { orgActiva } = useContexto()
 
 const id = Number(route.params.id)
@@ -126,12 +127,24 @@ async function guardar() {
     return
   }
   saving.value = true
-  const { error: err } = await updateEducador(id, { ...form })
-  saving.value = false
+  const tieneCuenta = educador.value?.tieneCuenta
+  const correoNuevo = !tieneCuenta && form.correo.trim().toLowerCase() !== educador.value?.correo.trim().toLowerCase()
+  const { error: err } = await updateEducador(id, { ...form, tieneCuenta })
   if (err) {
+    saving.value = false
     error.value = err
     return
   }
+  // Con otro correo y la invitación sin aceptar, el enlace anterior ya no vale (la base lo anula): sale una nueva.
+  if (correoNuevo) {
+    const { error: sinEnlace } = await crearAcceso(id)
+    const envio = sinEnlace ? { ok: false, error: sinEnlace } : await enviarCorreoAcceso(id)
+    saving.value = false
+    if (envio.ok) toast.success(t('educators.inviteResent'))
+    else toast.error(t('invMail.failed', { motivo: sinPuntoFinal(envio.error ?? t('invMail.unreachable')) }))
+    return volver()
+  }
+  saving.value = false
   toast.success(t('educators.saved'))
   volver()
 }
