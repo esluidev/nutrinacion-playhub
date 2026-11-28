@@ -1184,11 +1184,16 @@ const deviceViews = computed<DeviceView[]>(() => [...devices.values()]
     return { id: device.id, nombre: nombres.value.get(device.id) ?? device.nombre, tono: device.tono, avatar: device.avatar, pausado, status }
   }))
 
-let noteTimer: ReturnType<typeof setTimeout> | undefined
+// La nota de un dispositivo dura 2 s y cada uno lleva la suya: con un solo temporizador para todos, anotar a otro antes
+// de que pasaran dejaba pegada la del primero, que ya no decía en qué escena iba.
+const noteTimers = new Map<string, ReturnType<typeof setTimeout>>()
 function noteDevice(device: Device, note: string) {
-  clearTimeout(noteTimer)
+  clearTimeout(noteTimers.get(device.id))
   device.note = note
-  noteTimer = setTimeout(() => { device.note = '' }, 2000)
+  noteTimers.set(device.id, setTimeout(() => {
+    device.note = ''
+    noteTimers.delete(device.id)
+  }, 2000))
 }
 
 const order = (device: Device, accion: 'pausa' | 'libera' | 'reinicio' | 'quitar') => {
@@ -1794,7 +1799,7 @@ onBeforeUnmount(() => {
   clearInterval(anotador)
   clearTimeout(pedidoSolicitudes)
   enviarPresencia()
-  clearTimeout(noteTimer)
+  noteTimers.forEach(timer => clearTimeout(timer))
   clearTimeout(burstTimer)
   channel?.close()
   cancelNarration()
