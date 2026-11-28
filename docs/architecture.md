@@ -3,7 +3,7 @@
 ## Topología
 
 ```text
-                 @playhub/ui  (UI Kit: capa de Nuxt que heredan las tres apps; UiRunner y el contrato del runner)
+                 @playhub/ui  (UI Kit: capa de Nuxt que heredan las cuatro apps; UiRunner y el contrato del runner)
          ┌─────────────────────┼──────────────────────┐
        Admin                 Player                Educators
   admin.nutrinacion.com  player.nutrinacion.com  educator.nutrinacion.com
@@ -11,10 +11,14 @@
          │          + gestión (superadmin)       prueba hasta la 006
          ▼                   │ registra el catálogo
      Supabase  ◀─────────────┘
-     (Auth de Admin y Player, PostgreSQL, RLS, Storage; Educators entra con correo + código por funciones, tarea 006)
+     (Auth de Admin, Player, Educators y la cuenta del hogar, PostgreSQL, RLS, Storage; el educador entra con correo y PIN, por invitación: decisión 014)
 
 Educators /workshops/<id>/play ── iframe ──▶ runner de Player
           ◀── listo · escena · terminado · salir ──   ── iniciar (guía) ──▶
+
+App del hogar (apps/home, play.nutrinacion.com; lee el catálogo del hogar; la cuenta opcional del adulto es de Supabase Auth y sus perfiles van por `hogar_*`)
+  /jugar/<clave>  ── iframe ──▶ runner de Player, en modo casa
+  /code/<código>  ── iframe ──▶ /workshop/join de Player y, aprobado, el runner en modo dispositivo
 ```
 
 Cada app vive en su subdominio y se despliega por separado. Para el navegador, los subdominios de `nutrinacion.com` son el mismo sitio: el iframe de Player dentro de Educators comparte almacenamiento y service worker con Player abierto directamente ([decisión 004](decisions/004-runner-incrustado.md)).
@@ -33,7 +37,7 @@ Las apps no comparten estado. El runner se incrusta con el contrato de [runner.m
 | De → a | Cómo | Qué viaja |
 |---|---|---|
 | Educators → Player | «Ejecutar» abre `/workshops/<id>/play?mode=live`, que incrusta `<player_url>/play/<clave>?mode=educator&lang=<idioma>` (el storyboard por su clave) (`configuraciones.player_url`) con `UiRunner`; «Ensayar», `?mode=rehearsal`, con el runner en modo `rehearsal` | Por URL, el storyboard y el idioma. Por mensaje (`iniciar`), la guía. Ningún dato personal ni sesión |
-| Player → Educators | El runner manda `escena`, `terminado` y `salir`. Con `terminado`, Educators pasa al feedback del taller; con `salir`, vuelve a donde estaba. Solo responde a los orígenes de Admin y Educators en la base (`configuraciones`) | Índice y carpeta de la escena. Nunca puntos ni respuestas |
+| Player → Educators | El runner manda `escena`, `terminado` y `salir`. Con `terminado`, Educators pasa al feedback del taller; con `salir`, vuelve a donde estaba. Solo responde a los orígenes de Admin, Educators y la app del hogar en la base (`configuraciones`) | Índice y carpeta de la escena. Nunca puntos ni respuestas |
 | Runner educador ↔ dispositivos | Simulado entre pestañas del mismo navegador (`BroadcastChannel`). El educador manda escena, pausa, reinicios y puntos; del dispositivo solo vuelve su presencia. El código para unirse («PH · 4821») es de prueba | Sin servicio de sesión real todavía |
 | App → runner: guía | La app que incrusta el runner se la pasa con `iniciar`. Educators la pide a la base con `educador_guia` (en el modo demo, `app/fixtures/guia-<slug>.json`) | Texto de la guía por escena, saneado al llegar |
 | Admin → Player | El detalle del storyboard de la organización incrusta el runner con `UiRunner` en modo `preview` y lo conduce desde su pie. El «Probar» de Platform aún abre otra pestaña con la URL de `configuraciones` (clave `player_url`); pasará a `UiRunner` (tarea 013) | Storyboard y escena |
@@ -54,7 +58,7 @@ Los seis pasos funcionan con Supabase local.
 
 - **App del hogar**: en marcha ([tarea 025](../tasks/025-app-del-hogar.md)); solo Nutrinación publica para ella.
 
-- **Sesión del educador**: en marcha (decisiones [005](decisions/005-base-nueva-y-acceso-educador.md) y [007](decisions/007-educador-hogar-y-ciclo-del-workshop.md)): correo y PIN que elige con el código de activación de Admin, token de sesión y funciones `educador_*`; ve sus workshops de todas sus organizaciones.
+- **Sesión del educador**: en marcha ([decisión 014](decisions/014-educadores-con-cuenta-y-por-invitacion.md), 0019): una cuenta de Supabase Auth por persona (correo y PIN de 6 dígitos), a la que cada organización invita; las funciones `educador_*` saben quién es por la sesión; ve sus workshops de todas las organizaciones que aceptó.
 - **Guía en la base**: Educators la lee con `educador_guia` (ya con las claves del runner, más el orden y el título de cada escena que muestra su ficha) y se la pasa al runner con `iniciar` ([decisión 004](decisions/004-runner-incrustado.md)); Player no necesita leer nada. Los modos dispositivo y casa nunca la reciben.
 - **Sesión del taller con dispositivos**: un servicio real que sustituya al `BroadcastChannel` (unirse con código, escena, pausa y presencia).
 

@@ -1,7 +1,7 @@
 {
   "name": "nutrinacion-playhub",
   "private": true,
-  "description": "PlayHub (Nutrinación): Admin, Player y Educators con el UI Kit compartido",
+  "description": "PlayHub (Nutrinación): Admin, Player, Educators y la app del hogar con el UI Kit compartido",
   "workspaces": [
     "apps/admin",
     "apps/player",

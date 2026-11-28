@@ -98,7 +98,7 @@ Los mensajes van por **Realtime de Supabase, solo Broadcast**, en dos canales po
 
 ## 5. Seguridad
 
-- **El runner solo habla con orígenes permitidos:** los de Admin y Educators, con su dirección en la base (`configuraciones`, `admin_url` y `educators_url`). Los lee al abrirse dentro de un iframe, sin sesión, y los guarda en el aparato por si la base no responde (`runner/urlsDeLasApps.ts`); hasta tenerlos, lo que tiene que contar espera.
+- **El runner solo habla con orígenes permitidos:** los de Admin, Educators y la app del hogar, con su dirección en la base (`configuraciones`: `admin_url`, `educators_url` y `home_url`). Los lee al abrirse dentro de un iframe, sin sesión, y los guarda en el aparato por si la base no responde (`runner/urlsDeLasApps.ts`); hasta tenerlos, lo que tiene que contar espera.
   - Acepta mensajes de la ventana que lo contiene y de esos orígenes.
   - Hasta saber cuál es, manda cada evento a cada origen permitido; el navegador solo lo entrega al que coincide.
   - Después, solo a ese. Nunca a `*`.
@@ -125,7 +125,7 @@ Los mensajes van por **Realtime de Supabase, solo Broadcast**, en dos canales po
 
 ## 8. Configuración
 
-Las direcciones de las apps no son variables: viven en la base, en `configuraciones` (`admin_url`, `player_url`, `educators_url`), y en producción solo se cambian ahí ([backend](backend.md)). Con ellas, Admin y Educators abren el runner, Player sabe quién puede incrustarlo y el QR del taller lleva a Player. Cada app solo necesita saber dónde está la base:
+Las direcciones de las apps no son variables: viven en la base, en `configuraciones` (`admin_url`, `player_url`, `educators_url`, `home_url`), y en producción solo se cambian ahí ([backend](backend.md)). Con ellas, Admin, Educators y la app del hogar abren el runner, Player sabe quién puede incrustarlo y el QR del taller lleva a `/code` de la app del hogar. Cada app solo necesita saber dónde está la base:
 
 | App | Variable | Para qué |
 |---|---|---|

@@ -11,7 +11,7 @@ Qué se ejecuta en producción, qué es solo para local y con qué usuarios se p
 | `0001_catalogos.sql` | Enums, configuración, países, tipos de organización y plantillas de correo |
 | `0002_organizaciones.sql` | Organizaciones (con sus países), licencias, perfiles de Admin, administradores, colaboradores e invitaciones |
 | `0003_contenido.sql` | Storyboards, guías y `disponible_para_organizacion` |
-| `0004_operacion.sql` | Educadores, grupos, jornadas (lugar y días; se borran al quedarse sin talleres), workshops, asignaciones y feedback |
+| `0004_operacion.sql` | Educadores, grupos, jornadas (lugar y días; al borrar una, sus talleres quedan sueltos), workshops, asignaciones y feedback |
 | `0005_rls.sql` | Quién lee y escribe cada tabla; las funciones `platform_*` |
 | `0006_acceso_educadores.sql` | Entrada a Educators con PIN y sus funciones |
 | `0007_catalogo_desde_player.sql` | Registrar y publicar storyboards desde Player |
@@ -26,12 +26,14 @@ Qué se ejecuta en producción, qué es solo para local y con qué usuarios se p
 | `0016_titulo_del_taller_para_el_educador.sql` | El educador recibe el título del taller que escribió la organización |
 | `0017_telefonos_del_administrador.sql` | Teléfono móvil y de oficina en el perfil; el titular edita los perfiles de sus administradores; Platform los ve |
 | `0018_cuenta_del_hogar.sql` | La cuenta opcional del adulto en la app del hogar: correo y PIN (el correo se confirma con un código), sus sesiones y los perfiles de sus niños |
+| `0019_cuentas_de_educadores.sql` | El educador tiene una cuenta de Supabase Auth (correo y PIN de 6 dígitos) y entra a cada organización por invitación; sin PIN ni sesiones propias y sin bloqueo por intentos |
+| `0020_cuenta_del_hogar_en_auth.sql` | La cuenta del adulto en la app del hogar es una cuenta de Supabase Auth (correo, código que llega al correo y PIN); sin PIN ni sesiones propias y sin bloqueo. La base solo guarda sus perfiles |
 
 Se aplican en un **proyecto nuevo y vacío**:
 
 ```bash
 supabase link --project-ref <ref-del-proyecto-nuevo>
-supabase db push --dry-run   # debe listar 0001 a 0017
+supabase db push --dry-run   # debe listar 0001 a 0020
 supabase db push
 ```
 
@@ -44,14 +46,18 @@ supabase db push
 
 ### Después de las migraciones
 
-1. **Edge Functions:** `supabase functions deploy canjear-invitacion enlace-recuperacion enviar-invitacion enviar-acceso-educador enviar-codigo-hogar`.
-   - `enviar-acceso-educador` manda el enlace de acceso del educador a Educators (0013); usa los mismos secretos que `enviar-invitacion`.
-   - `enviar-codigo-hogar` manda el código de 6 dígitos de la cuenta del hogar (0018), con los mismos secretos.
+1. **Edge Functions:** `supabase functions deploy canjear-invitacion enlace-recuperacion enviar-invitacion enviar-acceso-educador crear-cuenta-educador enviar-codigo-pin enviar-codigo-hogar`.
+   - `enviar-acceso-educador` manda la invitación del educador (0013, 0019); usa los mismos secretos que `enviar-invitacion`.
+   - `crear-cuenta-educador` crea la cuenta del educador que acepta su invitación sin tener una, con el PIN que eligió (0019). No manda correo.
+   - `enviar-codigo-pin` manda el código de 6 dígitos para elegir un PIN nuevo (0019), con los mismos secretos.
+   - `enviar-codigo-hogar` manda el código de 6 dígitos de la cuenta del hogar (0020) y, si el correo no tiene cuenta, la crea sin confirmar; con los mismos secretos.
    - `enviar-invitacion` manda las invitaciones por correo ([decisión 012](../docs/decisions/012-invitaciones-por-correo.md)) y necesita `supabase secrets set RESEND_API_KEY=<key>`. El remitente es `hello@nutrinacion.com`: verifica `nutrinacion.com` en Resend o fija otro con `supabase secrets set RESEND_FROM=…`.
    - Las otras dos no necesitan secretos.
 2. **Auth:**
    - *URL Configuration → Site URL* = la URL de Admin. La recuperación no necesita *Redirect URLs*: el enlace va directo a `/restablecer` de Admin.
    - *Email → Email OTP Expiration* = `86400`: lo que dura el enlace de recuperación (24 h), como en `config.toml`.
+   - *Email → Minimum password length* = `6` y ningún carácter obligatorio, como en `config.toml`: el PIN de 6 dígitos de un educador es la contraseña de su cuenta (0019). El código para un PIN nuevo dura lo mismo que el enlace de recuperación.
+   - Los límites de intentos son los de Supabase Auth (*Rate Limits*), por conexión; no hay bloqueo de cuentas ([decisión 014](../docs/decisions/014-educadores-con-cuenta-y-por-invitacion.md)).
 3. **Configuración:** las direcciones de las apps vienen con las de desarrollo (`localhost`); en producción se cambian aquí y nada más, sin recompilar ninguna app: `update configuraciones set valor = 'https://<admin>' where clave = 'admin_url';`, y lo mismo con `player_url` y `educators_url`. Con ellas, Admin y Educators abren el runner, el QR del taller lleva a Player, Player deja que Admin y Educators lo incrusten, y los correos de invitación y de acceso llevan sus enlaces. Se leen sin cuenta: nunca pongas un secreto en `configuraciones`.
 4. **El primer superadmin:**
    - Crea el usuario en *Authentication → Users*. Un trigger le crea su perfil.
@@ -105,7 +111,7 @@ Las pruebas pgTAP (`supabase test db`, también dentro de `verify.sh`) crean sus
 |---|---|---|
 | `maria@ejemplo.test` | `246810` | Fundación Centro: 12 talleres (publicados, finalizados, uno cancelado y uno del grupo), la mayoría dentro de la jornada «Semana de la nutrición» |
 | `pedro@ejemplo.test` | `135790` | Colegio Norte: un taller hoy |
-| `lucia@ejemplo.test` | Aún no tiene: enlace de acceso `http://localhost:3002/acceso/lucia-enlace-de-prueba` (con él elige su PIN) | Fundación Centro: el taller del grupo «Equipo de la mañana» |
+| `lucia@ejemplo.test` | Aún no tiene cuenta: su invitación, `http://localhost:3002/acceso/lucia-enlace-de-prueba` (con ella elige su PIN) | Fundación Centro: el taller del grupo «Equipo de la mañana» |
 
 El catálogo del seed: «El huevo» publicado en Guatemala (el único con JSON en el build de Player) y «La soda» solo registrada.
 

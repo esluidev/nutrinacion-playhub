@@ -1,6 +1,6 @@
 # Nutrinación PlayHub — aplicaciones
 
-Monorepo con tres aplicaciones independientes (Admin, Player y Educators) y un backend Supabase compartido, dentro del proyecto PlayHub (`../`). El contexto, las reglas particulares y la verificación están en [.harness/project.md](.harness/project.md); cada app tiene además su `AGENTS.md`.
+Monorepo con cuatro aplicaciones independientes (Admin, Player, Educators y la app del hogar) y un backend Supabase compartido, dentro del proyecto PlayHub (`../`). El contexto, las reglas particulares y la verificación están en [.harness/project.md](.harness/project.md); cada app tiene además su `AGENTS.md`.
 
 <!-- eslui-harness:start -->
 # Instrucciones de trabajo con IA

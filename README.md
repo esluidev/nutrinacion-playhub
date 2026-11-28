@@ -1,6 +1,6 @@
 # Nutrinación PlayHub — aplicaciones
 
-Monorepo con tres aplicaciones web desplegables por separado (Admin, Player y Educators) que comparten un backend Supabase y un UI Kit (`packages/ui`). Vive dentro del proyecto PlayHub, cuya raíz (`../`) tiene la dirección de producto, contenido y diseño.
+Monorepo con cuatro aplicaciones web desplegables por separado (Admin, Player, Educators y la app del hogar) que comparten un backend Supabase y un UI Kit (`packages/ui`). Vive dentro del proyecto PlayHub, cuya raíz (`../`) tiene la dirección de producto, contenido y diseño.
 
 | App | Ruta | Qué hace | Estado |
 |---|---|---|---|
@@ -62,10 +62,10 @@ Mientras está publicado, cualquiera con el enlace llega a las apps y a la API d
 ./scripts/verify.sh
 ```
 
-Comprueba el contexto y ejecuta typecheck, Vitest y build de Admin, Player y Educators (y con ellas, el UI Kit). Cobertura y huecos: [`.harness/project.md`](.harness/project.md).
+Comprueba el contexto y ejecuta typecheck, Vitest y build de Admin, Player, Educators y la app del hogar (y con ellas, el UI Kit). Cobertura y huecos: [`.harness/project.md`](.harness/project.md).
 
 ## Despliegue
 
 Cada app se publica por separado; no se crean ramas permanentes por aplicación. Con workspaces, la plataforma instala desde la raíz del monorepo. Una app nueva extiende `@playhub/ui` e incorpora su `AGENTS.md` (con `CLAUDE.md`), `.env.example`, verificación y despliegue propios.
 
-Las tres son SPA y se instalan como apps (PWA, [tarea 024](tasks/024-apps-instalables.md)). Como web estática, cada una se compila con `nuxt generate` (`.output/public`) y el servidor debe: servir todas las rutas con la página (`index.html`), entregar `sw.js` y `manifest.webmanifest` sin caché larga (`Cache-Control: no-cache`) y, en Player, poner la cabecera `frame-ancestors` en `/play/**` ([decisión 004](docs/decisions/004-runner-incrustado.md)), que hoy pone su servidor.
+Las cuatro son SPA y se instalan como apps (PWA, [tarea 024](tasks/024-apps-instalables.md)). Como web estática, cada una se compila con `nuxt generate` (`.output/public`) y el servidor debe: servir todas las rutas con la página (`index.html`), entregar `sw.js` y `manifest.webmanifest` sin caché larga (`Cache-Control: no-cache`) y, en Player, poner la cabecera `frame-ancestors` en `/play/**` ([decisión 004](docs/decisions/004-runner-incrustado.md)), que hoy pone su servidor.

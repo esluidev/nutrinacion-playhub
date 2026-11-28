@@ -8,7 +8,7 @@ Cómo se nombra cada concepto en la base de datos, en el JSON del storyboard y e
 | Licencia | `organizacion_licencias` | — | Licencia | El contrato: vigencia, estado y notas. Sin cupos |
 | Colaborador | `organizacion_colaboradores` | — | Colaborador | Opera la organización desde Admin (educadores, grupos, talleres, jornadas, planificador); no toca licencia, administradores ni colaboradores |
 | Invitación | `invitaciones` | — | Invitación | Única vía de alta en Admin; su `role` dice qué relación crea |
-| Educador | `educadores` | — | Educador / Docente | De la organización. Entra en Educators con correo y un PIN que elige con el código de activación que le genera Admin; generar otro código lo reinicia |
+| Educador | `educadores` | — | Educador / Docente | Una persona con su cuenta (correo y PIN de 6 dígitos), a la que una o varias organizaciones invitan; cada fila es el educador en una organización. Acepta la invitación con su enlace: sin cuenta, elige su PIN; con cuenta, entra ([decisión 014](decisions/014-educadores-con-cuenta-y-por-invitacion.md)) |
 | Grupo de educadores | `educador_grupos`, `educador_grupo_miembros` | — | Grupo | Para asignar un taller a varios educadores de la organización a la vez |
 | Storyboard | `storyboards` | `storyboard.json` (`key` = `clave`) | Storyboard | Secuencia fija de escenas de un taller. Estándar (`organizacion_id` nulo) o personalizado de una organización |
 | Estado del storyboard | `estado_publicacion` | — | Registrado, En revisión, Publicado, Archivado | Como un artículo; lo cambia Player al publicar |
