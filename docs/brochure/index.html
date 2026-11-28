@@ -1,0 +1,458 @@
+<title>Brochure Nutrinación Play</title>
+<meta charset="utf-8">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap">
+<style>
+  /* Una hoja carta de 51 × 66 rem que se escala al ancho: arriba el producto en composición, abajo la información en retícula. */
+  :root {
+    /* Marca Nutrinación (del logo) */
+    --navy: #071733;
+    --yellow: #FFC018;
+    --green: #A2CF01;
+    --orange: #FC783F;
+    --cream: #FFF8EC;
+    --ink: #475467;
+    --yellow-soft: #FFF1C7;
+    --green-soft: #EEF7CC;
+    --orange-soft: #FFE4D8;
+    --navy-soft: #E4EAF5;
+    --paper: #FFFFFF;
+    --desk: #E6EAF1;
+    --on-navy: #FFFFFF;
+    --on-navy-soft: #C3CDDF;
+    /* Interfaz del producto (kit de PlayHub) */
+    --ui-night: #102342;
+    --ui-muted: #6C7890;
+    --ui-line: #DFE4EE;
+    --ui-canvas: #F3F7FC;
+    --ui-lime: #B5DC18;
+    --ui-lime-deep: #86A510;
+    --ui-lime-ink: #4D6A0E;
+    --ui-sun: #FFC629;
+    --ui-sun-soft: #FFF1C2;
+    --ui-sun-ink: #7D5800;
+    --ui-sky-soft: #DCECF8;
+    --ui-grape-soft: #E8DEFA;
+    --ui-rose-soft: #FFD6DE;
+    --bezel: #0C1D3A;
+    /* Letra */
+    --font: 'Nunito', ui-rounded, 'Arial Rounded MT Bold', 'Helvetica Neue', system-ui, sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { font-size: calc(min(100vw - 32px, 1120px) / 51); }
+  body { margin: 0; background: var(--desk); color: var(--ink); font-family: var(--font); font-weight: 600; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+  ul, ol { list-style: none; }
+  img, svg { display: block; }
+  p, dd, small { text-wrap-style: pretty; }
+
+  .desk {
+    padding-block: 20px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: flex;
+    justify-content: center;
+  }
+  .sheet {
+    width: 51rem; height: 66rem; flex: none;
+    background: var(--paper);
+    position: relative; overflow: hidden;
+    display: flex; flex-direction: column;
+    border-radius: .3rem;
+    box-shadow: 0 1.4rem 3rem rgba(7, 23, 51, .16);
+  }
+  .pad { padding-inline: 2.75rem; }
+
+  /* Piezas de marca: resaltador, onda y borde punteado */
+  .hl { --c: var(--yellow-soft); background: linear-gradient(transparent 50%, var(--c) 50%, var(--c) 92%, transparent 92%); padding: 0 .16em; margin: 0 -.16em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .hl-g { --c: var(--green-soft); }
+  .hl-o { --c: var(--orange-soft); }
+  .hl-y { --c: var(--yellow-soft); }
+  .wave { position: absolute; left: 0; width: 100%; height: 1rem; }
+  h2 { font-size: 1.22rem; line-height: 1.2; font-weight: 900; color: var(--navy); letter-spacing: -.005em; }
+  .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .sec-head p { font-size: .72rem; }
+
+  /* Cabecera */
+  .top { display: flex; justify-content: space-between; align-items: center; padding-top: 1.3rem; position: relative; z-index: 2; }
+  .brand { display: flex; align-items: center; }
+  .brand-logo { height: 2.75rem; width: auto; }
+  .brand-play {
+    display: inline-flex; align-items: center; gap: .28rem;
+    margin-left: .3rem; padding: .08rem .7rem .08rem .5rem;
+    background: var(--yellow); color: var(--navy);
+    font-size: 1.18rem; font-weight: 900; line-height: 1.3;
+    border: .15rem solid var(--navy); border-radius: 99rem;
+    box-shadow: .12rem .15rem 0 var(--navy);
+    transform: rotate(-3deg);
+  }
+  .brand-play svg { width: .76rem; height: .76rem; }
+  .top-note { text-align: right; font-size: .58rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; line-height: 1.55; }
+
+  /* Portada */
+  .hero { display: grid; grid-template-columns: 21.2rem 1fr; padding-top: .95rem; position: relative; }
+  .hero-text { align-self: center; position: relative; z-index: 2; }
+  h1 { font-size: 2.42rem; line-height: 1.13; font-weight: 900; color: var(--navy); letter-spacing: -.012em; }
+  h1 .line { display: block; white-space: nowrap; }
+  .lead { margin-top: .85rem; max-width: 20.8rem; font-size: .8rem; line-height: 1.52; }
+  .lead strong { color: var(--navy); font-weight: 800; }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; margin-top: 1.05rem; max-width: 20.6rem; }
+  .facts li + li { padding-left: 1.05rem; border-left: .09rem dotted var(--navy); }
+  .facts li:first-child { padding-right: 1.05rem; }
+  .facts b { display: block; font-size: 1.36rem; font-weight: 900; line-height: 1.1; color: var(--navy); white-space: nowrap; }
+  .facts span { display: block; margin-top: .22rem; font-size: .62rem; line-height: 1.4; }
+  .facts-src { margin-top: .4rem; font-size: .46rem; font-style: italic; }
+
+  .stage { position: relative; height: 17.7rem; margin-right: -1.6rem; }
+  .stage > * { position: absolute; }
+  .blob-y { left: 6.4rem; top: -.6rem; width: 17.6rem; height: 17.6rem; border-radius: 50%; background: var(--yellow-soft); }
+  .blob-g { left: .2rem; top: 11.2rem; width: 6.2rem; height: 6.2rem; border-radius: 50%; background: var(--green-soft); }
+  .ring { left: 12.2rem; top: -.35rem; width: 15.4rem; height: 15.4rem; border-radius: 50%; border: .13rem dotted var(--orange); }
+  .tablet { left: 2.7rem; top: 1.6rem; width: 21rem; padding: .55rem; border-radius: 1.5rem; background: var(--bezel); transform: rotate(-2.5deg); box-shadow: 0 1.3rem 2.4rem rgba(7, 23, 51, .24); }
+  .tablet img { width: 100%; aspect-ratio: 16 / 10; border-radius: 1rem; }
+  .tablet::before { content: ""; position: absolute; left: .2rem; top: 50%; width: .16rem; height: .16rem; border-radius: 50%; background: #3B4E70; }
+  .hen-shadow { left: 19.9rem; top: 16.75rem; width: 5.6rem; height: .9rem; border-radius: 50%; background: rgba(7, 23, 51, .13); }
+  .hen { left: 19.5rem; top: 9.35rem; height: 8rem; width: auto; transform: scaleX(-1); }
+
+  /* Interfaz recreada: una sola profundidad, la del kit */
+  .ui { background: #fff; border: .06rem solid var(--ui-line); color: var(--ui-night); font-weight: 800; }
+  .float { border-radius: .85rem; box-shadow: 0 .55rem 1.3rem rgba(16, 35, 66, .18); }
+  .tag-sun { display: inline-block; padding: .1rem .42rem; border-radius: 99rem; background: var(--ui-sun-soft); color: var(--ui-sun-ink); font-weight: 900; }
+  .avatar { display: block; border-radius: 50%; background: var(--ui-sky-soft); }
+  .avatar.t-grape { background: var(--ui-grape-soft); }
+  .avatar.t-rose { background: var(--ui-rose-soft); }
+  .avatar img { width: 100%; height: 100%; }
+
+  .chip-people { left: 14.5rem; top: .05rem; display: flex; align-items: center; gap: .55rem; padding: .45rem .8rem .45rem .5rem; white-space: nowrap; transform: rotate(3deg); }
+  .chip-people .stack { display: flex; }
+  .chip-people .avatar { width: 1.85rem; height: 1.85rem; border: .1rem solid #fff; margin-left: -.5rem; }
+  .chip-people .avatar:first-child { margin-left: 0; }
+  .chip-people b { display: block; font-size: .66rem; font-weight: 900; line-height: 1.25; }
+  .chip-people small { display: block; font-size: .52rem; font-weight: 700; color: var(--ui-muted); }
+  .chip-scene { left: .7rem; top: 14.55rem; padding: .5rem .7rem .55rem; white-space: nowrap; transform: rotate(-1.5deg); }
+  .chip-scene .row { display: flex; align-items: center; gap: .4rem; font-size: .52rem; color: var(--ui-muted); }
+  .chip-scene .tag-sun { font-size: .48rem; }
+  .chip-scene b { display: block; margin-top: .18rem; font-size: .8rem; font-weight: 900; }
+  .dots { display: flex; gap: .26rem; margin-top: .38rem; }
+  .dots i { width: .78rem; height: .3rem; border-radius: 99rem; background: var(--ui-line); }
+  .dots i.done { background: var(--ui-lime); }
+  .dots i.now { background: var(--ui-lime-deep); }
+
+  /* Roles, sobre la franja crema */
+  .roles { position: relative; background: var(--cream); margin-top: 1.55rem; padding-block: .3rem 1.6rem; }
+  .roles .wave-top { top: -.95rem; fill: var(--cream); }
+  .roles .wave-bottom { bottom: -.05rem; fill: var(--paper); }
+  .where { display: flex; gap: .4rem; }
+  .where li { display: flex; align-items: center; gap: .3rem; padding: .14rem .6rem .14rem .28rem; border: .09rem dotted var(--navy); border-radius: 99rem; background: var(--paper); color: var(--navy); font-size: .6rem; font-weight: 800; white-space: nowrap; }
+  .where img { height: 1.4rem; width: auto; }
+  .roles-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.1rem; margin-top: .7rem; }
+  .role-stage { position: relative; height: 6.9rem; border-radius: 1.25rem; background: var(--paper); display: grid; place-items: center; overflow: hidden; }
+  .role-stage::before { content: ""; position: absolute; left: 50%; top: 50%; width: 11.6rem; height: 11.6rem; border-radius: 50%; transform: translate(-50%, -50%); background: var(--c); }
+  .role-g { --c: var(--green-soft); }
+  .role-y { --c: var(--yellow-soft); }
+  .role-o { --c: var(--orange-soft); }
+  .role h3 { display: flex; align-items: center; gap: .45rem; margin-top: .6rem; font-size: .92rem; font-weight: 900; color: var(--navy); }
+  .role h3 i { flex: none; display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; background: var(--navy); color: var(--on-navy); font-size: .66rem; font-style: normal; font-weight: 900; }
+  .role > p { margin-top: .28rem; font-size: .7rem; line-height: 1.48; }
+
+  .mini { position: relative; border-radius: .7rem; box-shadow: 0 .3rem .8rem rgba(16, 35, 66, .12); }
+  .planner { width: 12.5rem; padding: .45rem; }
+  .planner-bar { display: flex; justify-content: space-between; align-items: center; }
+  .planner-bar span { font-size: .5rem; font-weight: 900; }
+  .planner-bar .btn-lime { padding: .2rem .5rem; border-radius: .4rem; background: var(--ui-lime); color: #263909; font-size: .46rem; box-shadow: 0 .1rem 0 var(--ui-lime-deep); }
+  .week { display: grid; grid-template-columns: repeat(3, 1fr); gap: .25rem; margin-top: .4rem; }
+  .day { display: flex; flex-direction: column; gap: .2rem; min-height: 3.5rem; padding: .28rem; border-radius: .42rem; background: var(--ui-canvas); }
+  .day header { display: flex; align-items: center; gap: .22rem; }
+  .day header b { font-size: .54rem; font-weight: 900; }
+  .day header span { font-size: .38rem; font-weight: 900; letter-spacing: .08em; color: var(--ui-muted); }
+  .day.today { background: #FFFAF0; }
+  .day.today header b { padding: 0 .22rem; border-radius: .25rem; background: var(--ui-sun); }
+  .ws { padding: .2rem .28rem; border-radius: .26rem; border-left: .15rem solid var(--ui-lime); background: #fff; box-shadow: 0 .05rem .12rem rgba(16, 35, 66, .14); white-space: nowrap; }
+  .ws b { display: block; font-size: .46rem; font-weight: 900; line-height: 1.3; }
+  .ws span { display: block; font-size: .4rem; font-weight: 800; color: var(--ui-lime-ink); line-height: 1.35; }
+  .ws small { display: block; font-size: .38rem; font-weight: 700; color: var(--ui-muted); line-height: 1.35; }
+  .add { padding: .1rem; border: .05rem dashed #B3BDCC; border-radius: .26rem; text-align: center; font-size: .4rem; color: var(--ui-muted); }
+
+  .guide { width: 13.3rem; padding: .5rem .6rem .6rem; }
+  .guide-head { display: flex; align-items: baseline; justify-content: space-between; }
+  .guide-head span { font-size: .44rem; color: var(--ui-muted); }
+  .guide-head b { font-size: .8rem; font-weight: 900; }
+  .tabs { display: flex; gap: .1rem; margin-top: .32rem; padding: .12rem; border-radius: .45rem; background: var(--ui-canvas); }
+  .tabs span { flex: 1; padding: .18rem 0; border-radius: .34rem; text-align: center; font-size: .42rem; color: var(--ui-muted); }
+  .tabs span.on { background: #fff; color: var(--ui-night); box-shadow: 0 .05rem .14rem rgba(16, 35, 66, .16); }
+  .guide p { margin-top: .28rem; padding: .2rem .45rem; border-radius: .4rem; background: var(--ui-sky-soft); font-size: .47rem; font-weight: 800; line-height: 1.35; }
+
+  .join { width: 12.9rem; display: grid; grid-template-columns: 5.5rem 1fr; gap: .7rem; align-items: center; box-shadow: none; }
+  .join-code { padding: .55rem .55rem .6rem; border-radius: .7rem; box-shadow: 0 .3rem .8rem rgba(16, 35, 66, .12); }
+  .join-code small { display: block; font-size: .38rem; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; color: var(--ui-muted); }
+  .join-code b { display: block; margin-top: .18rem; font-size: 1.02rem; font-weight: 900; letter-spacing: .03em; line-height: 1.1; white-space: nowrap; }
+  .join-code span { display: inline-block; margin-top: .4rem; padding: .12rem .42rem; border-radius: 99rem; background: var(--ui-sky-soft); font-size: .42rem; font-weight: 900; }
+  .people { display: grid; grid-template-columns: repeat(3, 1fr); gap: .22rem .2rem; }
+  .people li { text-align: center; font-size: .42rem; font-weight: 900; color: var(--ui-night); line-height: 1.45; }
+  .people .avatar { width: 1.75rem; height: 1.75rem; margin: 0 auto .04rem; border: .1rem solid #fff; }
+
+  /* Pilares */
+  .pillars { padding-top: .8rem; }
+  .pillars-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: .7rem; margin-top: .65rem; }
+  .pillar { display: flex; align-items: flex-start; gap: .5rem; padding: .58rem .65rem .62rem; border-radius: 1.05rem; }
+  .pillar.p-g { background: var(--green-soft); }
+  .pillar.p-o { background: var(--orange-soft); }
+  .pillar.p-y { background: var(--yellow-soft); }
+  .pillar.p-n { background: var(--navy-soft); }
+  .pillar .ico { flex: none; display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: #fff; }
+  .pillar .ico svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: var(--navy); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .pillar b { display: block; font-size: .76rem; font-weight: 900; color: var(--navy); line-height: 1.25; }
+  .pillar small { display: block; margin-top: .12rem; font-size: .6rem; line-height: 1.38; }
+
+  /* Para quién y formas de colaborar */
+  .fit { display: grid; grid-template-columns: 20.4rem 1fr; gap: 1.7rem; padding-top: 1.15rem; }
+  .fit h2 { font-size: 1.02rem; }
+  .who { display: grid; grid-template-columns: 1fr 1fr; gap: .62rem 1.1rem; margin-top: .62rem; }
+  .who dt { display: flex; align-items: center; gap: .35rem; font-size: .74rem; font-weight: 900; color: var(--navy); line-height: 1.25; white-space: nowrap; }
+  .who dt::before { content: ""; flex: none; width: .5rem; height: .5rem; border-radius: .16rem; background: var(--c); }
+  .who dd { margin-top: .14rem; font-size: .62rem; line-height: 1.42; }
+  .how { margin-top: .62rem; padding: .1rem .85rem; border: .09rem dotted var(--navy); border-radius: 1.05rem; }
+  .how li { display: grid; grid-template-columns: 6.3rem 1fr; gap: .7rem; align-items: center; padding: .36rem 0; }
+  .how li + li { border-top: .09rem dotted rgba(7, 23, 51, .35); }
+  .how b { font-size: .74rem; font-weight: 900; color: var(--navy); line-height: 1.2; }
+  .how span { font-size: .62rem; line-height: 1.4; }
+
+  /* Pie */
+  .foot { position: relative; margin-top: auto; background: var(--navy); color: var(--on-navy); padding-block: .55rem .65rem; }
+  .foot .wave { top: -.95rem; fill: var(--navy); }
+  .foot-cta { display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; }
+  .cta-title { font-size: 1.18rem; font-weight: 900; line-height: 1.2; }
+  .cta-contact { display: flex; align-items: center; gap: .85rem; font-size: .8rem; font-weight: 800; white-space: nowrap; }
+  .cta-contact a { color: inherit; text-decoration: none; }
+  .cta-contact .mail { padding: .32rem .95rem; border-radius: 99rem; background: var(--yellow); color: var(--navy); font-weight: 900; }
+  .commit { display: flex; justify-content: space-between; gap: 1rem; margin-top: .6rem; padding-top: .5rem; border-top: .06rem solid rgba(255, 255, 255, .18); }
+  .commit li { display: flex; align-items: center; gap: .35rem; font-size: .6rem; font-weight: 700; white-space: nowrap; }
+  .commit svg { flex: none; width: .78rem; height: .78rem; fill: none; stroke: var(--green); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .legal { display: flex; justify-content: space-between; gap: 1rem; margin-top: .42rem; font-size: .5rem; color: var(--on-navy-soft); }
+  .legal b { color: var(--yellow); font-weight: 800; white-space: nowrap; }
+
+  /* Teléfono: la hoja se vuelve una columna */
+  @media (max-width: 560px) {
+    html { font-size: 16px; }
+    .sheet { width: 100%; height: auto; border-radius: 1rem; }
+    .pad { padding-inline: 1.1rem; }
+    .top-note { display: none; }
+    .hero { grid-template-columns: 1fr; padding-top: 1.4rem; }
+    h1 { font-size: 2.05rem; }
+    h1 .line { white-space: normal; }
+    .lead { font-size: .95rem; }
+    .facts span { font-size: .8rem; }
+    .facts-src { font-size: .66rem; }
+    .stage { zoom: .78; margin: 1.6rem 0 0 -1rem; }
+    .sec-head { display: block; }
+    .where { flex-wrap: wrap; margin-top: .6rem; }
+    .where li { font-size: .74rem; }
+    .roles { padding-block: .8rem 2.2rem; }
+    .roles-grid, .fit { grid-template-columns: 1fr; gap: 1.2rem; }
+    .role-stage { height: 8.6rem; }
+    .mini { zoom: 1.2; }
+    .pillars-grid { grid-template-columns: 1fr 1fr; }
+    .who { grid-template-columns: 1fr; }
+    .who dt { white-space: normal; }
+    .how li { grid-template-columns: 1fr; gap: .1rem; }
+    .role > p, .who dd, .how span, .pillar small { font-size: .82rem; }
+    .foot { margin-top: 2rem; padding-block: 1rem 1.2rem; }
+    .foot-cta, .commit, .legal { display: block; }
+    .cta-contact { flex-wrap: wrap; margin-top: .7rem; }
+    .commit li { white-space: normal; font-size: .8rem; margin-top: .3rem; }
+    .legal { font-size: .7rem; margin-top: .8rem; }
+    .legal b { display: block; margin-top: .4rem; white-space: normal; }
+  }
+
+  @page { size: 8.5in 11in; margin: 0; }
+  @media print {
+    html { font-size: 16px; }
+    body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .desk { padding: 0; display: block; }
+    .sheet { border-radius: 0; box-shadow: none; }
+    /* Una sombra difuminada sale como una caja gris en Vista Previa de macOS: en el PDF va en capas sin difuminar. */
+    .tablet { box-shadow: 0 .3rem 0 .05rem rgba(7, 23, 51, .05), 0 .6rem 0 .25rem rgba(7, 23, 51, .04), 0 .9rem 0 .5rem rgba(7, 23, 51, .03), 0 1.2rem 0 .8rem rgba(7, 23, 51, .02); }
+    .float { box-shadow: 0 .15rem 0 0 rgba(16, 35, 66, .05), 0 .3rem 0 .1rem rgba(16, 35, 66, .04), 0 .45rem 0 .22rem rgba(16, 35, 66, .03), 0 .6rem 0 .36rem rgba(16, 35, 66, .02); }
+    .mini, .join-code { box-shadow: 0 .1rem 0 0 rgba(16, 35, 66, .05), 0 .2rem 0 .08rem rgba(16, 35, 66, .035), 0 .32rem 0 .18rem rgba(16, 35, 66, .025); }
+    .join { box-shadow: none; }
+    .ws { box-shadow: 0 .05rem 0 rgba(16, 35, 66, .12); }
+    .tabs span.on { box-shadow: 0 .05rem 0 rgba(16, 35, 66, .14); }
+  }
+</style>
+
+<div class="desk">
+<article class="sheet">
+
+  <header class="top pad">
+    <div class="brand">
+      <img class="brand-logo" src="img/logo-nutrinacion.png" alt="Nutrinación">
+      <span class="brand-play"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 1.6v8.8a.8.8 0 0 0 1.2.7l7.3-4.4a.8.8 0 0 0 0-1.4L3.7.9a.8.8 0 0 0-1.2.7Z" fill="#071733"/></svg>Play</span>
+    </div>
+    <p class="top-note">Educación en nutrición<br>para niñas y niños</p>
+  </header>
+
+  <section class="hero pad">
+    <div class="hero-text">
+      <h1>
+        <span class="line"><span class="hl hl-g">Cada taller es</span></span>
+        <span class="line"><span class="hl hl-o">una historia</span></span>
+        <span class="line"><span class="hl hl-y">que se juega</span></span>
+      </h1>
+      <p class="lead"><strong>Nutrinación Play</strong> son talleres de nutrición: un educador guía, el grupo juega cada escena y los hábitos se forman antes del consultorio.</p>
+      <ul class="facts">
+        <li><b>1 de cada 5</b><span>niñas, niños y adolescentes de 5 a 19 años vive con sobrepeso.</span></li>
+        <li><b>Más del doble</b><span>que en 1990: el sobrepeso pasó de 8&nbsp;% a 20&nbsp;% en 2022.</span></li>
+      </ul>
+      <p class="facts-src">Fuentes: UNICEF, Informe sobre nutrición infantil 2025; OMS, 2025.</p>
+    </div>
+
+    <div class="stage" role="img" aria-label="Una tableta con la escena Beneficio del taller El huevo: un niño celebra después de comer huevo y se lee «La proteína ayuda a tus músculos». Alrededor, la gallina del juego, los avatares de seis niños conectados y el avance del taller, en la escena 7 de 9.">
+      <span class="blob-y"></span>
+      <span class="ring"></span>
+      <span class="blob-g"></span>
+      <div class="tablet"><img src="img/escena-beneficio.png" alt=""></div>
+      <span class="hen-shadow"></span>
+      <img class="hen" src="img/gallina.svg" alt="">
+      <div class="ui float chip-people">
+        <div class="stack">
+          <span class="avatar"><img src="img/avatar-zorro.svg" alt=""></span>
+          <span class="avatar t-grape"><img src="img/avatar-conejo.svg" alt=""></span>
+          <span class="avatar t-rose"><img src="img/avatar-rana.svg" alt=""></span>
+          <span class="avatar t-grape"><img src="img/avatar-leon.svg" alt=""></span>
+        </div>
+        <div><b>6 dispositivos</b><small>conectados</small></div>
+      </div>
+      <div class="ui float chip-scene">
+        <div class="row"><span class="tag-sun">Alimentación</span>Escena 7 de 9</div>
+        <b>Beneficio</b>
+        <div class="dots"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="now"></i><i></i><i></i></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="roles">
+    <svg class="wave wave-top" viewBox="0 0 816 16" preserveAspectRatio="none" aria-hidden="true"><path d="M0 16V8C68 0 136 16 204 8S340 0 408 8 544 16 612 8 748 0 816 8V16Z"/></svg>
+    <div class="pad">
+      <div class="sec-head">
+        <h2><span class="hl hl-y">Cada quien con su rol</span></h2>
+        <ul class="where">
+          <li><img src="img/escuela.svg" alt="">En la escuela</li>
+          <li><img src="img/oficina.svg" alt="">En la comunidad</li>
+          <li><img src="img/casa.svg" alt="">En casa</li>
+        </ul>
+      </div>
+      <div class="roles-grid">
+        <article class="role role-g">
+          <div class="role-stage" role="img" aria-label="El planificador de la semana, con dos talleres programados.">
+            <div class="ui mini planner">
+              <div class="planner-bar"><span>Planificador · semana</span><span class="btn-lime">+ Nuevo Taller</span></div>
+              <div class="week">
+                <div class="day"><header><b>24</b><span>MAR</span></header><div class="ws"><b>El huevo</b><span>8:00</span><small>Parvularia 5</small></div></div>
+                <div class="day"><header><b>25</b><span>MIÉ</span></header><div class="add">+ Agregar</div></div>
+                <div class="day today"><header><b>26</b><span>JUE</span></header><div class="ws"><b>El huevo</b><span>10:00</span><small>1.er grado A</small></div></div>
+              </div>
+            </div>
+          </div>
+          <h3><i>1</i>Su institución asigna</h3>
+          <p>Elige los talleres y los programa por grupo, lugar y fecha, cada uno con su educador.</p>
+        </article>
+
+        <article class="role role-y">
+          <div class="role-stage" role="img" aria-label="La guía del educador de la escena Beneficio, con sus preguntas sugeridas.">
+            <div class="ui mini guide">
+              <div class="guide-head"><b>Beneficio</b><span>Escena 7 de 9</span></div>
+              <div class="tabs"><span>Escena</span><span>Conducir</span><span class="on">Preguntas</span><span>Consejos</span></div>
+              <p>“¿Qué palabra aprendimos que aporta el huevo?”</p>
+              <p>“¿El huevo es la única comida con proteína?”</p>
+            </div>
+          </div>
+          <h3><i>2</i>El educador guía</h3>
+          <p>Sigue una guía escena por escena y, al cerrar, reporta cómo le fue al grupo.</p>
+        </article>
+
+        <article class="role role-o">
+          <div class="role-stage" role="img" aria-label="El código para unirse al taller y los avatares de seis niños conectados.">
+            <div class="mini join">
+              <div class="ui join-code"><small>Código para unirse</small><b>PH-4821</b><span>6 conectados</span></div>
+              <ul class="people">
+                <li><span class="avatar"><img src="img/avatar-zorro.svg" alt=""></span>Rufo</li>
+                <li><span class="avatar"><img src="img/avatar-oso.svg" alt=""></span>Bruno</li>
+                <li><span class="avatar t-grape"><img src="img/avatar-conejo.svg" alt=""></span>Lila</li>
+                <li><span class="avatar t-rose"><img src="img/avatar-gato.svg" alt=""></span>Michi</li>
+                <li><span class="avatar t-rose"><img src="img/avatar-rana.svg" alt=""></span>Rita</li>
+                <li><span class="avatar t-grape"><img src="img/avatar-leon.svg" alt=""></span>Leo</li>
+              </ul>
+            </div>
+          </div>
+          <h3><i>3</i>Niñas y niños juegan</h3>
+          <p>Se unen con un código o juegan juntos en una sola pantalla compartida.</p>
+        </article>
+      </div>
+    </div>
+    <svg class="wave wave-bottom" viewBox="0 0 816 16" preserveAspectRatio="none" aria-hidden="true"><path d="M0 16V8C68 16 136 0 204 8S340 16 408 8 544 0 612 8 748 16 816 8V16Z"/></svg>
+  </section>
+
+  <section class="pillars pad">
+    <div class="sec-head">
+      <h2><span class="hl hl-o">Nutrición es más que lo que hay en el plato</span></h2>
+      <p>Cuatro maneras de cuidarse que enseñamos juntas.</p>
+    </div>
+    <ul class="pillars-grid">
+      <li class="pillar p-g">
+        <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.6c-2-1.7-6.2-1-6.2 3.6 0 3.7 2.6 7.6 4.7 7.6.7 0 1-.4 1.5-.4s.8.4 1.5.4c2.100 0 4.700-3.900 4.700-7.600 0-4.600-4.200-5.300-6.200-3.600Z"/><path d="M12 7.6c0-1.800.9-3.100 2.400-3.700"/></svg></span>
+        <div><b>Alimentación</b><small>Qué comemos y cómo lo preparamos.</small></div>
+      </li>
+      <li class="pillar p-o">
+        <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16M6.400 6.300c2.300 2.200 2.300 9.200 0 11.400M17.600 6.300c-2.300 2.200-2.300 9.200 0 11.400"/></svg></span>
+        <div><b>Actividad física</b><small>Moverse y jugar como parte del día.</small></div>
+      </li>
+      <li class="pillar p-y">
+        <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.800c3.200 3.700 5.700 6.700 5.700 9.800a5.700 5.700 0 0 1-11.400 0c0-3.100 2.500-6.100 5.700-9.800Z"/><path d="M9.300 14.200a2.800 2.800 0 0 0 2.300 2.500"/></svg></span>
+        <div><b>Cuidado personal</b><small>Higiene, salud bucal y autocuidado.</small></div>
+      </li>
+      <li class="pillar p-n">
+        <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19.400s-7.200-4.400-7.200-9.600a3.900 3.900 0 0 1 7.200-2.100 3.900 3.900 0 0 1 7.200 2.100c0 5.200-7.200 9.600-7.200 9.600Z"/></svg></span>
+        <div><b>Salud emocional</b><small>Cómo nos sentimos con la comida.</small></div>
+      </li>
+    </ul>
+  </section>
+
+  <section class="fit pad">
+    <div>
+      <h2><span class="hl hl-g">Un aliado para quienes cuidan y educan</span></h2>
+      <dl class="who">
+        <div style="--c: var(--green)"><dt>Colegios y centros</dt><dd>Complemento a sus programas de prevención, listo para el aula.</dd></div>
+        <div style="--c: var(--orange)"><dt>Empresas</dt><dd>Bienestar para las familias de sus colaboradores y programas de RSE.</dd></div>
+        <div style="--c: var(--yellow)"><dt>Fundaciones y ONG</dt><dd>Educación en nutrición para las comunidades que acompañan.</dd></div>
+        <div style="--c: var(--navy)"><dt>Gobierno y cooperación</dt><dd>Alianzas público-privadas para llegar a más comunidades.</dd></div>
+      </dl>
+    </div>
+    <div>
+      <h2><span class="hl hl-y">Una propuesta adaptable a cada institución</span></h2>
+      <ul class="how">
+        <li><b>Licencia de uso</b><span>Su institución usa Nutrinación Play con su propia comunidad: aulas, colaboradores o beneficiarios.</span></li>
+        <li><b>Patrocinio de contenido</b><span>Su entidad impulsa talleres interactivos que llegan a más niñas, niños y familias.</span></li>
+        <li><b>Plan educativo</b><span>Talleres presenciales con contenido digital por 3, 6, 9 o 12 meses, o contrato trimestral o anual.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <svg class="wave" viewBox="0 0 816 16" preserveAspectRatio="none" aria-hidden="true"><path d="M0 16V8C68 0 136 16 204 8S340 0 408 8 544 16 612 8 748 0 816 8V16Z"/></svg>
+    <div class="pad">
+      <div class="foot-cta">
+        <p class="cta-title">Llevemos Nutrinación Play a su comunidad</p>
+        <p class="cta-contact"><a class="mail" href="mailto:hello@nutrinacion.com">hello@nutrinacion.com</a><a href="https://nutrinacion.com">nutrinacion.com</a></p>
+      </div>
+      <ul class="commit">
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.300 4.300L19 7"/></svg>Contenido con base científica</li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.300 4.300L19 7"/></svg>Educamos: no diagnosticamos ni prescribimos dietas</li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.300 4.300L19 7"/></svg>No pedimos datos de niñas ni niños</li>
+      </ul>
+      <p class="legal"><span>Nutrinación ofrece contenido educativo. No sustituye la orientación de profesionales de la salud.</span><b>Sembramos educación para cosechar bienestar.</b></p>
+    </div>
+  </footer>
+
+</article>
+</div>

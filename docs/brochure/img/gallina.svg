@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="570" height="714" viewBox="38 80 570 714" role="img" aria-labelledby="asset-title asset-description">
+  <title id="asset-title">Gallina de PlayHub</title>
+  <desc id="asset-description">Gallina crema completa, ajustada a la nueva referencia. SVG editable con fondo transparente. Piezas preparadas geométricamente; sin animación ejecutable.</desc>
+  <metadata>Fuente maestra: gallina.svg. Referencia visual: reference/aves.png. Coordenadas de dibujo iguales a la lámina de referencia. Cada anclaje traslada al pivote; su grupo móvil usa origen local (0,0) y contiene una compensación inversa. Cabeza (442,432), ala (310,449), cola (208,447). Ojos (409,306) y (502,292). Ver PREPARACION.md para controles y límites.</metadata>
+  <defs>
+    <linearGradient id="pluma" gradientUnits="userSpaceOnUse" x1="244" y1="342" x2="346" y2="670">
+      <stop offset="0.0" stop-color="#FBEEE0" />
+      <stop offset="0.5" stop-color="#F5E6D8" />
+      <stop offset="1.0" stop-color="#EFDDCD" />
+    </linearGradient>
+    <linearGradient id="cara" gradientUnits="userSpaceOnUse" x1="387" y1="222" x2="435" y2="604">
+      <stop offset="0.0" stop-color="#FAEEE0" />
+      <stop offset="0.5" stop-color="#FCEFE2" />
+      <stop offset="1.0" stop-color="#FBEDDD" />
+    </linearGradient>
+    <linearGradient id="ala" gradientUnits="userSpaceOnUse" x1="248" y1="405" x2="311" y2="562">
+      <stop offset="0.0" stop-color="#EFDDCC" />
+      <stop offset="1.0" stop-color="#ECD7C4" />
+    </linearGradient>
+    <linearGradient id="rojo-gallina" gradientUnits="userSpaceOnUse" x1="410" y1="122" x2="471" y2="425">
+      <stop offset="0.0" stop-color="#FF493F" />
+      <stop offset="0.5" stop-color="#FD443A" />
+      <stop offset="1.0" stop-color="#FF4137" />
+    </linearGradient>
+    <radialGradient id="pupila-color" cx=".35" cy=".25" r=".85">
+      <stop offset="0" stop-color="#3C3A3F" />
+      <stop offset=".65" stop-color="#333136" />
+      <stop offset="1" stop-color="#2D2B30" />
+    </radialGradient>
+    <linearGradient id="patas-color" gradientUnits="userSpaceOnUse" x1="269" y1="664" x2="279" y2="747">
+      <stop offset="0.0" stop-color="#F99C20" />
+      <stop offset="1.0" stop-color="#FEAE2E" />
+    </linearGradient>
+    <linearGradient id="gallina-ala-sombra" gradientUnits="userSpaceOnUse" x1="177" y1="486" x2="295" y2="606">
+      <stop offset="0.0" stop-color="#E8D1BC" />
+      <stop offset="1.0" stop-color="#E6CEB7" />
+    </linearGradient>
+    <linearGradient id="gallina-cola-sombra" gradientUnits="userSpaceOnUse" x1="113" y1="367" x2="133" y2="526">
+      <stop offset="0" stop-color="#F0DFD0" />
+      <stop offset="1" stop-color="#EDDAC8" />
+    </linearGradient>
+    <linearGradient id="gallina-pico-color" gradientUnits="userSpaceOnUse" x1="460" y1="305" x2="481" y2="337">
+      <stop offset="0" stop-color="#FFBB2D" />
+      <stop offset="1" stop-color="#FFB21D" />
+    </linearGradient>
+    <linearGradient id="gallina-pico-inferior-color" gradientUnits="userSpaceOnUse" x1="472" y1="332" x2="473" y2="353">
+      <stop offset="0" stop-color="#FFA116" />
+      <stop offset="1" stop-color="#FFAC1C" />
+    </linearGradient>
+    <linearGradient id="gallina-patas-sombra" gradientUnits="userSpaceOnUse" x1="0" y1="664" x2="0" y2="694">
+      <stop offset="0" stop-color="#ED8B0F" stop-opacity=".42" />
+      <stop offset="1" stop-color="#ED8B0F" stop-opacity="0" />
+    </linearGradient>
+    <radialGradient id="gallina-sombra-color">
+      <stop offset="0" stop-color="#000000" stop-opacity=".22" />
+      <stop offset=".65" stop-color="#000000" stop-opacity=".12" />
+      <stop offset="1" stop-color="#000000" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <g id="gallina-sombra-suelo" inkscape:label="Sombra de apoyo · independiente del ave">
+    <ellipse cx="336.5" cy="741" rx="214" ry="36" fill="url(#gallina-sombra-color)" />
+  </g>
+  <g id="gallina" inkscape:label="Gallina de PlayHub" transform="translate(0 0)">
+    <g id="gallina-pata-derecha-anclaje" inkscape:label="Anclaje Pata derecha · posterior · 404,651" transform="translate(404 651)">
+      <g id="gallina-pata-derecha" inkscape:label="Pata derecha · posterior" transform="rotate(0)">
+        <g transform="translate(-404 -651)">
+          <path d="M384 638 C393 632 418 635 422 644 L418 692 Q417 696 420 697 C438 701 466 697 483 706 C496 711 501 723 494 729 C487 734 465 729 443 725 C453 731 464 739 457 747 C448 756 431 738 414 731 C400 724 389 723 377 724 C366 725 359 721 363 713 C367 705 378 701 389 700Z" fill="url(#patas-color)" />
+          <path d="M385 658 L421 658 L418 691 Q404 695 388 691Z" fill="url(#gallina-patas-sombra)" />
+        </g>
+      </g>
+    </g>
+    <g id="gallina-pata-izquierda-anclaje" inkscape:label="Anclaje Pata izquierda · anterior · 272,654" transform="translate(272 654)">
+      <g id="gallina-pata-izquierda" inkscape:label="Pata izquierda · anterior" transform="rotate(0)">
+        <g transform="translate(-272 -654)">
+          <path d="M255 642 C263 636 282 638 289 645 L289 706 Q289 709 291 710 C307 716 324 726 335 736 C345 748 338 761 324 759 C306 756 285 740 271 739 C258 740 242 752 229 751 C214 749 218 736 226 729 C235 721 247 716 254 713 Q256 712 256 709Z" fill="url(#patas-color)" />
+          <path d="M256 664 L289 664 L289 692 Q274 696 256 692Z" fill="url(#gallina-patas-sombra)" />
+        </g>
+      </g>
+    </g>
+    <g id="gallina-torso-anclaje" inkscape:label="Anclaje Torso · respiración y balanceo · 338,646" transform="translate(338 646)">
+      <g id="gallina-torso" inkscape:label="Torso · respiración y balanceo" transform="translate(0 0)">
+        <g transform="translate(-338 -646)">
+          <g id="gallina-cola-anclaje" inkscape:label="Anclaje Cola · 208,447" transform="translate(208 447)">
+            <g id="gallina-cola" inkscape:label="Cola" transform="rotate(0)">
+              <g transform="translate(-208 -447)">
+                <path d="M187 567 C162 568 142 564 128 560 C110 557 96 547 87 534 C76 518 70 499 77 485 C80 477 86 473 96 472 C76 455 67 433 70 413 C72 393 87 384 111 391 C99 374 95 351 99 332 C104 311 123 299 143 304 C170 310 192 338 211 365 C234 388 262 406 280 438 L278 542Z" fill="url(#pluma)" />
+                <path d="M111 391 C107 386 104 380 103 375 C111 382 119 387 127 383 C127 373 131 362 138 365 C148 369 156 382 169 388 C158 395 153 404 156 414 C159 425 171 426 183 421 C170 438 154 446 143 458 C132 469 126 482 130 494 C115 492 104 483 96 472 C76 455 67 433 70 413 C72 393 87 384 111 391Z" fill="url(#gallina-cola-sombra)" />
+              </g>
+            </g>
+          </g>
+          <g id="gallina-cuerpo" inkscape:label="Cuerpo completo detrás de cabeza y ala">
+            <path d="M225 367 C249 371 277 368 300 373 C343 374 379 363 421 371 C495 378 552 433 571 485 C591 550 553 607 489 642 C443 666 376 670 315 658 C287 669 257 670 230 666 C209 662 192 648 185 626 C165 626 145 615 136 597 C129 584 128 572 128 560 C123 539 134 518 141 493 C141 472 154 448 183 430 C204 414 215 388 225 367Z" fill="url(#pluma)" />
+          </g>
+          <g id="cabeza-anclaje" inkscape:label="Anclaje Cabeza y facciones · 442,432" transform="translate(442 432)">
+            <g id="gallina-cabeza" inkscape:label="Cabeza y facciones" transform="rotate(0)">
+              <g transform="translate(-442 -432)">
+                <path d="M211 365 C242 373 276 354 290 334 C302 315 311 279 330 253 C354 220 380 213 406 216 C440 211 468 207 490 222 C523 247 541 294 548 336 C552 365 553 390 550 410 C560 429 568 449 570 467 C571 482 560 490 546 482 C544 505 537 523 525 526 C514 530 506 523 502 516 C496 542 483 560 468 565 C453 570 443 561 438 550 C427 581 404 604 378 612 C351 618 325 612 323 590 C302 600 282 589 284 570 C263 573 250 555 258 538 C227 524 172 526 149 510 C137 505 131 503 130 495 C124 478 138 457 157 443 C168 433 176 426 183 421 C196 403 205 384 211 365Z" fill="url(#cara)" />
+                <g id="gallina-cresta" inkscape:label="Cresta · acompaña la cabeza">
+                  <path d="M354 228 C333 218 325 197 337 178 C348 159 372 161 390 172 C377 157 380 134 395 122 C416 108 440 128 450 161 C461 143 482 143 492 158 C508 180 492 224 477 242 C465 257 455 236 442 227 C419 209 387 214 354 228Z" fill="url(#rojo-gallina)" />
+                  <path d="M333 194 C337 210 352 214 374 219 L354 228 C339 221 332 208 333 194Z M379 171 C384 170 390 175 397 182 C388 179 377 178 379 171Z" fill="#E9362B" opacity=".5" />
+                </g>
+                <g id="gallina-barbilla" inkscape:label="Barbilla roja">
+                  <path d="M458 338 C447 354 431 382 434 404 C436 422 446 431 461 427 C474 425 480 416 481 408 C485 414 495 417 502 413 C520 405 513 379 503 362 L488 341Z" fill="url(#rojo-gallina)" />
+                  <path d="M481 389 C487 392 490 399 488 411 Q484 410 481 408 C482 401 482 395 481 389Z" fill="#E63228" opacity=".45" />
+                  <path d="M453 349 Q474 361 492 349 Q485 364 475 363 Q462 362 453 349Z" fill="#E9362B" opacity=".42" />
+                </g>
+                <g id="ojo-izquierdo" inkscape:label="Ojo · pivote local 0,0" transform="translate(409 306)">
+                  <g id="ojo-izquierdo-abierto" inkscape:label="Ojo abierto · escala Y alrededor de 0,0" transform="scale(1 1)">
+                    <g id="pupila-izquierda" inkscape:label="Pupila · desplazamiento local máximo 2 px" transform="translate(0 0)">
+                      <ellipse cx="0" cy="0" rx="17" ry="25" fill="url(#pupila-color)" stroke="#D9D0C4" stroke-width=".8" transform="rotate(-5)" />
+                    </g>
+                  </g>
+                  <g id="ojo-izquierdo-cerrado" inkscape:label="Ojo cerrado" opacity="0">
+                    <path d="M-14.45 0 Q0 17.5 14.45 0" fill="none" stroke="#343132" stroke-width="6.12" stroke-linecap="round" />
+                  </g>
+                </g>
+                <g id="ojo-derecho" inkscape:label="Ojo · pivote local 0,0" transform="translate(502 292)">
+                  <g id="ojo-derecho-abierto" inkscape:label="Ojo abierto · escala Y alrededor de 0,0" transform="scale(1 1)">
+                    <g id="pupila-derecha" inkscape:label="Pupila · desplazamiento local máximo 2 px" transform="translate(0 0)">
+                      <ellipse cx="0" cy="0" rx="12" ry="21" fill="url(#pupila-color)" stroke="#D9D0C4" stroke-width=".8" transform="rotate(-8)" />
+                    </g>
+                  </g>
+                  <g id="ojo-derecho-cerrado" inkscape:label="Ojo cerrado" opacity="0">
+                    <path d="M-10.2 0 Q0 14.7 10.2 0" fill="none" stroke="#343132" stroke-width="4.32" stroke-linecap="round" />
+                  </g>
+                </g>
+                <g id="gallina-pico" inkscape:label="Pico · mandíbula independiente">
+                  <g id="gallina-pico-inferior-anclaje" inkscape:label="Anclaje Mandíbula inferior · 443,331" transform="translate(443 331)">
+                    <g id="gallina-pico-inferior" inkscape:label="Mandíbula inferior" transform="rotate(0)">
+                      <g transform="translate(-443 -331)">
+                        <g id="gallina-pico-interior" inkscape:label="Interior del pico · acompaña mandíbula">
+                          <path d="M443.00 331.00 Q 473.00 341.00 501.00 331.00 L500.86 326.95 Q 473.62 338.88 443.00 331.00Z" fill="#97482E" />
+                        </g>
+                        <path d="M440 331 C458 337 485 338 504 331 C501 343 487 352 473 352 C458 352 445 344 440 331Z" fill="url(#gallina-pico-inferior-color)" />
+                      </g>
+                    </g>
+                  </g>
+                  <g id="gallina-pico-superior" inkscape:label="Pico superior">
+                    <path d="M440 330 C444 316 457 302 471 302 C486 301 500 315 504 327 Q507 331 502 333 C482 338 458 337 441 333 Q439 332 440 330Z" fill="url(#gallina-pico-color)" />
+                    <path d="M447 319 C455 308 466 303 476 305 C466 304 456 311 450 320Z" fill="#FFD15A" opacity=".22" />
+                    <path d="M440 331 C458 336 481 336 504 330 Q505 333 499 335 C480 339 458 339 441 333Z" fill="#F2950B" opacity=".52" />
+                  </g>
+                </g>
+              </g>
+            </g>
+          </g>
+          <g id="gallina-ala-anclaje" inkscape:label="Anclaje Ala plegada · 310,449" transform="translate(310 449)">
+            <g id="gallina-ala" inkscape:label="Ala plegada" transform="rotate(0)">
+              <g transform="translate(-310 -449)">
+                <path d="M307.0 407.0 Q315.0 405.0 325.5 406.0 Q336.0 407.0 345.5 412.0 Q355.0 417.0 362.5 427.5 Q370.0 438.0 373.0 449.0 Q376.0 460.0 376.0 479.0 Q376.0 498.0 372.0 513.5 Q368.0 529.0 361.5 542.0 Q355.0 555.0 344.5 567.0 Q334.0 579.0 322.5 587.0 Q311.0 595.0 300.5 599.0 Q290.0 603.0 280.0 605.0 Q270.0 607.0 257.5 607.0 Q245.0 607.0 236.5 604.5 Q228.0 602.0 222.0 597.0 Q216.0 592.0 213.0 584.5 Q210.0 577.0 210.5 572.0 L211.0 567.0 L207.5 568.0 Q204.0 569.0 193.5 568.5 Q183.0 568.0 174.5 564.5 Q166.0 561.0 161.0 557.0 Q156.0 553.0 149.5 541.5 Q143.0 530.0 142.5 519.5 Q142.0 509.0 145.5 500.5 Q149.0 492.0 156.0 484.5 Q163.0 477.0 175.5 469.5 Q188.0 462.0 198.5 458.0 Q215.0 452.0 226.5 449.0 Q238.0 446.0 259.5 432.0 Q281.0 418.0 290.0 413.5 Q299.0 409.0 307.0 407.0Z" fill="url(#gallina-ala-sombra)" />
+                <path d="M306.0 407.0 Q314.0 405.0 325.5 406.0 Q337.0 407.0 345.5 411.5 Q354.0 416.0 361.0 424.5 Q368.0 433.0 372.0 445.5 Q376.0 458.0 376.5 465.5 Q377.0 473.0 370.5 488.5 Q364.0 504.0 356.0 515.5 Q348.0 527.0 339.0 536.5 Q330.0 546.0 315.0 556.0 Q300.0 566.0 294.5 568.0 Q289.0 570.0 280.5 570.5 Q272.0 571.0 265.0 568.0 Q258.0 565.0 255.0 559.0 Q252.0 553.0 254.5 543.5 Q257.0 534.0 264.0 526.5 L271.0 519.0 L256.5 523.5 Q242.0 528.0 227.0 529.0 Q212.0 530.0 204.0 528.5 Q196.0 527.0 188.5 522.0 Q181.0 517.0 177.5 510.0 Q174.0 503.0 173.5 495.0 Q173.0 487.0 175.0 481.5 Q177.0 476.0 181.0 470.5 Q184.5 465.0 188.0 462.5 Q201.0 457.0 214.0 453.5 Q240.0 445.0 262.0 430.5 Q284.0 416.0 291.0 412.5 Q298.0 409.0 306.0 407.0Z" fill="url(#ala)" />
+              </g>
+            </g>
+          </g>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

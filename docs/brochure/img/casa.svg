@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="470" viewBox="0 0 560 470" role="img" aria-labelledby="title desc">
+  <title id="title">Casa</title>
+  <desc id="desc">Casa en estilo plano: fachada frontal crema, techo coral a dos aguas, chimenea, ventana redonda en el frontón, dos ventanas azules y puerta de madera con escalón. Colores sólidos, sin degradados. Ilustración vectorial con fondo transparente.</desc>
+  <!-- Fuente maestra: este archivo (dibujo propio de este proyecto; sustituye al de PlayHub para el estilo plano).
+       Vista frontal, colores sólidos y un solo tono de sombra por material. El eje central de la fachada es x = 280. -->
+  <g id="casa">
+    <ellipse id="sombra-suelo" cx="280" cy="449" rx="250" ry="12" fill="#1B2B57" opacity=".08"/>
+
+    <g id="chimenea">
+      <rect x="392" y="84" width="46" height="100" rx="4" fill="#E2604A"/>
+      <rect x="384" y="74" width="62" height="18" rx="6" fill="#C94B3B"/>
+    </g>
+
+    <g id="cuerpo">
+      <path d="M92 224 H468 V430 Q468 442 456 442 H104 Q92 442 92 430Z" fill="#FFEBC2"/>
+      <rect x="92" y="224" width="376" height="16" fill="#F6D9A0"/>
+      <path d="M92 414 H468 V430 Q468 442 456 442 H104 Q92 442 92 430Z" fill="#F0CE94"/>
+    </g>
+
+    <g id="techo">
+      <path d="M68 228 L280 66 V228Z" fill="#F0594E" stroke="#F0594E" stroke-width="14" stroke-linejoin="round"/>
+      <path d="M280 66 L492 228 H280Z" fill="#DD4A40" stroke="#DD4A40" stroke-width="14" stroke-linejoin="round"/>
+      <rect x="54" y="222" width="452" height="18" rx="9" fill="#C94B3B"/>
+    </g>
+
+    <g id="ventana-frontón">
+      <circle cx="280" cy="152" r="30" fill="#FFFFFF"/>
+      <circle cx="280" cy="152" r="22" fill="#7FD0F7"/>
+      <path d="M280 130 V174 M258 152 H302" stroke="#FFFFFF" stroke-width="5"/>
+    </g>
+
+    <g id="ventana-izquierda">
+      <rect x="128" y="270" width="84" height="72" rx="12" fill="#FFFFFF"/>
+      <rect x="135" y="277" width="70" height="58" rx="7" fill="#7FD0F7"/>
+      <path d="M143 277 H165 L135 313 V285 Q135 277 143 277Z" fill="#A5E3FB" opacity=".75"/>
+      <path d="M170 277 V335 M135 306 H205" stroke="#FFFFFF" stroke-width="5"/>
+      <rect x="120" y="340" width="100" height="10" rx="5" fill="#F0CE94"/>
+    </g>
+
+    <g id="ventana-derecha">
+      <rect x="348" y="270" width="84" height="72" rx="12" fill="#FFFFFF"/>
+      <rect x="355" y="277" width="70" height="58" rx="7" fill="#7FD0F7"/>
+      <path d="M363 277 H385 L355 313 V285 Q355 277 363 277Z" fill="#A5E3FB" opacity=".75"/>
+      <path d="M390 277 V335 M355 306 H425" stroke="#FFFFFF" stroke-width="5"/>
+      <rect x="340" y="340" width="100" height="10" rx="5" fill="#F0CE94"/>
+    </g>
+
+    <g id="puerta">
+      <path d="M242 442 V352 Q242 310 280 310 Q318 310 318 352 V442Z" fill="#FFF7E0"/>
+      <path d="M252 442 V354 Q252 322 280 322 Q308 322 308 354 V442Z" fill="#D98B4A"/>
+      <path d="M262 442 V356 Q262 334 280 334" fill="none" stroke="#E9A869" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="296" cy="390" r="6" fill="#FFD04D"/>
+      <rect x="230" y="438" width="100" height="12" rx="6" fill="#E8D3AA"/>
+    </g>
+  </g>
+</svg>

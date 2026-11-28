@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="480" height="540" viewBox="0 0 480 540" role="img" aria-labelledby="title desc">
+  <title id="title">Edificio de una organización</title>
+  <desc id="desc">Edificio de oficinas en estilo plano: fachada frontal lila con filas de ventanas de vidrio azul, cornisa blanca, caja en la azotea y entrada con toldo coral. Colores sólidos, sin degradados. Ilustración vectorial con fondo transparente.</desc>
+  <!-- Fuente maestra: este archivo. Vista frontal, colores sólidos y un solo tono de sombra por material.
+       El eje central de la fachada es x = 240. -->
+  <defs>
+    <!-- Ventana de oficina reutilizable: se coloca con <use x y>. Origen en su esquina superior izquierda; mide 56 × 44. -->
+    <g id="ventana">
+      <rect x="0" y="0" width="56" height="44" rx="9" fill="#FFFFFF"/>
+      <rect x="5" y="5" width="46" height="34" rx="5" fill="#7FD0F7"/>
+      <path d="M10 5 H21 L5 24 V10 Q5 5 10 5Z" fill="#A5E3FB" opacity=".75"/>
+      <path d="M28 5 V39" stroke="#FFFFFF" stroke-width="4"/>
+    </g>
+  </defs>
+
+  <g id="oficina">
+    <ellipse id="sombra-suelo" cx="240" cy="526" rx="214" ry="12" fill="#1B2B57" opacity=".08"/>
+
+    <g id="azotea">
+      <rect x="176" y="38" width="128" height="56" rx="8" fill="#B79BE6"/>
+      <rect x="176" y="38" width="128" height="14" rx="7" fill="#CDBBF1"/>
+      <circle cx="210" cy="72" r="10" fill="#FFFFFF"/><circle cx="210" cy="72" r="5" fill="#9C7FD8"/>
+      <circle cx="270" cy="72" r="10" fill="#FFFFFF"/><circle cx="270" cy="72" r="5" fill="#9C7FD8"/>
+    </g>
+
+    <g id="cuerpo">
+      <path d="M72 100 H408 V518 Q408 526 400 526 H80 Q72 526 72 518Z" fill="#DCCEF7"/>
+      <rect x="72" y="100" width="336" height="16" fill="#C4B2EE"/>
+      <path d="M72 500 H408 V518 Q408 526 400 526 H80 Q72 526 72 518Z" fill="#BFAEE9"/>
+    </g>
+
+    <g id="cornisa">
+      <rect x="60" y="84" width="360" height="26" rx="10" fill="#FFFFFF"/>
+    </g>
+
+    <g id="ventanas">
+      <use xlink:href="#ventana" x="98" y="136"/><use xlink:href="#ventana" x="174" y="136"/><use xlink:href="#ventana" x="250" y="136"/><use xlink:href="#ventana" x="326" y="136"/>
+      <use xlink:href="#ventana" x="98" y="194"/><use xlink:href="#ventana" x="174" y="194"/><use xlink:href="#ventana" x="250" y="194"/><use xlink:href="#ventana" x="326" y="194"/>
+      <use xlink:href="#ventana" x="98" y="252"/><use xlink:href="#ventana" x="174" y="252"/><use xlink:href="#ventana" x="250" y="252"/><use xlink:href="#ventana" x="326" y="252"/>
+      <use xlink:href="#ventana" x="98" y="310"/><use xlink:href="#ventana" x="174" y="310"/><use xlink:href="#ventana" x="250" y="310"/><use xlink:href="#ventana" x="326" y="310"/>
+    </g>
+
+    <g id="planta-baja">
+      <!-- ventanas altas a cada lado de la entrada -->
+      <rect x="92" y="418" width="46" height="66" rx="9" fill="#FFFFFF"/>
+      <rect x="97" y="423" width="36" height="56" rx="5" fill="#7FD0F7"/>
+      <path d="M102 423 H113 L97 442 V428 Q97 423 102 423Z" fill="#A5E3FB" opacity=".75"/>
+      <rect x="342" y="418" width="46" height="66" rx="9" fill="#FFFFFF"/>
+      <rect x="347" y="423" width="36" height="56" rx="5" fill="#7FD0F7"/>
+      <path d="M352 423 H363 L347 442 V428 Q347 423 352 423Z" fill="#A5E3FB" opacity=".75"/>
+    </g>
+
+    <g id="entrada">
+      <!-- toldo coral -->
+      <path d="M138 396 L160 368 H320 L342 396Z" fill="#F0594E"/>
+      <rect x="138" y="394" width="204" height="12" rx="6" fill="#D14B40"/>
+      <!-- puerta de vidrio -->
+      <rect x="164" y="408" width="152" height="118" rx="10" fill="#FFFFFF"/>
+      <rect x="172" y="416" width="64" height="110" rx="6" fill="#7FD0F7"/>
+      <rect x="244" y="416" width="64" height="110" rx="6" fill="#7FD0F7"/>
+      <path d="M178 416 H196 L172 452 V424 Q172 416 178 416Z M250 416 H268 L244 452 V424 Q244 416 250 416Z" fill="#A5E3FB" opacity=".75"/>
+      <circle cx="226" cy="468" r="4.5" fill="#FFD04D"/><circle cx="254" cy="468" r="4.5" fill="#FFD04D"/>
+      <rect x="152" y="520" width="176" height="12" rx="6" fill="#E8DDF9"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="470" viewBox="0 0 640 470" role="img" aria-labelledby="title desc">
+  <title id="title">Escuela</title>
+  <desc id="desc">Escuela en estilo plano: fachada frontal crema, techo azul, torre central con reloj y bandera coral, dos filas de ventanas azules y puerta de madera con escalón. Colores sólidos, sin degradados. Ilustración vectorial con fondo transparente.</desc>
+  <!-- Fuente maestra: este archivo. Vista frontal, colores sólidos y un solo tono de sombra por material.
+       El eje central de la fachada es x = 320. -->
+  <defs>
+    <!-- Ventana reutilizable: se coloca con <use x y>. Origen en su esquina superior izquierda; mide 60 × 64 (más el alféizar). -->
+    <g id="ventana">
+      <rect x="0" y="0" width="60" height="64" rx="10" fill="#FFFFFF"/>
+      <rect x="7" y="7" width="46" height="50" rx="6" fill="#7FD0F7"/>
+      <path d="M13 7 H25 L7 33 V13 Q7 7 13 7Z" fill="#A5E3FB" opacity=".75"/>
+      <path d="M30 7 V57 M7 32 H53" stroke="#FFFFFF" stroke-width="4"/>
+      <rect x="-4" y="62" width="68" height="9" rx="4.5" fill="#F3CC84"/>
+    </g>
+  </defs>
+
+  <g id="escuela">
+    <ellipse id="sombra-suelo" cx="320" cy="451" rx="294" ry="12" fill="#1B2B57" opacity=".08"/>
+
+    <g id="cuerpo">
+      <path d="M56 206 H584 V438 Q584 448 574 448 H66 Q56 448 56 438Z" fill="#FFE6A8"/>
+      <rect x="56" y="206" width="528" height="16" fill="#F3CC84"/>
+      <path d="M56 414 H584 V438 Q584 448 574 448 H66 Q56 448 56 438Z" fill="#F3CC84"/>
+    </g>
+
+    <g id="torre">
+      <rect x="252" y="106" width="136" height="104" fill="#FFE6A8"/>
+      <rect x="252" y="106" width="136" height="14" fill="#F3CC84"/>
+    </g>
+
+    <g id="techo">
+      <path d="M44 188 Q44 176 56 176 H584 Q596 176 596 188 V204 Q596 212 588 212 H52 Q44 212 44 204Z" fill="#3B9CE8"/>
+      <path d="M44 200 H596 V204 Q596 212 588 212 H52 Q44 212 44 204Z" fill="#2C82CF"/>
+      <!-- frontón de la torre -->
+      <path d="M236 108 L320 40 V108Z" fill="#3B9CE8" stroke="#3B9CE8" stroke-width="12" stroke-linejoin="round"/>
+      <path d="M320 40 L404 108 H320Z" fill="#2C82CF" stroke="#2C82CF" stroke-width="12" stroke-linejoin="round"/>
+      <rect x="222" y="102" width="196" height="14" rx="7" fill="#2570B5"/>
+    </g>
+
+    <g id="bandera">
+      <rect x="318.5" y="6" width="3" height="40" rx="1.5" fill="#B98A4E"/>
+      <circle cx="320" cy="6" r="4" fill="#FFD04D"/>
+      <path d="M321.5 12 L358 24 L321.5 36Z" fill="#F0594E"/>
+    </g>
+
+    <g id="reloj">
+      <circle cx="320" cy="146" r="26" fill="#FFFFFF"/>
+      <circle cx="320" cy="146" r="22" fill="none" stroke="#F3CC84" stroke-width="4"/>
+      <circle cx="320" cy="128" r="1.8" fill="#C9A15A"/><circle cx="320" cy="164" r="1.8" fill="#C9A15A"/>
+      <circle cx="302" cy="146" r="1.8" fill="#C9A15A"/><circle cx="338" cy="146" r="1.8" fill="#C9A15A"/>
+      <path d="M320 146 V133 M320 146 L330 152" stroke="#1B2B57" stroke-width="3.5" stroke-linecap="round"/>
+      <circle cx="320" cy="146" r="3" fill="#F0594E"/>
+    </g>
+
+    <g id="ventanas">
+      <use xlink:href="#ventana" x="92" y="232"/><use xlink:href="#ventana" x="168" y="232"/>
+      <use xlink:href="#ventana" x="412" y="232"/><use xlink:href="#ventana" x="488" y="232"/>
+      <use xlink:href="#ventana" x="92" y="322"/><use xlink:href="#ventana" x="168" y="322"/>
+      <use xlink:href="#ventana" x="412" y="322"/><use xlink:href="#ventana" x="488" y="322"/>
+    </g>
+
+    <g id="puerta">
+      <path d="M282 448 V376 Q282 336 320 336 Q358 336 358 376 V448Z" fill="#FFF7E0"/>
+      <path d="M292 448 V378 Q292 348 320 348 Q348 348 348 378 V448Z" fill="#C9803F"/>
+      <path d="M320 348 V448" stroke="#A9652E" stroke-width="3"/>
+      <circle cx="311" cy="406" r="4.5" fill="#FFD04D"/><circle cx="329" cy="406" r="4.5" fill="#FFD04D"/>
+      <rect x="270" y="442" width="100" height="12" rx="6" fill="#E8C98A"/>
+    </g>
+  </g>
+</svg>
