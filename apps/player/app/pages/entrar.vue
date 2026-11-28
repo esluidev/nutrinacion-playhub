@@ -18,11 +18,12 @@
 definePageMeta({ layout: false })
 useHead({ title: 'Entrar · Player' })
 
-const { entrar } = useSesion()
+const { entrar, sinComprobar } = useSesion()
 const correo = ref('')
 const contrasena = ref('')
 const enviando = ref(false)
-const error = ref('')
+// Si llegó aquí porque la base no respondió al comprobar su sesión, se dice: la sesión sigue guardada.
+const error = ref(sinComprobar.value ? 'No se pudo comprobar tu sesión. Recarga la página o entra de nuevo.' : '')
 
 async function enviar() {
   if (!correo.value.trim() || !contrasena.value) {
