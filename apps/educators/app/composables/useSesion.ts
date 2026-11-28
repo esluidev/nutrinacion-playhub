@@ -1,175 +1,260 @@
 import datos from '~/fixtures/talleres.json'
-import type { Educador, RespuestaAcceso, RespuestaEntrar } from '~/utils/sesion'
+import type { Educador, FalloDeAuth, RespuestaAcceso } from '~/utils/sesion'
+import { falloDeAuth } from '~/utils/sesion'
 import { isSupabaseConfigured, sesionNoValida, useSupabaseClient } from '~/utils/supabase'
 import { codigoValido, correoValido, normalizarCodigo } from '~/utils/talleres'
 
-// Sesión del educador: correo y PIN de 6 dígitos, sin Supabase Auth (decisión 005,
-// supabase/migrations/0006). El PIN lo elige con el enlace de acceso que le manda Admin (0013,
-// página /acceso/<token>): la primera vez o cuando lo olvidó. El token de la sesión se guarda en
-// el dispositivo; la ficha (educador_sesion), solo en memoria.
-// Sin Supabase configurado (modo demo), cualquier correo con 6 dígitos entra como el educador de
-// fixtures/.
+// Sesión del educador (0019): una cuenta de Supabase Auth, su correo y su PIN de 6 dígitos como contraseña, la misma
+// para todas sus organizaciones. Nadie se registra solo: una organización lo invita y el enlace (`/acceso/<token>`) le
+// deja elegir su PIN o, si ya tiene cuenta, entrar y aceptar. El PIN olvidado se elige otra vez con un código que llega
+// al correo (`/pin`). Quien también entra a Admin usa aquí su contraseña de Admin: es la misma cuenta.
+// La sesión la guarda y la renueva el cliente de Supabase; la ficha (educador_sesion), solo en memoria.
+// Sin Supabase configurado (modo demo), cualquier correo con 6 dígitos entra como el educador de fixtures/.
 
-const TOKEN = 'playhub-educadores-token'
-const DEMO = 'demo'
+// Que hay una sesión en este dispositivo, para saberlo al abrir la app sin esperar a Auth (y sin conexión).
+const DENTRO = 'playhub-educadores-dentro'
 
-export type ErrorEntrada = 'correo' | 'pin' | 'credenciales' | 'bloqueado' | 'pin_invalido' | 'no_coinciden' | 'red'
+export type ErrorEntrada = 'correo' | 'pin' | 'sin_acceso' | FalloDeAuth
 export type ResultadoEntrada = 'dentro' | ErrorEntrada
-// El enlace de acceso: a quién es (para mostrarlo) y qué pasó al elegir el PIN.
-export interface InfoAcceso { correo: string, nombre: string, organizacion: string, primeraVez: boolean }
-export type ResultadoAcceso = 'dentro' | 'no_vale' | 'pin_invalido' | 'no_coinciden' | 'red'
-// 'sesion': el token ya no valía y la app vuelve a «Entrar».
-export type ErrorPin = 'pin_actual' | 'bloqueado' | 'pin_invalido' | 'no_coinciden' | 'red' | 'sesion'
+// La invitación: de quién es (para mostrarlo) y qué pasó al aceptarla.
+export interface InfoAcceso { correo: string, nombre: string, organizacion: string, tieneCuenta: boolean }
+export type ResultadoAcceso = 'dentro' | 'no_vale' | 'tiene_cuenta' | 'pin' | 'pin_invalido' | 'no_coinciden' | FalloDeAuth
+// 'sesion': la sesión ya no valía y la app vuelve a «Entrar».
+export type ErrorPin = 'pin_actual' | 'pin_invalido' | 'no_coinciden' | 'espera' | 'red' | 'sesion'
+export type ErrorCodigo = 'correo' | 'codigo' | 'pin_invalido' | 'no_coinciden' | 'sin_acceso' | 'envio' | 'espera' | 'red'
 
-function leerToken(): string | null {
-  try { return localStorage.getItem(TOKEN) }
-  catch { return null }
+function leerDentro(): boolean {
+  try { return localStorage.getItem(DENTRO) === '1' }
+  catch { return false }
 }
 
-function guardarToken(token: string | null) {
+function guardarDentro(dentro: boolean) {
   try {
-    if (token) localStorage.setItem(TOKEN, token)
-    else localStorage.removeItem(TOKEN)
+    if (dentro) localStorage.setItem(DENTRO, '1')
+    else localStorage.removeItem(DENTRO)
   }
   catch { /* sin almacenamiento: la sesión dura lo que la pestaña */ }
 }
 
-// Una sola comprobación del token a la vez (el middleware la pide en cada navegación).
+// Una sola comprobación de la sesión a la vez (el middleware la pide en cada navegación).
 let comprobando: Promise<void> | null = null
 
 export function useSesion() {
-  const token = useState<string | null>('sesion-token', () => (import.meta.client ? leerToken() : null))
+  const dentro = useState<boolean>('sesion-dentro', () => (import.meta.client ? leerDentro() : false))
   const educador = useState<Educador | null>('educador', () => null)
   const demo = !isSupabaseConfigured()
 
-  function abrir(nuevo: string, ficha: Educador) {
-    token.value = nuevo
+  function abrir(ficha: Educador) {
+    dentro.value = true
     educador.value = ficha
-    guardarToken(nuevo)
+    guardarDentro(true)
   }
 
   // Olvida la sesión en este dispositivo, con lo que se cargó con ella.
   function olvidar() {
-    token.value = null
+    dentro.value = false
     educador.value = null
-    guardarToken(null)
+    guardarDentro(false)
     clearNuxtState(['talleres', 'talleres-carga', 'guias'], { reset: true })
   }
 
-  async function entrar(correo: string, pin: string): Promise<ResultadoEntrada> {
-    if (!correoValido(correo)) return 'correo'
-    if (!codigoValido(pin)) return 'pin'
-    if (demo) {
-      abrir(DEMO, { ...(datos.educador as Educador), correo: correo.trim() })
-      return 'dentro'
-    }
-    const { data, error } = await useSupabaseClient().rpc('educador_entrar', { p_correo: correo.trim(), p_pin: normalizarCodigo(pin) })
-    if (error || !data) return 'red'
-    const respuesta = data as unknown as RespuestaEntrar
-    if (respuesta.ok) {
-      abrir(respuesta.token, respuesta.educador)
-      return 'dentro'
-    }
-    return respuesta.error === 'bloqueado' ? 'bloqueado' : 'credenciales'
+  // Cierra la sesión de Auth solo en este navegador: en sus otros dispositivos sigue abierta.
+  async function cerrar() {
+    olvidar()
+    if (!demo) await useSupabaseClient().auth.signOut({ scope: 'local' })
   }
 
-  /** A quién es el enlace de acceso (0013): su correo, su nombre y si es su primer PIN. */
+  // Con la sesión de Auth abierta, la ficha. Una cuenta que no es de un educador activo (solo entra a Admin, o la
+  // organización lo dio de baja) no se queda dentro.
+  async function traerFicha(): Promise<'dentro' | 'sin_acceso' | 'red'> {
+    const { data, error } = await useSupabaseClient().rpc('educador_sesion')
+    if (sesionNoValida(error)) {
+      await cerrar()
+      return 'sin_acceso'
+    }
+    if (error || !data) return 'red'
+    abrir(data as unknown as Educador)
+    return 'dentro'
+  }
+
+  /** Entra con su correo y su PIN; `conContrasena`, quien también entra a Admin y usa esa contraseña. */
+  async function entrar(correo: string, pin: string, conContrasena = false): Promise<ResultadoEntrada> {
+    if (!correoValido(correo)) return 'correo'
+    if (conContrasena ? !pin : !codigoValido(pin)) return 'pin'
+    if (demo) {
+      abrir({ ...(datos.educador as Educador), correo: correo.trim() })
+      return 'dentro'
+    }
+    const { error } = await useSupabaseClient().auth.signInWithPassword({
+      email: correo.trim().toLowerCase(),
+      password: conContrasena ? pin : normalizarCodigo(pin),
+    })
+    if (error) return falloDeAuth(error)
+    return traerFicha()
+  }
+
+  /** De quién es la invitación (0019): su correo, su nombre, quién lo invita y si ese correo ya tiene cuenta. */
   async function infoAcceso(enlace: string): Promise<InfoAcceso | 'no_vale' | 'red'> {
     if (demo) {
       const e = datos.educador as Educador
-      return { correo: e.correo, nombre: e.nombre, organizacion: e.organizaciones[0]?.nombre ?? '', primeraVez: true }
+      return { correo: e.correo, nombre: e.nombre, organizacion: e.organizaciones[0]?.nombre ?? '', tieneCuenta: false }
     }
     const { data, error } = await useSupabaseClient().rpc('educador_acceso', { p_token: enlace })
     if (error || !data) return 'red'
     const r = data as unknown as RespuestaAcceso
     if (!r.ok) return 'no_vale'
-    return { correo: r.correo, nombre: r.nombre, organizacion: r.organizacion, primeraVez: r.primera_vez }
+    return { correo: r.correo, nombre: r.nombre, organizacion: r.organizacion, tieneCuenta: r.tiene_cuenta }
   }
 
-  /** Elige su PIN con el enlace de acceso y entra. El enlace vale una vez. */
-  async function usarAcceso(enlace: string, pin: string, repetido: string): Promise<ResultadoAcceso> {
+  /** El correo de la sesión abierta en este navegador, si la hay: la invitación puede ser para esa cuenta. */
+  async function correoDeLaSesion(): Promise<string | null> {
+    if (demo) return null
+    const { data } = await useSupabaseClient().auth.getSession()
+    return data.session?.user.email?.toLowerCase() ?? null
+  }
+
+  /** Sin cuenta todavía: elige su PIN, la invitación crea su cuenta y entra. El enlace vale una vez. */
+  async function aceptarConPin(enlace: string, correo: string, pin: string, repetido: string): Promise<ResultadoAcceso> {
     if (!codigoValido(pin)) return 'pin_invalido'
     if (normalizarCodigo(pin) !== normalizarCodigo(repetido)) return 'no_coinciden'
     if (demo) {
-      abrir(DEMO, datos.educador as Educador)
+      abrir(datos.educador as Educador)
       return 'dentro'
     }
-    const { data, error } = await useSupabaseClient().rpc('educador_usar_acceso', { p_token: enlace, p_pin: normalizarCodigo(pin) })
-    if (error || !data) return 'red'
-    const respuesta = data as unknown as RespuestaEntrar
-    if (respuesta.ok) {
-      abrir(respuesta.token, respuesta.educador)
-      return 'dentro'
-    }
-    return respuesta.error === 'pin_invalido' ? 'pin_invalido' : 'no_vale'
+    const { data, error } = await useSupabaseClient().functions.invoke('crear-cuenta-educador', {
+      body: { token: enlace, pin: normalizarCodigo(pin) },
+    })
+    const r = data as { ok?: boolean, error?: string } | null
+    if (error || !r) return 'red'
+    if (!r.ok) return r.error === 'tiene_cuenta' || r.error === 'pin_invalido' || r.error === 'no_vale' ? r.error : 'red'
+    const resultado = await entrar(correo, pin)
+    return resultado === 'dentro' ? 'dentro' : resultado === 'espera' ? 'espera' : 'red'
   }
 
-  /** Trae la ficha del token guardado; si ya no vale, olvida la sesión. Sin conexión, la conserva. */
+  /** Con cuenta: entra (si no lo estaba ya) y acepta la invitación de su correo. */
+  async function aceptarEntrando(enlace: string, correo: string, pin: string | null, conContrasena = false): Promise<ResultadoAcceso> {
+    if (demo) {
+      abrir(datos.educador as Educador)
+      return 'dentro'
+    }
+    const supabase = useSupabaseClient()
+    if (pin !== null) {
+      if (conContrasena ? !pin : !codigoValido(pin)) return 'pin'
+      const { error } = await supabase.auth.signInWithPassword({
+        email: correo.trim().toLowerCase(),
+        password: conContrasena ? pin : normalizarCodigo(pin),
+      })
+      if (error) return falloDeAuth(error)
+    }
+    const { data, error } = await supabase.rpc('educador_aceptar_acceso', { p_token: enlace })
+    const r = data as { ok?: boolean, error?: string } | null
+    if (error || !r) return 'red'
+    // Ya era educador de esa organización: la invitación sobraba, pero está dentro.
+    if (!r.ok && r.error !== 'ya_es_educador') return 'no_vale'
+    return (await traerFicha()) === 'dentro' ? 'dentro' : 'red'
+  }
+
+  /** Lee la sesión guardada y trae la ficha; si ya no vale, la olvida. Sin conexión, la conserva. */
   async function comprobar(): Promise<void> {
-    if (!token.value || educador.value) return
+    if (educador.value) return
     comprobando ??= (async () => {
       if (demo) {
-        if (token.value === DEMO) educador.value = datos.educador as Educador
-        else olvidar()
+        if (dentro.value) educador.value = datos.educador as Educador
         return
       }
-      const { data, error } = await useSupabaseClient().rpc('educador_sesion', { p_token: token.value! })
-      if (sesionNoValida(error)) olvidar()
-      else if (!error && data) educador.value = data as unknown as Educador
+      const { data, error } = await useSupabaseClient().auth.getSession()
+      if (!data.session) {
+        // Sin sesión guardada. Si Auth no respondió al renovarla (sin conexión), sigue como estaba.
+        if (!error || falloDeAuth(error) !== 'red') olvidar()
+        return
+      }
+      dentro.value = true
+      guardarDentro(true)
+      await traerFicha()
     })().finally(() => (comprobando = null))
     return comprobando
   }
 
-  /** La base dijo que el token no vale (caducó o se cerró): vuelta a «Entrar». */
+  /** La sesión ya no vale (la cerró Auth, o la cuenta dejó de ser de un educador): vuelta a «Entrar». */
   async function caducada() {
-    olvidar()
+    await cerrar()
     await navigateTo('/entrar')
   }
 
   async function salir() {
-    const actual = token.value
-    olvidar()
-    // Cierra la sesión también en la base; si no hay conexión, basta con olvidarla aquí.
-    if (actual && !demo) await useSupabaseClient().rpc('educador_salir', { p_token: actual })
+    await cerrar()
     await navigateTo('/entrar')
   }
 
-  // Cambiar el PIN desde la cuenta, en dos pasos (0013): primero confirma que es él con el actual
-  // (uno equivocado cuenta como un fallo al entrar) y después elige el nuevo, que vuelve a mandar el
-  // actual para que la base lo compruebe otra vez.
+  // Cambiar el PIN desde la cuenta, en dos pasos: primero confirma que es él con el actual (entra otra vez con él:
+  // la sesión puede haber quedado abierta en una tableta compartida) y después elige el nuevo. Al cambiarlo, Auth
+  // cierra sus demás sesiones.
   async function verificarPin(actual: string): Promise<ErrorPin | null> {
-    if (!codigoValido(actual)) return 'pin_actual'
-    if (demo || !token.value) return null
-    const { data, error } = await useSupabaseClient().rpc('educador_verificar_pin', {
-      p_token: token.value,
-      p_pin: normalizarCodigo(actual),
-    })
-    return respuestaPin(data, error)
+    if (!actual) return 'pin_actual'
+    if (demo) return null
+    if (!educador.value) {
+      await caducada()
+      return 'sesion'
+    }
+    const { error } = await useSupabaseClient().auth.signInWithPassword({ email: educador.value.correo, password: normalizarCodigo(actual) })
+    if (!error) return null
+    const fallo = falloDeAuth(error)
+    return fallo === 'credenciales' ? 'pin_actual' : fallo
   }
 
   async function cambiarPin(actual: string, pin: string, repetido: string): Promise<ErrorPin | null> {
     if (!codigoValido(pin)) return 'pin_invalido'
     if (normalizarCodigo(pin) !== normalizarCodigo(repetido)) return 'no_coinciden'
-    if (demo || !token.value) return null
-    const { data, error } = await useSupabaseClient().rpc('educador_cambiar_pin', {
-      p_token: token.value,
-      p_pin_actual: normalizarCodigo(actual),
-      p_pin: normalizarCodigo(pin),
+    if (demo) return null
+    const fallo = await verificarPin(actual)
+    if (fallo) return fallo
+    return (await guardarPin(pin)) ? null : 'red'
+  }
+
+  // El PIN nuevo de la sesión abierta. Elegir el mismo que ya tenía no es un error.
+  async function guardarPin(pin: string): Promise<boolean> {
+    const { error } = await useSupabaseClient().auth.updateUser({ password: normalizarCodigo(pin) })
+    return !error || error.code === 'same_password'
+  }
+
+  /** «Olvidé mi PIN»: pide el código de 6 dígitos que llega a su correo. No dice si el correo tiene cuenta. */
+  async function pedirCodigo(correo: string, idioma: string): Promise<ErrorCodigo | null> {
+    if (!correoValido(correo)) return 'correo'
+    if (demo) return null
+    const { data, error } = await useSupabaseClient().functions.invoke('enviar-codigo-pin', {
+      body: { correo: correo.trim().toLowerCase(), idioma },
     })
-    return respuestaPin(data, error)
-  }
-
-  // Las dos responden { ok } o { ok: false, error }.
-  async function respuestaPin(data: unknown, error: { code?: string } | null): Promise<ErrorPin | null> {
-    if (sesionNoValida(error)) {
-      await caducada()
-      return 'sesion'
-    }
-    if (error) return 'red'
     const r = data as { ok?: boolean, error?: string } | null
-    if (r?.ok) return null
-    return r?.error === 'pin_actual' || r?.error === 'bloqueado' || r?.error === 'pin_invalido' ? r.error : 'red'
+    if (error || !r) return 'red'
+    if (r.ok) return null
+    return r.error === 'correo' ? 'correo' : 'envio'
   }
 
-  return { token, educador, demo, entrar, infoAcceso, usarAcceso, comprobar, caducada, salir, verificarPin, cambiarPin }
+  /** Con el código del correo, elige su PIN nuevo y entra. */
+  async function confirmarCodigo(correo: string, codigo: string, pin: string, repetido: string): Promise<ErrorCodigo | null> {
+    if (!codigoValido(codigo)) return 'codigo'
+    if (!codigoValido(pin)) return 'pin_invalido'
+    if (normalizarCodigo(pin) !== normalizarCodigo(repetido)) return 'no_coinciden'
+    if (demo) {
+      abrir({ ...(datos.educador as Educador), correo: correo.trim() })
+      return null
+    }
+    const { error } = await useSupabaseClient().auth.verifyOtp({
+      email: correo.trim().toLowerCase(),
+      token: normalizarCodigo(codigo),
+      type: 'recovery',
+    })
+    if (error) {
+      const fallo = falloDeAuth(error)
+      return fallo === 'credenciales' ? 'codigo' : fallo
+    }
+    if (!(await guardarPin(pin))) return 'red'
+    const resultado = await traerFicha()
+    return resultado === 'dentro' ? null : resultado
+  }
+
+  return {
+    dentro, educador, demo, entrar, infoAcceso, correoDeLaSesion, aceptarConPin, aceptarEntrando,
+    comprobar, caducada, salir, verificarPin, cambiarPin, pedirCodigo, confirmarCodigo, olvidar,
+  }
 }

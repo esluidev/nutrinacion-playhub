@@ -1,6 +1,7 @@
 <template>
-  <!-- Cambiar el PIN en dos pasos (0013). Primero confirma que es él con su PIN actual y la base lo
-       comprueba; después elige el nuevo dos veces, como en el enlace de acceso. -->
+  <!-- Cambiar el PIN en dos pasos (0019). Primero confirma que es él con su PIN actual (entra otra vez con él);
+       después elige el nuevo dos veces, como al aceptar su primera invitación. Si no lo recuerda, «Olvidé Mi PIN»
+       está en su perfil. -->
   <UiDialog :open="open" :title="t('pin.cambiar')" split @update:open="(v) => { if (!v) emit('close') }">
     <form :id="formId" ref="form" novalidate @submit.prevent="paso === 'actual' ? confirmar() : guardar()">
       <p class="eyebrow">{{ t('pin.paso', { n: paso === 'actual' ? 1 : 2 }) }}</p>
@@ -15,7 +16,6 @@
           autocomplete="current-password"
           :error="error === 'pin_actual' ? t('pin.errorActual') : undefined"
         />
-        <p class="ui-caption mt-3">{{ t('pin.olvido') }}</p>
       </template>
       <template v-else>
         <p class="ui-text mt-1">{{ t('pin.pasoNuevo') }}</p>
@@ -39,7 +39,7 @@
           />
         </div>
       </template>
-      <UiAlert v-if="error === 'bloqueado'" tone="warning" class="mt-5">{{ t('entrar.errorBloqueado') }}</UiAlert>
+      <UiAlert v-if="error === 'espera'" tone="warning" class="mt-5">{{ t('entrar.errorEspera') }}</UiAlert>
       <UiAlert v-else-if="error === 'red'" tone="warning" class="mt-5">{{ t('pin.errorRed') }}</UiAlert>
     </form>
 

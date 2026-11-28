@@ -26,7 +26,7 @@
           </div>
         </section>
 
-        <!-- Su PIN: se cambia en dos pasos (CambiarPin). Sin el actual, el enlace de la organización. -->
+        <!-- Su PIN: se cambia en dos pasos (CambiarPin). Sin el actual, «Olvidé Mi PIN»: un código a su correo. -->
         <section class="ui-panel">
           <div class="ui-panel-header">
             <div class="min-w-0">
@@ -35,13 +35,15 @@
             </div>
           </div>
           <div class="ui-panel-body">
-            <UiButton variant="outline" icon="key" @click="cambiando = true">{{ t('pin.cambiar') }}</UiButton>
-            <p class="ui-caption mt-3">{{ t('pin.olvido') }}</p>
+            <div class="flex flex-wrap gap-3">
+              <UiButton variant="outline" icon="key" @click="cambiando = true">{{ t('pin.cambiar') }}</UiButton>
+              <UiButton variant="outline" to="/pin">{{ t('entrar.olvide') }}</UiButton>
+            </div>
           </div>
         </section>
       </div>
 
-      <!-- Sus organizaciones: una sesión puede abarcar varias -->
+      <!-- Sus organizaciones: una cuenta puede ser educador de varias -->
       <section v-if="educador?.organizaciones?.length" class="ui-panel">
         <div class="ui-panel-header">
           <div class="min-w-0">

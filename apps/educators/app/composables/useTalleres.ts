@@ -28,7 +28,7 @@ const FRESCO_MS = 5_000
 let leidosEn = 0
 
 export function useTalleres() {
-  const { token, demo, caducada } = useSesion()
+  const { dentro, demo, caducada } = useSesion()
   const talleres = useState<Taller[]>('talleres', () => [])
   // Ya cargados alguna vez, cargando ahora y si la última carga falló.
   const carga = useState('talleres-carga', () => ({ lista: false, cargando: false, error: false }))
@@ -42,14 +42,14 @@ export function useTalleres() {
 
   /** Pide sus workshops a la base (o los de prueba). La primera vez la lanza el propio composable. */
   async function cargar() {
-    if (!token.value || carga.value.cargando) return
+    if (!dentro.value || carga.value.cargando) return
     carga.value = { ...carga.value, cargando: true }
     if (demo) {
       talleres.value = talleresDemo(cierresDemo.value)
       carga.value = { lista: true, cargando: false, error: false }
       return
     }
-    const { data, error } = await useSupabaseClient().rpc('educador_workshops', { p_token: token.value })
+    const { data, error } = await useSupabaseClient().rpc('educador_workshops')
     if (sesionNoValida(error)) return caducada()
     if (error) {
       carga.value = { ...carga.value, cargando: false, error: true }
@@ -73,9 +73,9 @@ export function useTalleres() {
    * hoy. Si alguno dejó de ser de hoy, pide la lista entera para verlo donde quedó.
    */
   async function actualizarHoy() {
-    if (demo || !token.value || !carga.value.lista || carga.value.cargando) return
+    if (demo || !dentro.value || !carga.value.lista || carga.value.cargando) return
     const hoy = diaRelativo(0)
-    const { data, error } = await useSupabaseClient().rpc('educador_workshops', { p_token: token.value, p_desde: hoy, p_hasta: hoy })
+    const { data, error } = await useSupabaseClient().rpc('educador_workshops', { p_desde: hoy, p_hasta: hoy })
     if (sesionNoValida(error)) return caducada()
     // Si mientras tanto empezó a leerse la lista entera, manda esa.
     if (error || carga.value.cargando) return
@@ -101,8 +101,8 @@ export function useTalleres() {
       catch { /* sin almacenamiento */ }
     }
     else {
-      if (!token.value) return false
-      const { data, error } = await useSupabaseClient().rpc('educador_guardar_feedback', { p_token: token.value, p_workshop_id: Number(id), p_feedback: { ...cierre } })
+      if (!dentro.value) return false
+      const { data, error } = await useSupabaseClient().rpc('educador_guardar_feedback', { p_workshop_id: Number(id), p_feedback: { ...cierre } })
       if (sesionNoValida(error)) {
         await caducada()
         return false
@@ -119,8 +119,8 @@ export function useTalleres() {
     if (t.id in guias.value) return guias.value[t.id]!
     // En demo, un storyboard sin su fixture de guía no tiene guía (no es un error).
     if (demo) return Object.entries(guiasDemo).find(([ruta]) => ruta.endsWith(`/guia-${t.storyboard.slug}.json`))?.[1].escenas ?? {}
-    if (!token.value) return null
-    const { data, error } = await useSupabaseClient().rpc('educador_guia', { p_token: token.value, p_workshop_id: Number(t.id) })
+    if (!dentro.value) return null
+    const { data, error } = await useSupabaseClient().rpc('educador_guia', { p_workshop_id: Number(t.id) })
     if (sesionNoValida(error)) {
       await caducada()
       return null
@@ -135,8 +135,8 @@ export function useTalleres() {
   /** El runner dijo «listo»: empieza la ejecución real y abre la conexión del taller (tarea 013), cuyo código y llave
    *  se le pasan al runner para que otros dispositivos se unan. Solo si el workshop está publicado; si no, null. */
   async function iniciar(id: string): Promise<{ codigo: string, llave: string } | null> {
-    if (demo || !token.value || taller(id)?.estadoWorkshop !== 'publicado') return null
-    const { data, error } = await useSupabaseClient().rpc('educador_iniciar', { p_token: token.value, p_workshop_id: Number(id) })
+    if (demo || !dentro.value || taller(id)?.estadoWorkshop !== 'publicado') return null
+    const { data, error } = await useSupabaseClient().rpc('educador_iniciar', { p_workshop_id: Number(id) })
     if (sesionNoValida(error)) await caducada()
     const conexion = data as unknown as { codigo?: string, llave?: string } | null
     return !error && conexion?.codigo && conexion.llave ? { codigo: conexion.codigo, llave: conexion.llave } : null
@@ -145,8 +145,8 @@ export function useTalleres() {
   /** El runner dijo «terminado» (vale también si el workshop ya se finalizó mientras tanto). */
   async function terminar(id: string): Promise<boolean> {
     const t = taller(id)
-    if (demo || !token.value || !t || t.estadoWorkshop === 'cancelado') return false
-    const { error } = await useSupabaseClient().rpc('educador_terminar', { p_token: token.value, p_workshop_id: Number(id) })
+    if (demo || !dentro.value || !t || t.estadoWorkshop === 'cancelado') return false
+    const { error } = await useSupabaseClient().rpc('educador_terminar', { p_workshop_id: Number(id) })
     if (sesionNoValida(error)) await caducada()
     // Al terminar, la base cierra la conexión y deja cuántos dispositivos se unieron: el cierre los muestra.
     if (!error) await cargar()
