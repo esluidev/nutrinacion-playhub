@@ -9,10 +9,10 @@
 --     admin@centro.test        titular de Fundación Centro (opera en Guatemala y El Salvador)
 --     colaborador@centro.test  colaborador de Fundación Centro
 --     admin@norte.test         titular de Colegio Norte (Guatemala; la organización «ajena» de las pruebas)
---   Educators (correo + PIN):
+--   Educators (su cuenta de Supabase Auth, 0019: correo + PIN de 6 dígitos):
 --     maria@ejemplo.test  246810   Fundación Centro
 --     pedro@ejemplo.test  135790   Colegio Norte
---     lucia@ejemplo.test  enlace /acceso/lucia-enlace-de-prueba (aún no eligió su PIN)   Fundación Centro
+--     lucia@ejemplo.test  invitación /acceso/lucia-enlace-de-prueba (aún no la aceptó, sin cuenta)   Fundación Centro
 
 -- ── Organizaciones y licencias ────────────────────────────────────────────────
 insert into organizaciones (nombre, correo, paises, tipo_id) values
@@ -22,22 +22,25 @@ insert into organizaciones (nombre, correo, paises, tipo_id) values
 insert into organizacion_licencias (organizacion_id, fecha_inicio, notas)
 select id, current_date - 30, 'Contrato de prueba' from organizaciones where nombre in ('Fundación Centro', 'Colegio Norte');
 
--- ── Usuarios de Admin (Auth) ──────────────────────────────────────────────────
--- El trigger on_auth_user_created crea cada perfil y lo enlaza según raw_app_meta_data.
+-- ── Cuentas (Auth): los usuarios de Admin y los educadores ────────────────────
+-- El trigger on_auth_user_created crea cada perfil y lo enlaza según raw_app_meta_data. La cuenta de un educador no
+-- lleva rol: su organización la dice su fila de `educadores` (más abajo), y su contraseña es su PIN.
 do $$
 declare
   u record;
 begin
   for u in
     select * from (values
-      ('00000000-0000-4000-8000-000000000001'::uuid, 'superadmin@playhub.test', 'Luis', 'Superadmin', null::text, null::bigint, null::boolean),
+      ('00000000-0000-4000-8000-000000000001'::uuid, 'superadmin@playhub.test', 'Luis', 'Superadmin', null::text, null::bigint, null::boolean, 'playhub-local'),
       ('00000000-0000-4000-8000-000000000002'::uuid, 'admin@centro.test', 'Ana', 'Centro', 'ADMIN',
-        (select id from organizaciones where nombre = 'Fundación Centro'), true),
+        (select id from organizaciones where nombre = 'Fundación Centro'), true, 'playhub-local'),
       ('00000000-0000-4000-8000-000000000003'::uuid, 'colaborador@centro.test', 'Carlos', 'Centro', 'COLABORADOR',
-        (select id from organizaciones where nombre = 'Fundación Centro'), null),
+        (select id from organizaciones where nombre = 'Fundación Centro'), null, 'playhub-local'),
       ('00000000-0000-4000-8000-000000000004'::uuid, 'admin@norte.test', 'Nora', 'Norte', 'ADMIN',
-        (select id from organizaciones where nombre = 'Colegio Norte'), true)
-    ) as v (id, email, nombre, apellido, role, org, titular)
+        (select id from organizaciones where nombre = 'Colegio Norte'), true, 'playhub-local'),
+      ('00000000-0000-4000-8000-000000000011'::uuid, 'maria@ejemplo.test', 'María', 'López', null, null, null, '246810'),
+      ('00000000-0000-4000-8000-000000000012'::uuid, 'pedro@ejemplo.test', 'Pedro', 'Ramírez', null, null, null, '135790')
+    ) as v (id, email, nombre, apellido, role, org, titular, clave)
   loop
     insert into auth.users (
       instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -45,7 +48,7 @@ begin
       confirmation_token, email_change, email_change_token_new, recovery_token)
     values (
       '00000000-0000-0000-0000-000000000000', u.id, 'authenticated', 'authenticated', u.email,
-      extensions.crypt('playhub-local', extensions.gen_salt('bf')), now(),
+      extensions.crypt(u.clave, extensions.gen_salt('bf')), now(),
       jsonb_strip_nulls(jsonb_build_object(
         'provider', 'email', 'providers', jsonb_build_array('email'),
         'role', u.role, 'organizacion_id', u.org, 'titular', u.titular)),
@@ -105,12 +108,13 @@ values ('9c4d2a7b-1e3f-4b6a-8c5d-0f1e2d3c4b5a', 'la-soda', '{"es":"La soda"}', '
         '{DIABETES,OBESIDAD}', '{es}', 30, 'REGISTRADO', '{}');
 
 -- ── Educadores de cada organización y un grupo ────────────────────────────────
-insert into educadores (nombre, apellido, correo, profesion, pin_hash, acceso_token, acceso_creado_en, acceso_expira_en, organizacion_id) values
-  ('María', 'López', 'maria@ejemplo.test', 'Educadora', extensions.crypt('246810', extensions.gen_salt('bf', 8)), null, null, null,
+-- María y Pedro ya aceptaron su invitación (`usuario_id`: su cuenta, arriba); Lucía la tiene pendiente.
+insert into educadores (nombre, apellido, correo, profesion, usuario_id, acceso_token, acceso_creado_en, acceso_expira_en, organizacion_id) values
+  ('María', 'López', 'maria@ejemplo.test', 'Educadora', '00000000-0000-4000-8000-000000000011', null, null, null,
    (select id from organizaciones where nombre = 'Fundación Centro')),
   ('Lucía', 'Gómez', 'lucia@ejemplo.test', 'Educadora', null, 'lucia-enlace-de-prueba', now(), now() + interval '7 days',
    (select id from organizaciones where nombre = 'Fundación Centro')),
-  ('Pedro', 'Ramírez', 'pedro@ejemplo.test', 'Educador', extensions.crypt('135790', extensions.gen_salt('bf', 8)), null, null, null,
+  ('Pedro', 'Ramírez', 'pedro@ejemplo.test', 'Educador', '00000000-0000-4000-8000-000000000012', null, null, null,
    (select id from organizaciones where nombre = 'Colegio Norte'));
 
 insert into educador_grupos (nombre, descripcion, organizacion_id)

@@ -55,7 +55,10 @@ select '00000000-0000-0000-0000-000000000000', v.id, 'authenticated', 'authentic
     ('20000000-0000-4000-8000-000000000004'::uuid, 'n@rls.test',
       jsonb_build_object('role', 'ADMIN', 'titular', true, 'organizacion_id', current_setting('t.norte')::bigint)),
     ('20000000-0000-4000-8000-000000000005'::uuid, 'm@rls.test',
-      jsonb_build_object('role', 'ADMIN', 'titular', false, 'organizacion_id', current_setting('t.norte')::bigint))
+      jsonb_build_object('role', 'ADMIN', 'titular', false, 'organizacion_id', current_setting('t.norte')::bigint)),
+    -- Las cuentas de los educadores que ya aceptaron su invitación (0019): sin rol, no entran a Admin.
+    ('20000000-0000-4000-8000-000000000011'::uuid, 'maria@rls.test', '{}'::jsonb),
+    ('20000000-0000-4000-8000-000000000012'::uuid, 'pedro@rls.test', '{}'::jsonb)
   ) as v (id, email, app);
 update perfiles set superadmin = true where email = 's@rls.test';
 -- El titular de Centro tiene sus teléfonos de contacto (0017).
@@ -75,11 +78,11 @@ select g.id, 1, 'bienvenida', '{"es":"Bienvenida"}' from guias g join storyboard
 select set_config('t.sb_pan', (select id from storyboards where slug = 'rls-pan')::text, true);
 select set_config('t.sb_huevo', (select id from storyboards where slug = 'rls-huevo')::text, true);
 
--- Educadores: María y Lucía (sin PIN aún) en Centro; Pedro en Norte.
-insert into educadores (nombre, correo, pin_hash, organizacion_id) values
-  ('María', 'maria@rls.test', extensions.crypt('246810', extensions.gen_salt('bf', 8)), current_setting('t.centro')::bigint),
+-- Educadores: María y Lucía (sin aceptar su invitación aún) en Centro; Pedro en Norte.
+insert into educadores (nombre, correo, usuario_id, organizacion_id) values
+  ('María', 'maria@rls.test', '20000000-0000-4000-8000-000000000011', current_setting('t.centro')::bigint),
   ('Lucía', 'lucia@rls.test', null, current_setting('t.centro')::bigint),
-  ('Pedro', 'pedro@rls.test', extensions.crypt('135790', extensions.gen_salt('bf', 8)), current_setting('t.norte')::bigint);
+  ('Pedro', 'pedro@rls.test', '20000000-0000-4000-8000-000000000012', current_setting('t.norte')::bigint);
 select set_config('t.maria', (select id from educadores where correo = 'maria@rls.test')::text, true);
 select set_config('t.pedro', (select id from educadores where correo = 'pedro@rls.test')::text, true);
 
@@ -132,7 +135,7 @@ select is((select titular from organizacion_administradores oa join perfiles p o
 select pruebas.como('20000000-0000-4000-8000-000000000001');
 select is((select count(*)::int from organizaciones where nombre like 'RLS %'), 2, 'superadmin: ve todas las organizaciones');
 select is((select count(*)::int from storyboards where slug like 'rls-%'), 4, 'superadmin: ve todo el catálogo, también registrados y personalizados');
-select throws_ok($$ select pin_hash from educadores $$, '42501', null, 'superadmin: nunca lee el PIN de los educadores');
+select throws_ok($$ select usuario_id from educadores $$, '42501', null, 'superadmin: no lee de quién es la cuenta de cada educador');
 select is((select count(*)::int from educadores where acceso_token is not null and correo like '%@rls.test'), 0,
   'superadmin: tampoco ve sus enlaces de acceso (no opera las organizaciones ajenas)');
 -- Administra organizaciones, no su operación (decisión 008).
@@ -157,7 +160,7 @@ select is(
   '2/3/1/1', 'superadmin: de la operación ve cifras (educadores, talleres, jornadas, próximos)');
 select is(
   (select educadores_sin_acceso || '/' || (ultima_actividad is not null) from platform_uso(current_setting('t.centro')::bigint)),
-  '1/true', 'superadmin: para soporte, cuántos educadores no tienen acceso y cuándo hubo actividad');
+  '1/true', 'superadmin: para soporte, cuántos educadores no han aceptado su invitación y cuándo hubo actividad');
 select is((select personalizados from platform_uso(current_setting('t.norte')::bigint)), 1, 'superadmin: y cuántos personalizados tiene cada una');
 select is(
   (select email || '/' || titular from platform_administradores(current_setting('t.centro')::bigint)),

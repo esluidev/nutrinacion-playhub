@@ -36,15 +36,17 @@ select '00000000-0000-0000-0000-000000000000', v.id, 'authenticated', 'authentic
     ('70000000-0000-4000-8000-000000000002'::uuid, 'a@cx.test',
       jsonb_build_object('role', 'ADMIN', 'titular', true, 'organizacion_id', current_setting('t.centro')::bigint)),
     ('70000000-0000-4000-8000-000000000004'::uuid, 'n@cx.test',
-      jsonb_build_object('role', 'ADMIN', 'titular', true, 'organizacion_id', current_setting('t.norte')::bigint))
+      jsonb_build_object('role', 'ADMIN', 'titular', true, 'organizacion_id', current_setting('t.norte')::bigint)),
+    -- La cuenta de Ana, la educadora (0019).
+    ('70000000-0000-4000-8000-000000000011'::uuid, 'ana@cx.test', '{}'::jsonb)
   ) as v (id, email, app);
 
 insert into storyboards (clave, slug, titulo, categoria, subcategoria, edicion, idiomas, duracion_min, numero_escenas, estado_publicacion, paises_disponibles)
 values ('c0000000-0000-4000-8000-000000000001', 'cx-huevo', '{"es":"El huevo"}', 'ALIMENTACION', 'NUTRIENTES', 'KIDS', '{es}', 30, 4, 'PUBLICADO', '{GT}');
 insert into lugares (nombre, organizacion_id) values ('Cx Escuela', current_setting('t.centro')::bigint);
 insert into grupos_audiencia (nombre, organizacion_id) values ('Cx 2.º B', current_setting('t.centro')::bigint);
-insert into educadores (nombre, apellido, correo, pin_hash, organizacion_id)
-values ('Ana', 'Ruiz', 'ana@cx.test', extensions.crypt('246810', extensions.gen_salt('bf', 8)), current_setting('t.centro')::bigint);
+insert into educadores (nombre, apellido, correo, usuario_id, organizacion_id)
+values ('Ana', 'Ruiz', 'ana@cx.test', '70000000-0000-4000-8000-000000000011', current_setting('t.centro')::bigint);
 
 -- Dos talleres publicados hoy con Ana.
 create function pruebas.taller() returns bigint language plpgsql as $$
@@ -62,24 +64,25 @@ end $$;
 select set_config('t.w1', pruebas.taller()::text, true);
 select set_config('t.w2', pruebas.taller()::text, true);
 
-select pruebas.como_anon();
-select set_config('t.token', educador_entrar('ana@cx.test', '246810')->>'token', true);
+-- Ana, con su sesión: las funciones `educador_*` saben quién es por ella.
+select pruebas.como('70000000-0000-4000-8000-000000000011');
 
 -- ── Educators abre la conexión al iniciar ─────────────────────────────────────
-select set_config('t.c1', educador_iniciar(current_setting('t.token'), current_setting('t.w1')::bigint)::text, true);
+select set_config('t.c1', educador_iniciar(current_setting('t.w1')::bigint)::text, true);
 select set_config('t.codigo', current_setting('t.c1')::jsonb->>'codigo', true);
 select set_config('t.llave_vieja', current_setting('t.c1')::jsonb->>'llave', true);
 select matches(current_setting('t.codigo'), '^[A-HJKMNP-Z2-9]{6}$', 'al iniciar, el taller abre su conexión con un código de 6, sin letras que se confundan');
-select set_config('t.c1b', educador_iniciar(current_setting('t.token'), current_setting('t.w1')::bigint)::text, true);
+select set_config('t.c1b', educador_iniciar(current_setting('t.w1')::bigint)::text, true);
 select set_config('t.llave', current_setting('t.c1b')::jsonb->>'llave', true);
 select is(current_setting('t.c1b')::jsonb->>'codigo', current_setting('t.codigo'), 'si la pantalla se recarga, sigue el mismo código');
 select isnt(current_setting('t.llave'), current_setting('t.llave_vieja'), 'con una llave nueva');
 select throws_ok(format('select conexion_participantes(%L, %L)', current_setting('t.codigo'), current_setting('t.llave_vieja')),
   '28000', null, 'y la anterior ya no vale');
-select isnt(educador_iniciar(current_setting('t.token'), current_setting('t.w2')::bigint)->>'codigo', current_setting('t.codigo'),
+select isnt(educador_iniciar(current_setting('t.w2')::bigint)->>'codigo', current_setting('t.codigo'),
   'otro taller en curso tiene otro código');
 
 -- ── El dispositivo se une con el código ───────────────────────────────────────
+select pruebas.como_anon();
 select is(participante_buscar(lower(current_setting('t.codigo')))->>'titulo', 'El huevo en el recreo',
   'con el código (también en minúsculas) encuentra el taller');
 select is(participante_buscar(current_setting('t.codigo'))->'storyboard'->>'clave', 'c0000000-0000-4000-8000-000000000001', 'y lo que necesita para abrirlo: la clave del storyboard');
@@ -169,10 +172,10 @@ select pruebas.como('70000000-0000-4000-8000-000000000002');
 select is((select count(*)::int from workshop_conexion_participantes), 3, 'el de su organización sí, para el reporte');
 
 -- ── Al terminar se cierra ─────────────────────────────────────────────────────
-select pruebas.como_anon();
-select educador_terminar(current_setting('t.token'), current_setting('t.w1')::bigint);
+select pruebas.como('70000000-0000-4000-8000-000000000011');
+select educador_terminar(current_setting('t.w1')::bigint);
 select is(participante_buscar(current_setting('t.codigo')), null, 'al terminar el taller, el código deja de valer');
-select is((select (t->>'dispositivosUnidos')::int from jsonb_array_elements(educador_workshops(current_setting('t.token'))) t
+select is((select (t->>'dispositivosUnidos')::int from jsonb_array_elements(educador_workshops()) t
             where t->>'id' = current_setting('t.w1')), 1,
   'y quedan para el reporte los dispositivos conectados al terminar (no el quitado ni el rechazado)');
 reset role;

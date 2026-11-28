@@ -6,7 +6,20 @@ export type Database = {
   
   "public": {
           Tables: {
-            "comunidades": {
+            "codigos_de_correo": {
+                  Row: {
+                    "correo": string,"desde": string,"enviados": number,"ultimo": string
+                  }
+                  Insert: {
+                    "correo": string,"desde": string,"enviados": number,"ultimo": string
+                  }
+                  Update: {
+                    "correo"?: string,"desde"?: string,"enviados"?: number,"ultimo"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"comunidades": {
                   Row: {
                     "created_at": string,"id": number,"nombre": string,"organizacion_id": number
                   }
@@ -88,34 +101,15 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"educador_sesiones": {
-                  Row: {
-                    "created_at": string,"educador_id": number,"expira_en": string,"id": number,"token_hash": string,"ultimo_uso": string
-                  }
-                  Insert: {
-                    "created_at"?: string,"educador_id": number,"expira_en": string,"id"?: never,"token_hash": string,"ultimo_uso"?: string
-                  }
-                  Update: {
-                    "created_at"?: string,"educador_id"?: number,"expira_en"?: string,"id"?: never,"token_hash"?: string,"ultimo_uso"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "educador_sesiones_educador_id_fkey"
-      columns: ["educador_id"]
-isOneToOne: false
-      referencedRelation: "educadores"
-      referencedColumns: ["id"]
-    }
-                  ]
                 },"educadores": {
                   Row: {
-                    "acceso_correo_enviado_en": string | null,"acceso_correo_error": string | null,"acceso_creado_en": string | null,"acceso_expira_en": string | null,"acceso_token": string | null,"activo": boolean,"apellido": string | null,"avatar": string | null,"biografia": string | null,"correo": string,"created_at": string,"deleted_at": string | null,"id": number,"idioma": Database["public"]['Enums']["idioma"],"nombre": string,"organizacion_id": number,"pais": string | null,"pin_bloqueado_hasta": string | null,"pin_hash": string | null,"pin_intentos_fallidos": number,"profesion": string | null,"telefono": string | null,"tiene_pin": boolean | null
+                    "acceso_correo_enviado_en": string | null,"acceso_correo_error": string | null,"acceso_creado_en": string | null,"acceso_expira_en": string | null,"acceso_token": string | null,"activo": boolean,"apellido": string | null,"avatar": string | null,"biografia": string | null,"correo": string,"created_at": string,"deleted_at": string | null,"id": number,"idioma": Database["public"]['Enums']["idioma"],"nombre": string,"organizacion_id": number,"pais": string | null,"profesion": string | null,"telefono": string | null,"tiene_cuenta": boolean | null,"usuario_id": string | null
                   }
                   Insert: {
-                    "acceso_correo_enviado_en"?: string | null,"acceso_correo_error"?: string | null,"acceso_creado_en"?: string | null,"acceso_expira_en"?: string | null,"acceso_token"?: string | null,"activo"?: boolean,"apellido"?: string | null,"avatar"?: string | null,"biografia"?: string | null,"correo": string,"created_at"?: string,"deleted_at"?: string | null,"id"?: never,"idioma"?: Database["public"]['Enums']["idioma"],"nombre": string,"organizacion_id": number,"pais"?: string | null,"pin_bloqueado_hasta"?: string | null,"pin_hash"?: string | null,"pin_intentos_fallidos"?: number,"profesion"?: string | null,"telefono"?: string | null,"tiene_pin"?: never
+                    "acceso_correo_enviado_en"?: string | null,"acceso_correo_error"?: string | null,"acceso_creado_en"?: string | null,"acceso_expira_en"?: string | null,"acceso_token"?: string | null,"activo"?: boolean,"apellido"?: string | null,"avatar"?: string | null,"biografia"?: string | null,"correo": string,"created_at"?: string,"deleted_at"?: string | null,"id"?: never,"idioma"?: Database["public"]['Enums']["idioma"],"nombre": string,"organizacion_id": number,"pais"?: string | null,"profesion"?: string | null,"telefono"?: string | null,"tiene_cuenta"?: never,"usuario_id"?: string | null
                   }
                   Update: {
-                    "acceso_correo_enviado_en"?: string | null,"acceso_correo_error"?: string | null,"acceso_creado_en"?: string | null,"acceso_expira_en"?: string | null,"acceso_token"?: string | null,"activo"?: boolean,"apellido"?: string | null,"avatar"?: string | null,"biografia"?: string | null,"correo"?: string,"created_at"?: string,"deleted_at"?: string | null,"id"?: never,"idioma"?: Database["public"]['Enums']["idioma"],"nombre"?: string,"organizacion_id"?: number,"pais"?: string | null,"pin_bloqueado_hasta"?: string | null,"pin_hash"?: string | null,"pin_intentos_fallidos"?: number,"profesion"?: string | null,"telefono"?: string | null,"tiene_pin"?: never
+                    "acceso_correo_enviado_en"?: string | null,"acceso_correo_error"?: string | null,"acceso_creado_en"?: string | null,"acceso_expira_en"?: string | null,"acceso_token"?: string | null,"activo"?: boolean,"apellido"?: string | null,"avatar"?: string | null,"biografia"?: string | null,"correo"?: string,"created_at"?: string,"deleted_at"?: string | null,"id"?: never,"idioma"?: Database["public"]['Enums']["idioma"],"nombre"?: string,"organizacion_id"?: number,"pais"?: string | null,"profesion"?: string | null,"telefono"?: string | null,"tiene_cuenta"?: never,"usuario_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -189,56 +183,18 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
-                },"hogar_cuentas": {
+                },"hogar_perfiles": {
                   Row: {
-                    "codigo_enviado_en": string | null,"codigo_expira_en": string | null,"codigo_hash": string | null,"codigos_desde": string | null,"codigos_enviados": number,"correo": string,"created_at": string,"id": number,"pin_bloqueado_hasta": string | null,"pin_hash": string | null,"pin_intentos_fallidos": number
+                    "actualizado": string,"anio": number | null,"avance": Json | null,"avatar": string | null,"creado": string,"eliminado": boolean,"genero": string | null,"id": string,"mes": number | null,"nombre": string | null,"terminados": (string)[],"usuario_id": string
                   }
                   Insert: {
-                    "codigo_enviado_en"?: string | null,"codigo_expira_en"?: string | null,"codigo_hash"?: string | null,"codigos_desde"?: string | null,"codigos_enviados"?: number,"correo": string,"created_at"?: string,"id"?: never,"pin_bloqueado_hasta"?: string | null,"pin_hash"?: string | null,"pin_intentos_fallidos"?: number
+                    "actualizado": string,"anio"?: number | null,"avance"?: Json | null,"avatar"?: string | null,"creado"?: string,"eliminado"?: boolean,"genero"?: string | null,"id": string,"mes"?: number | null,"nombre"?: string | null,"terminados"?: (string)[],"usuario_id": string
                   }
                   Update: {
-                    "codigo_enviado_en"?: string | null,"codigo_expira_en"?: string | null,"codigo_hash"?: string | null,"codigos_desde"?: string | null,"codigos_enviados"?: number,"correo"?: string,"created_at"?: string,"id"?: never,"pin_bloqueado_hasta"?: string | null,"pin_hash"?: string | null,"pin_intentos_fallidos"?: number
+                    "actualizado"?: string,"anio"?: number | null,"avance"?: Json | null,"avatar"?: string | null,"creado"?: string,"eliminado"?: boolean,"genero"?: string | null,"id"?: string,"mes"?: number | null,"nombre"?: string | null,"terminados"?: (string)[],"usuario_id"?: string
                   }
                   Relationships: [
                     
-                  ]
-                },"hogar_perfiles": {
-                  Row: {
-                    "actualizado": string,"anio": number | null,"avance": Json | null,"avatar": string | null,"creado": string,"cuenta_id": number,"eliminado": boolean,"genero": string | null,"id": string,"mes": number | null,"nombre": string | null,"terminados": (string)[]
-                  }
-                  Insert: {
-                    "actualizado": string,"anio"?: number | null,"avance"?: Json | null,"avatar"?: string | null,"creado"?: string,"cuenta_id": number,"eliminado"?: boolean,"genero"?: string | null,"id": string,"mes"?: number | null,"nombre"?: string | null,"terminados"?: (string)[]
-                  }
-                  Update: {
-                    "actualizado"?: string,"anio"?: number | null,"avance"?: Json | null,"avatar"?: string | null,"creado"?: string,"cuenta_id"?: number,"eliminado"?: boolean,"genero"?: string | null,"id"?: string,"mes"?: number | null,"nombre"?: string | null,"terminados"?: (string)[]
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "hogar_perfiles_cuenta_id_fkey"
-      columns: ["cuenta_id"]
-isOneToOne: false
-      referencedRelation: "hogar_cuentas"
-      referencedColumns: ["id"]
-    }
-                  ]
-                },"hogar_sesiones": {
-                  Row: {
-                    "created_at": string,"cuenta_id": number,"expira_en": string,"token_hash": string
-                  }
-                  Insert: {
-                    "created_at"?: string,"cuenta_id": number,"expira_en": string,"token_hash": string
-                  }
-                  Update: {
-                    "created_at"?: string,"cuenta_id"?: number,"expira_en"?: string,"token_hash"?: string
-                  }
-                  Relationships: [
-                    {
-      foreignKeyName: "hogar_sesiones_cuenta_id_fkey"
-      columns: ["cuenta_id"]
-isOneToOne: false
-      referencedRelation: "hogar_cuentas"
-      referencedColumns: ["id"]
-    }
                   ]
                 },"invitaciones": {
                   Row: {
@@ -742,13 +698,16 @@ isOneToOne: false
 "conexion_rechazar":
 { Args: { "p_codigo": string,"p_dispositivo": string,"p_llave": string }; Returns: boolean
                            },
+"cuenta_sin_confirmar":
+{ Args: { "p_correo": string }; Returns: string
+                           },
 "disponible_para_organizacion":
 { Args: { "p_organizacion_id": number,"p_storyboard_id": number }; Returns: boolean
                            },
-"educador_abrir_sesion":
-{ Args: { "p_ids": (number)[] }; Returns: Json
-                           },
 "educador_acceso":
+{ Args: { "p_token": string }; Returns: Json
+                           },
+"educador_aceptar_acceso":
 { Args: { "p_token": string }; Returns: Json
                            },
 "educador_asignacion":
@@ -770,59 +729,80 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
-"educador_cambiar_pin":
-{ Args: { "p_pin": string,"p_pin_actual": string,"p_token": string }; Returns: Json
-                           },
 "educador_crear_acceso":
 { Args: { "p_educador_id": number }; Returns: Json
                            },
+"educador_cuenta_para_codigo":
+{ Args: { "p_correo": string }; Returns: Json
+                           },
+"educador_de_acceso":
+{ Args: { "p_token": string }; Returns: {
+              "acceso_correo_enviado_en": string | null,
+"acceso_correo_error": string | null,
+"acceso_creado_en": string | null,
+"acceso_expira_en": string | null,
+"acceso_token": string | null,
+"activo": boolean,
+"apellido": string | null,
+"avatar": string | null,
+"biografia": string | null,
+"correo": string,
+"created_at": string,
+"deleted_at": string | null,
+"id": number,
+"idioma": Database["public"]['Enums']["idioma"],
+"nombre": string,
+"organizacion_id": number,
+"pais": string | null,
+"profesion": string | null,
+"telefono": string | null,
+"tiene_cuenta": boolean | null,
+"usuario_id": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "educadores"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "educador_eliminar":
 { Args: { "p_educador_id": number }; Returns: undefined
-                           },
-"educador_entrar":
-{ Args: { "p_correo": string,"p_pin": string }; Returns: Json
-                           },
-"educador_falla":
-{ Args: { "p_correo": string }; Returns: Json
                            },
 "educador_ficha":
 { Args: { "p_ids": (number)[] }; Returns: Json
                            },
 "educador_guardar_feedback":
-{ Args: { "p_feedback": Json,"p_token": string,"p_workshop_id": number }; Returns: Json
+{ Args: { "p_feedback": Json,"p_workshop_id": number }; Returns: Json
                            },
 "educador_guia":
-{ Args: { "p_token": string,"p_workshop_id": number }; Returns: Json
+{ Args: { "p_workshop_id": number }; Returns: Json
                            },
 "educador_iniciar":
-{ Args: { "p_token": string,"p_workshop_id": number }; Returns: Json
+{ Args: { "p_workshop_id": number }; Returns: Json
                            },
 "educador_revocar_acceso":
 { Args: { "p_educador_id": number }; Returns: undefined
                            },
-"educador_salir":
-{ Args: { "p_token": string }; Returns: undefined
-                           },
 "educador_sesion":
-{ Args: { "p_token": string }; Returns: Json
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "educador_terminar":
-{ Args: { "p_token": string,"p_workshop_id": number }; Returns: undefined
+{ Args: { "p_workshop_id": number }; Returns: undefined
                            },
 "educador_tiene_historial":
 { Args: { "p_educador_id": number }; Returns: boolean
                            },
-"educador_usar_acceso":
-{ Args: { "p_pin": string,"p_token": string }; Returns: Json
+"educador_vincular":
+{ Args: { "p_educador": Database["public"]['Tables']["educadores"]['Row'],"p_usuario_id": string }; Returns: Json
                            },
-"educador_verificar_pin":
-{ Args: { "p_pin": string,"p_token": string }; Returns: Json
+"educador_vincular_acceso":
+{ Args: { "p_token": string,"p_usuario_id": string }; Returns: Json
                            },
 "educador_workshops":
-{ Args: { "p_desde"?: string,"p_hasta"?: string,"p_token": string }; Returns: Json
+{ Args: { "p_desde"?: string,"p_hasta"?: string }; Returns: Json
                            },
 "educadores_de_sesion":
-{ Args: { "p_token": string }; Returns: (number)[]
+{ Args: Record<PropertyKey, never>; Returns: (number)[]
                            },
 "enfoques_de_categoria":
 { Args: { "p_categoria": Database["public"]['Enums']["categoria_storyboard"],"p_enfoques": (Database["public"]['Enums']["enfoque_salud"])[] }; Returns: boolean
@@ -836,41 +816,20 @@ isOneToOne: false
 "guardar_unidad_estudio":
 { Args: { "p_unidad": Json }; Returns: number
                            },
-"hogar_abrir_sesion":
-{ Args: { "p_cuenta": number }; Returns: Json
-                           },
 "hogar_catalogo":
 { Args: { "p_pais": string }; Returns: Json
                            },
 "hogar_codigo_nuevo":
 { Args: { "p_correo": string }; Returns: Json
                            },
-"hogar_confirmar":
-{ Args: { "p_codigo": string,"p_correo": string,"p_pin": string }; Returns: Json
-                           },
-"hogar_cuenta":
-{ Args: { "p_token": string }; Returns: Json
-                           },
-"hogar_cuenta_de_sesion":
-{ Args: { "p_token": string }; Returns: number
-                           },
 "hogar_eliminar_cuenta":
-{ Args: { "p_token": string }; Returns: undefined
-                           },
-"hogar_entrar":
-{ Args: { "p_correo": string,"p_pin": string }; Returns: Json
-                           },
-"hogar_falla":
-{ Args: { "p_correo": string }; Returns: Json
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "hogar_guardar_perfiles":
-{ Args: { "p_perfiles": Json,"p_token": string }; Returns: Json
+{ Args: { "p_perfiles": Json }; Returns: Json
                            },
 "hogar_perfiles":
-{ Args: { "p_token": string }; Returns: Json
-                           },
-"hogar_salir":
-{ Args: { "p_token": string }; Returns: undefined
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "localizado":
 { Args: { "p_idioma": Database["public"]['Enums']["idioma"],"p_respaldo"?: Database["public"]['Enums']["idioma"],"p_texto": Json }; Returns: string
@@ -944,6 +903,9 @@ isOneToOne: false
                            },
 "subcategoria_de_categoria":
 { Args: { "p_categoria": Database["public"]['Enums']["categoria_storyboard"],"p_subcategoria": Database["public"]['Enums']["subcategoria_storyboard"] }; Returns: boolean
+                           },
+"usuario_de_correo":
+{ Args: { "p_correo": string }; Returns: string
                            },
 "workshop_cierra_conexion":
 { Args: { "p_workshop_id": number }; Returns: undefined

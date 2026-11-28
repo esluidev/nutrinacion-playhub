@@ -1,6 +1,6 @@
 // Edge Function: enviar-acceso-educador
-// Envía por correo (Resend) el enlace de acceso de un educador a Educators (0013): la primera vez,
-// para que elija su PIN, o cuando lo olvidó, para que elija uno nuevo. Admin la llama al crear el
+// Envía por correo (Resend) la invitación de un educador (0013, 0019): el enlace con el que acepta
+// ser educador de la organización, eligiendo su PIN si todavía no tiene cuenta. Admin la llama al crear el
 // enlace y desde «Reenviar correo»; el enlace se sigue pudiendo copiar.
 //
 //   POST { educador_id, educators_url? } con la sesión de quien opera su organización
@@ -8,8 +8,8 @@
 //
 // 1. Con la sesión de quien lo pide, la RLS decide si puede (la de editar educadores: quien opera la
 //    organización).
-// 2. Toma la copy de `plantillas_correo` en el idioma del educador: `acceso_educador` si aún no tiene
-//    PIN, `acceso_educador_pin` si ya lo tiene. La envuelve en el shell HTML y la manda por Resend.
+// 2. Toma la copy de `plantillas_correo` (`acceso_educador`) en el idioma del educador, la envuelve
+//    en el shell HTML y la manda por Resend. Es la misma tenga o no cuenta: la página del enlace decide.
 // 3. Anota en el educador cuándo salió (`acceso_correo_enviado_en`) o por qué no (`acceso_correo_error`).
 //
 // El enlace usa `configuraciones.educators_url`. Si está vacía (desarrollo), vale la `educators_url`
@@ -117,12 +117,13 @@ Deno.serve(async (req: Request) => {
     .update({ acceso_correo_error: null })
     .eq('id', id)
     .is('deleted_at', null)
-    .select('id, nombre, correo, idioma, tiene_pin, organizacion_id, acceso_token, acceso_expira_en, acceso_correo_enviado_en')
+    .select('id, nombre, correo, idioma, tiene_cuenta, organizacion_id, acceso_token, acceso_expira_en, acceso_correo_enviado_en')
     .maybeSingle()
-  if (!edu) return json({ ok: false, error: 'No puedes enviar el acceso de este educador.' }, 403)
+  if (!edu) return json({ ok: false, error: 'No puedes enviar la invitación de este educador.' }, 403)
+  if (edu.tiene_cuenta) return json({ ok: false, error: 'El educador ya aceptó su invitación.' })
 
   if (!edu.acceso_token || !edu.acceso_expira_en || new Date(edu.acceso_expira_en).getTime() <= Date.now()) {
-    return json({ ok: false, error: 'El educador no tiene un enlace de acceso vigente.' })
+    return json({ ok: false, error: 'El educador no tiene una invitación vigente.' })
   }
   const email = String(edu.correo ?? '').trim()
   if (!email) return json({ ok: false, error: 'El educador no tiene correo.' })
@@ -138,14 +139,14 @@ Deno.serve(async (req: Request) => {
   const apiKey = Deno.env.get('RESEND_API_KEY')?.trim()
   if (!apiKey) return anotarError('El envío de correos no está configurado: falta RESEND_API_KEY.')
 
-  const clave = edu.tiene_pin ? 'acceso_educador_pin' : 'acceso_educador'
+  const clave = 'acceso_educador'
   const [plantillaRes, orgRes, cfgRes] = await Promise.all([
     admin.from('plantillas_correo').select('asunto, cuerpo, cta_label, activo').eq('clave', clave).maybeSingle(),
     admin.from('organizaciones').select('nombre').eq('id', edu.organizacion_id).maybeSingle(),
     admin.from('configuraciones').select('valor').eq('clave', 'educators_url').maybeSingle(),
   ])
   const plantilla = plantillaRes.data
-  if (!plantilla || plantilla.activo === false) return anotarError('Falta la plantilla de correo del acceso.')
+  if (!plantilla || plantilla.activo === false) return anotarError('Falta la plantilla de correo de la invitación.')
 
   // La URL de Educators: la de `configuraciones`; si está vacía, la que manda Admin si es de su mismo equipo.
   const configurada = String(cfgRes.data?.valor ?? '').trim()

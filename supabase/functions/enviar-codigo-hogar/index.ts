@@ -1,13 +1,17 @@
 // Edge Function: enviar-codigo-hogar
-// Envía por correo (Resend) el código de 6 dígitos de la cuenta del hogar (0018): para crear la cuenta y elegir el
+// Envía por correo (Resend) el código de 6 dígitos de la cuenta del hogar (0020): para crear la cuenta y elegir el
 // PIN, o para elegir uno nuevo si lo olvidó. La app del hogar la llama con la anon key, sin sesión: quien pide el
-// código todavía no ha entrado.
+// código todavía no ha entrado. Con el código, la app abre la sesión (`verifyOtp`, tipo `recovery`: confirma el correo
+// y vale una vez) y guarda el PIN.
 //
 //   POST { correo, idioma? } → { ok: true } | { ok: false, error: correo | espera | envio }
 //
-// 1. `hogar_codigo_nuevo` (solo con la service role) crea la cuenta si el correo no la tiene, decide si toca esperar
-//    (un minuto entre envíos, 5 por hora) y devuelve el código una sola vez.
-// 2. Toma la copy de `plantillas_correo` en el idioma de la app: `codigo_hogar` si aún no tiene PIN y
+// 1. `hogar_codigo_nuevo` (solo con la service role) decide si toca esperar (un minuto entre envíos, 5 por hora) y
+//    dice si el correo ya tiene cuenta y si ya eligió su PIN.
+// 2. Si no tiene cuenta, se crea en Supabase Auth sin confirmar y marcada como del hogar: nace al pedir el código y, si
+//    en un día no lo confirma, se borra. El alta está cerrada para todo lo demás.
+// 3. Supabase Auth genera el código (`generateLink`, tipo `recovery`); no manda nada por su cuenta.
+// 4. Toma la copy de `plantillas_correo` en el idioma de la app: `codigo_hogar` si aún no tiene PIN y
 //    `codigo_hogar_pin` si ya lo tiene. La envuelve en el shell de marca, con el código grande, y la manda por Resend.
 //
 // La respuesta no dice si el correo ya tenía cuenta. Secretos: los de `enviar-invitacion` (RESEND_API_KEY,
@@ -100,8 +104,29 @@ Deno.serve(async (req: Request) => {
     console.error('enviar-codigo-hogar:', error?.message)
     return json({ ok: false, error: 'envio' })
   }
-  const resultado = r as { ok: boolean, error?: string, codigo?: string, tiene_pin?: boolean }
-  if (!resultado.ok || !resultado.codigo) return json({ ok: false, error: resultado.error ?? 'envio' })
+  const resultado = r as { ok: boolean, error?: string, existe?: boolean, tiene_pin?: boolean }
+  if (!resultado.ok) return json({ ok: false, error: resultado.error ?? 'envio' })
+
+  if (!resultado.existe) {
+    const { error: errCuenta } = await admin.auth.admin.createUser({
+      email: correo,
+      email_confirm: false,
+      app_metadata: { origen: 'hogar' },
+      user_metadata: { idioma },
+    })
+    // Otra petición la creó a la vez: ya existe, el código sale igual.
+    if (errCuenta && errCuenta.status !== 422) {
+      console.error('enviar-codigo-hogar:', errCuenta.message)
+      return json({ ok: false, error: 'envio' })
+    }
+  }
+
+  const { data: enlace, error: errEnlace } = await admin.auth.admin.generateLink({ type: 'recovery', email: correo })
+  const codigo = enlace?.properties?.email_otp
+  if (errEnlace || !codigo) {
+    console.error('enviar-codigo-hogar:', errEnlace?.message ?? 'sin código')
+    return json({ ok: false, error: 'envio' })
+  }
 
   const clave = resultado.tiene_pin ? 'codigo_hogar_pin' : 'codigo_hogar'
   const { data: plantilla } = await admin.from('plantillas_correo').select('asunto, cuerpo, activo').eq('clave', clave).maybeSingle()
@@ -110,7 +135,7 @@ Deno.serve(async (req: Request) => {
     return json({ ok: false, error: 'envio' })
   }
 
-  const vars = { codigo: resultado.codigo }
+  const vars = { codigo }
   const asunto = interpolate(pick(plantilla.asunto as Localized, idioma), vars)
   const cuerpo = interpolate(pick(plantilla.cuerpo as Localized, idioma), vars)
 
@@ -123,7 +148,7 @@ Deno.serve(async (req: Request) => {
         from: Deno.env.get('RESEND_FROM')?.trim() || FROM_POR_DEFECTO,
         to: correo,
         subject: asunto,
-        html: renderHtml(cuerpo, resultado.codigo),
+        html: renderHtml(cuerpo, codigo),
         text: `${cuerpo}\n\n${MARCA}`,
       }),
     })
