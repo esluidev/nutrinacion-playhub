@@ -1,6 +1,7 @@
 <template>
   <!-- Un storyboard para jugar: su portada grande con su tema (en el color de su área), «Terminado» si ese perfil ya lo
-       terminó y el botón de jugar; debajo, el título, cuántas escenas tiene y cuánto dura. Se pulsa entera. -->
+       terminó y el botón de jugar; debajo, el título y cuántas escenas se juegan en casa (sin las del taller en grupo; sin
+       minutos: la duración del storyboard es la del taller). Se pulsa entera. -->
   <NuxtLink :to="`/jugar/${storyboard.clave}`" class="tarjeta-juego" v-bind="uiAreaAttrs(temaDe(storyboard.categoria).area)">
     <span class="tarjeta-juego-portada">
       <PortadaJuego :storyboard="storyboard" />
@@ -10,7 +11,7 @@
     </span>
     <span class="tarjeta-juego-cuerpo">
       <span class="tarjeta-juego-titulo">{{ textoEn(storyboard.titulo, locale) }}</span>
-      <span class="ui-caption">{{ storyboard.duracion_min ? t('tarjeta.datos', { n: storyboard.numero_escenas, min: storyboard.duracion_min }) : t('tarjeta.escenas', { n: storyboard.numero_escenas }) }}</span>
+      <span v-if="storyboard.numero_escenas_hogar" class="ui-caption">{{ t('tarjeta.escenas', { n: storyboard.numero_escenas_hogar }) }}</span>
     </span>
   </NuxtLink>
 </template>

@@ -20,6 +20,11 @@ export interface StoryboardHogar {
   idioma_principal: string
   duracion_min: number | null
   numero_escenas: number
+  /**
+   * Las que se juegan en casa: el runner no muestra las del taller en grupo (Bienvenida, agua, repaso y Despedida).
+   * Null mientras Player no lo vuelve a registrar (0023).
+   */
+  numero_escenas_hogar: number | null
   /** Cuándo se registró: los más recientes van primero. */
   creado: string
   /** Su portada, relativa a Player (`portadas/<eje>/<storyboard>.svg`), o null si todavía no tiene. */
