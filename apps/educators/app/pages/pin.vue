@@ -1,127 +1,98 @@
 <template>
-  <!-- «Olvidé Mi PIN» (0019), en dos pasos, como en la app del hogar: el correo, y después el código de 6 dígitos que
-       llega a él y el PIN nuevo. Con el código, Supabase Auth abre la sesión y se guarda el PIN: queda dentro. -->
+  <!-- «Olvidé Mi PIN» / «Olvidé Mi Contraseña» (0021): pedir el enlace para elegir otra clave, igual que en la app del
+       hogar. Una sola cosa por pantalla: el correo y, enviado, «Revisa tu correo». La clave se elige al abrir el enlace
+       (`/clave`), no aquí: sin códigos que copiar (Luis, 2026-11-28). El enlace vale 15 minutos y una vez. -->
   <div>
-    <h1 class="ui-title">{{ t('olvide.titulo') }}</h1>
-    <p class="ui-text mt-1">{{ paso === 'correo' ? t('olvide.texto') : t('olvide.enviadoA', { correo: correo.trim().toLowerCase() }) }}</p>
-    <form class="mt-6 space-y-5" novalidate @submit.prevent="paso === 'correo' ? enviarCodigo() : guardar()">
-      <UiInput
-        v-if="paso === 'correo'"
-        v-model="correo"
-        :label="t('entrar.correo')"
-        type="email"
-        inputmode="email"
-        autocomplete="email"
-        :error="error === 'correo' ? t('entrar.errorCorreo') : undefined"
-      />
-      <template v-else>
+    <template v-if="enviado">
+      <UiSymbol icon="mail" tone="sky" />
+      <h1 class="ui-title mt-4">{{ t('olvide.revisa') }}</h1>
+      <p class="ui-text mt-1">{{ t('olvide.enviadoA', { correo: limpio }) }}</p>
+      <UiAlert v-if="aviso" class="mt-5" :tone="aviso.tono">{{ aviso.texto }}</UiAlert>
+      <div class="mt-6 flex gap-3">
+        <UiButton variant="outline" class="flex-1" :to="salida">{{ t('olvide.volver') }}</UiButton>
+        <!-- Entre dos enlaces pasa un minuto: el botón lo cuenta -->
+        <UiButton variant="outline" class="flex-1" :loading="ocupado" :disabled="espera > 0" @click="enviar">
+          {{ espera > 0 ? t('olvide.reenviarEn', { n: espera }) : t('olvide.reenviar') }}
+        </UiButton>
+      </div>
+    </template>
+
+    <form v-else novalidate @submit.prevent="enviar">
+      <h1 class="ui-title">{{ titulo }}</h1>
+      <p class="ui-text mt-1">{{ t('olvide.texto') }}</p>
+      <div class="mt-6 space-y-5">
+        <!-- Con la sesión abierta, el enlace es para su cuenta: el correo llega puesto -->
         <UiInput
-          v-model="codigo"
-          :label="t('olvide.codigo')"
-          inputmode="numeric"
-          autocomplete="one-time-code"
-          :error="error === 'codigo' ? t('olvide.errorCodigo') : undefined"
+          v-model="correo"
+          :label="t('entrar.correo')"
+          type="email"
+          inputmode="email"
+          autocomplete="email"
+          :disabled="Boolean(educador)"
+          :error="error === 'correo' ? t('entrar.errorCorreo') : undefined"
         />
-        <UiInput
-          v-model="pin"
-          :label="t('pin.nuevo')"
-          type="password"
-          inputmode="numeric"
-          autocomplete="new-password"
-          :hint="t('pin.ayuda')"
-          :error="error === 'pin_invalido' ? t('pin.errorInvalido') : undefined"
-        />
-        <UiInput
-          v-model="repetido"
-          :label="t('pin.repetir')"
-          type="password"
-          inputmode="numeric"
-          autocomplete="new-password"
-          :error="error === 'no_coinciden' ? t('pin.errorNoCoinciden') : undefined"
-        />
-      </template>
-      <UiAlert v-if="aviso" :tone="aviso.tono">{{ aviso.texto }}</UiAlert>
-      <UiButton type="submit" block :loading="ocupado">{{ paso === 'correo' ? t('olvide.enviar') : t('olvide.guardar') }}</UiButton>
+        <UiAlert v-if="aviso" :tone="aviso.tono">{{ aviso.texto }}</UiAlert>
+        <div class="flex gap-3 pt-5">
+          <UiButton type="button" variant="outline" class="flex-1" :to="salida">{{ t('kit.cancel') }}</UiButton>
+          <UiButton type="submit" class="flex-1" :loading="ocupado">{{ t('olvide.enviar') }}</UiButton>
+        </div>
+      </div>
     </form>
-    <div class="mt-5 grid grid-cols-2 gap-3">
-      <UiButton variant="outline" :to="dentro ? '/cuenta' : '/entrar'">{{ t('kit.cancel') }}</UiButton>
-      <UiButton v-if="paso === 'codigo'" variant="outline" :loading="reenviando" :disabled="espera > 0" @click="reenviar">
-        {{ espera > 0 ? t('olvide.reenviarEn', { n: espera }) : t('olvide.reenviar') }}
-      </UiButton>
-    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import type { ErrorCodigo } from '~/composables/useSesion'
+import type { ErrorEnlace } from '~/composables/useSesion'
 
 definePageMeta({ layout: 'entrar' })
 
-const { t, locale } = useT()
+const { t } = useT()
 const { toast } = useToast()
-const { dentro, educador, pedirCodigo, confirmarCodigo } = useSesion()
+const { dentro, educador, pedirEnlace, comprobar } = useSesion()
+// Lo último con que entró en este dispositivo: lo nombró el botón que trajo aquí, y lo sigue el título.
+const tipo = useSecretKind('pin')
 
-const paso = ref<'correo' | 'codigo'>('correo')
 const correo = ref(educador.value?.correo ?? '')
-const codigo = ref('')
-const pin = ref('')
-const repetido = ref('')
-const error = ref<ErrorCodigo | null>(null)
+const limpio = computed(() => correo.value.trim().toLowerCase())
+const enviado = ref(false)
 const ocupado = ref(false)
-const reenviando = ref(false)
+const error = ref<ErrorEnlace | null>(null)
+// Con la sesión abierta se vino desde el perfil, y ahí se vuelve; sin ella, a «Entrar».
+const yaDentro = dentro.value
+const salida = computed(() => (dentro.value ? '/cuenta' : '/entrar'))
 
-// Entre dos códigos pasa un minuto: el botón lo cuenta, para no pedir uno que no va a salir.
-const espera = ref(0)
-let reloj: ReturnType<typeof setInterval> | undefined
-function contar() {
-  espera.value = 60
-  clearInterval(reloj)
-  reloj = setInterval(() => {
-    espera.value -= 1
-    if (espera.value <= 0) clearInterval(reloj)
-  }, 1000)
-}
-onBeforeUnmount(() => clearInterval(reloj))
+const titulo = computed(() => {
+  if (enviado.value) return t('olvide.revisa')
+  return tipo.value === 'pin' ? t('olvide.titulo') : t('olvide.tituloContrasena')
+})
+useHead({ title: titulo })
 
+// Lo que no es del campo del correo va en un aviso.
 const aviso = computed(() => {
   switch (error.value) {
-    case 'sin_acceso': return { tono: 'warning' as const, texto: t('entrar.errorSinAcceso') }
     case 'envio': return { tono: 'warning' as const, texto: t('olvide.errorEnvio') }
-    case 'espera': return { tono: 'warning' as const, texto: t('entrar.errorEspera') }
     case 'red': return { tono: 'warning' as const, texto: t('entrar.errorRed') }
     default: return null
   }
 })
 
-async function enviarCodigo() {
+// Entre dos enlaces pasa un minuto: el botón lo cuenta, para no pedir uno que no va a salir.
+const { left: espera, start: contar } = useCountdown(60)
+
+async function enviar() {
   ocupado.value = true
-  error.value = await pedirCodigo(correo.value, locale.value)
+  error.value = await pedirEnlace(correo.value)
   ocupado.value = false
   if (error.value) return
-  paso.value = 'codigo'
+  if (enviado.value) toast.success(t('olvide.reenviado'))
+  enviado.value = true
   contar()
 }
 
-async function reenviar() {
-  reenviando.value = true
-  error.value = await pedirCodigo(correo.value, locale.value)
-  reenviando.value = false
-  if (error.value) return
-  contar()
-  toast.success(t('olvide.reenviado'))
-}
-
-async function guardar() {
-  ocupado.value = true
-  error.value = await confirmarCodigo(correo.value, codigo.value, pin.value, repetido.value)
-  ocupado.value = false
-  if (error.value) {
-    if (error.value === 'codigo') codigo.value = ''
-    return
-  }
-  toast.success(t('pin.cambiado'))
-  await navigateTo('/')
-}
-
-useHead({ title: computed(() => t('olvide.titulo')) })
+// El enlace se abre en otra pestaña: si ahí ya eligió su clave y entró, al volver a esta ya está dentro.
+useAlVolver(async () => {
+  if (!enviado.value || yaDentro) return
+  await comprobar()
+  if (dentro.value) await navigateTo('/')
+})
 </script>

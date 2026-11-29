@@ -1,7 +1,8 @@
 <template>
-  <!-- Entrar con correo y PIN (0019): la cuenta del educador. El PIN se elige al aceptar la primera invitación; si se
-       olvida, «Olvidé Mi PIN» (/pin) manda un código al correo. Quien también entra a Admin usa su contraseña de
-       Admin, que es la misma cuenta: «Usar Contraseña» cambia el campo. -->
+  <!-- Entrar con el correo y la clave de la cuenta (0019), que es una sola y puede ser un PIN de 6 dígitos (como nace
+       la de un educador) o una contraseña (quien también entra a Admin: es la misma cuenta). `UiSecretInput` lleva el
+       selector y el campo de cada una; Educators abre en PIN y recuerda lo último que se usó en el dispositivo. Si se
+       olvida, el botón de abajo (/pin) manda un enlace al correo para elegir otra. -->
   <div>
     <h1 class="ui-title">{{ t('entrar.titulo') }}</h1>
     <p class="ui-text mt-1">{{ t('entrar.texto') }}</p>
@@ -14,21 +15,19 @@
         autocomplete="email"
         :error="error === 'correo' ? t('entrar.errorCorreo') : undefined"
       />
-      <UiInput
+      <UiSecretInput
         v-model="pin"
-        :label="conContrasena ? t('entrar.contrasena') : t('entrar.pin')"
-        type="password"
-        :inputmode="conContrasena ? 'text' : 'numeric'"
+        v-model:kind="tipo"
         autocomplete="current-password"
         :error="error === 'pin' ? (conContrasena ? t('entrar.errorContrasena') : t('entrar.errorPin')) : undefined"
       />
       <UiAlert v-if="aviso" :tone="aviso.tono">{{ aviso.texto }}</UiAlert>
-      <UiButton type="submit" block :loading="cargando">{{ t('entrar.boton') }}</UiButton>
+      <!-- Con aire antes de la acción principal: el formulario respira -->
+      <div class="pt-3">
+        <UiButton type="submit" block :loading="cargando">{{ t('entrar.boton') }}</UiButton>
+      </div>
     </form>
-    <div class="mt-5 grid grid-cols-2 gap-3">
-      <UiButton variant="outline" to="/pin">{{ t('entrar.olvide') }}</UiButton>
-      <UiButton variant="outline" @click="cambiarCampo">{{ conContrasena ? t('entrar.usarPin') : t('entrar.usarContrasena') }}</UiButton>
-    </div>
+    <UiButton class="mt-5" variant="outline" block to="/pin">{{ conContrasena ? t('entrar.olvideContrasena') : t('entrar.olvide') }}</UiButton>
     <UiAlert v-if="demo" tone="info" class="mt-6">{{ t('entrar.prueba') }}</UiAlert>
   </div>
 </template>
@@ -42,7 +41,8 @@ const { t } = useT()
 const { demo, entrar } = useSesion()
 const correo = ref('')
 const pin = ref('')
-const conContrasena = ref(false)
+const tipo = useSecretKind('pin')
+const conContrasena = computed(() => tipo.value === 'password')
 const error = ref<ResultadoEntrada | null>(null)
 const cargando = ref(false)
 
@@ -58,15 +58,12 @@ const aviso = computed(() => {
   }
 })
 
-function cambiarCampo() {
-  conContrasena.value = !conContrasena.value
-  pin.value = ''
-  error.value = null
-}
+// Al cambiar de PIN a contraseña (o al revés) lo escrito se borra, y con ello su aviso.
+watch(tipo, () => { error.value = null })
 
 async function enviar() {
   cargando.value = true
-  const resultado = await entrar(correo.value, pin.value, conContrasena.value)
+  const resultado = await entrar(correo.value, pin.value, tipo.value)
   cargando.value = false
   if (resultado === 'dentro') return navigateTo('/')
   if (resultado !== 'correo' && resultado !== 'red') pin.value = ''

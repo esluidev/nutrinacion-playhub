@@ -26,18 +26,19 @@
           </div>
         </section>
 
-        <!-- Su PIN: se cambia en dos pasos (CambiarPin). Sin el actual, «Olvidé Mi PIN»: un código a su correo. -->
+        <!-- Su clave, un PIN o una contraseña: se cambia en dos pasos (CambiarPin). Sin la actual, «Olvidé Mi PIN»: un
+             enlace a su correo. -->
         <section class="ui-panel">
           <div class="ui-panel-header">
             <div class="min-w-0">
-              <h2 class="ui-title">{{ t('pin.titulo') }}</h2>
-              <p class="ui-caption mt-0.5">{{ t('pin.tituloTexto') }}</p>
+              <h2 class="ui-title">{{ t('clave.titulo') }}</h2>
+              <p class="ui-caption mt-0.5">{{ t('clave.tituloTexto') }}</p>
             </div>
           </div>
           <div class="ui-panel-body">
             <div class="flex flex-wrap gap-3">
-              <UiButton variant="outline" icon="key" @click="cambiando = true">{{ t('pin.cambiar') }}</UiButton>
-              <UiButton variant="outline" to="/pin">{{ t('entrar.olvide') }}</UiButton>
+              <UiButton variant="outline" icon="key" @click="cambiando = true">{{ tipo === 'pin' ? t('clave.cambiarPin') : t('clave.cambiarContrasena') }}</UiButton>
+              <UiButton variant="outline" to="/pin">{{ tipo === 'pin' ? t('entrar.olvide') : t('entrar.olvideContrasena') }}</UiButton>
             </div>
           </div>
         </section>
@@ -71,6 +72,8 @@ import { nombreCompleto } from '~/utils/sesion'
 
 const { t, locale, setLocale } = useT()
 const { educador } = useSesion()
+// Lo último con que entró en este dispositivo: el botón de «Olvidé…» lo nombra.
+const tipo = useSecretKind('pin')
 
 const nombre = computed(() => (educador.value ? nombreCompleto(educador.value) : ''))
 const IDIOMAS = [
