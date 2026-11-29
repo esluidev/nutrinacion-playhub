@@ -19,6 +19,22 @@ export interface UiLabels {
   runner: string
   runnerFailed: string
   runnerFailedText: string
+  pin: string
+  password: string
+  secretKind: string
+  showSecret: string
+  hideSecret: string
+  // Elegir una clave nueva (`UiSecretCreate`); `passwordHint` y `passwordRepeat` son los marcadores de sus campos
+  pinNew: string
+  pinRepeat: string
+  pinReady: string
+  pinInvalid: string
+  pinRepeatMissing: string
+  pinMismatch: string
+  passwordHint: string
+  passwordRepeat: string
+  passwordInvalid: string
+  passwordMismatch: string
   showing: (from: number, to: number, total: number) => string
 }
 
@@ -39,6 +55,21 @@ const DEFAULT_LABELS: UiLabels = {
   runner: 'Taller',
   runnerFailed: 'No se pudo abrir el taller',
   runnerFailedText: 'Revisa la conexión e inténtalo de nuevo.',
+  pin: 'PIN',
+  password: 'Contraseña',
+  secretKind: 'Tipo de clave',
+  showSecret: 'Mostrar la contraseña',
+  hideSecret: 'Ocultar la contraseña',
+  pinNew: 'Tu PIN',
+  pinRepeat: 'Repite tu PIN',
+  pinReady: 'PIN confirmado',
+  pinInvalid: 'El PIN son 6 dígitos.',
+  pinRepeatMissing: 'Repite tu PIN para confirmarlo.',
+  pinMismatch: 'No coinciden. Elige tu PIN otra vez.',
+  passwordHint: 'Mínimo 6 caracteres',
+  passwordRepeat: 'Repite la contraseña',
+  passwordInvalid: 'La contraseña son 6 caracteres o más.',
+  passwordMismatch: 'Las dos contraseñas no coinciden.',
   showing: (from, to, total) => `Mostrando ${from}–${to} de ${total}`,
 }
 

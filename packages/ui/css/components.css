@@ -247,6 +247,28 @@
   .field-with-icon { @apply relative; }
   .field-with-icon > .icon { @apply pointer-events-none absolute left-4 -translate-y-1/2 text-muted; top: calc(50% + var(--ph-depth) / 2); }   /* the field runs a base's height past its box */
   .field-with-icon .field { @apply pl-12; }
+  /* A field with its own small control at the end (the eye that shows a password). */
+  .field-with-action { @apply relative; }
+  .field-with-action .field { @apply pr-12; }
+  .field-action { @apply absolute right-1.5 flex size-9 -translate-y-1/2 items-center justify-center rounded-control-sm text-muted; top: calc(50% + var(--ph-depth) / 2); transition: color var(--ph-duration), background var(--ph-duration); }
+  .field-action:focus-visible { @apply outline-none text-ink; box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone-fill) 20%, transparent); }
+  .field-action:disabled { @apply cursor-not-allowed; color: var(--color-disabled); }
+  @media (hover: hover) { .field-action:not(:disabled):hover { @apply bg-sunken text-ink; } }
+
+  /* ---- PIN -------------------------------------------------------------- */
+  /* Un PIN se escribe en un solo campo real, transparente y puesto encima de sus casillas: el teclado, pegar, borrar y
+     el autocompletado son los del navegador. Las casillas solo lo dibujan, una por dígito, del alto de un campo (con el
+     mismo margen negativo, para que la fila mida lo que un control). La que toca escribir se marca como un campo con el
+     foco; con error, todas como un campo con error. El dígito escrito es un punto: un PIN no se enseña. */
+  .pin-input { @apply relative grid gap-2; grid-template-columns: repeat(var(--pin-length, 6), minmax(0, 1fr)); margin-bottom: calc(var(--ph-depth) * -1); }
+  .pin-input-native { @apply absolute inset-0 z-10 h-full w-full cursor-text border-0 bg-transparent p-0 opacity-0; font-size: 1rem; }
+  .pin-input-native:disabled { @apply cursor-not-allowed; }
+  .pin-cell { @apply flex items-center justify-center rounded-control-sm border-2 border-line bg-surface font-extrabold tabular-nums text-ink; height: calc(var(--ph-control) + var(--ph-depth)); font-size: var(--text-lead); transition: border-color var(--ph-duration); }
+  .pin-cell[data-active=true] { border-color: var(--tone-fill); box-shadow: 0 0 0 3px color-mix(in srgb, var(--tone-fill) 20%, transparent); }
+  .pin-input[data-ok=true] .pin-cell { border-color: var(--tone-fill); background: var(--tone-tint); }
+  .pin-input[data-invalid=true] .pin-cell { border-color: var(--color-danger-strong); background: var(--color-danger-wash); }
+  .pin-input[data-disabled=true] .pin-cell { @apply bg-canvas text-muted; }
+  .pin-dot { @apply block rounded-full bg-current; width: .75rem; height: .75rem; }
 
   /* ---- Preferences ------------------------------------------------------ */
   .ui-switch { @apply relative inline-flex h-7 w-12 shrink-0 items-center rounded-full p-1; background: var(--color-line-strong); transition: background var(--ph-duration); }
