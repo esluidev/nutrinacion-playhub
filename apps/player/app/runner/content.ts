@@ -1,7 +1,7 @@
 import type { Component } from 'vue'
 import { tr } from '~/types/i18n'
 import type { StoryboardJson, TipoStoryboard } from '~/types/storyboard'
-import type { DatosItem, DatosJson, LoadedStoryboard, SceneJson } from './types'
+import type { DatosItem, DatosJson, LoadedStoryboard, SceneJson, TemplateName } from './types'
 
 // El contenido compilado con Player. Una sola lectura de content/ para el runner y para la
 // gestión: si cambia un json, cambia la app.
@@ -87,6 +87,13 @@ export function loadStoryboard(category: string, slug: string, locale = 'es'): L
     }]
   })
   return { category: entry.folderCategory, json: entry.json, datos, scenes }
+}
+
+/** La plantilla de cada escena de un storyboard del build, por su carpeta (sin plantilla, la escena trae su scene.vue). */
+export function plantillasDe(category: string, slug: string): Record<string, TemplateName | undefined> {
+  const entry = STORYBOARDS.find(s => s.folderCategory === category && s.json.slug === slug)
+  const base = `${ROOT}${category}/${slug}/`
+  return Object.fromEntries((entry?.json.scenes ?? []).map(s => [s.folder, sceneModules[`${base}scenes/${s.folder}/scene.json`]?.template]))
 }
 
 /** Los ítems de `datos.json` que nombra una escena, en su orden. */

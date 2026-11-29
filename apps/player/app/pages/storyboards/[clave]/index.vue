@@ -206,7 +206,7 @@
 // (registrarlo o actualizarlo, con qué cambió), sus escenas con su guía, su publicación (estado, países, para quién y
 // el hogar, que se cambian en PublicacionDialog) y sus datos.
 import { uiPublicationTone } from '@playhub/ui/app/utils/ui-tones'
-import { loadStoryboard, portadaDe, storyboardPorClave } from '~/runner/content'
+import { loadStoryboard, plantillasDe, portadaDe, storyboardPorClave } from '~/runner/content'
 import { ESTADO_CATALOGO, ESTADO_PUBLICACION, nombreEnfoque, nombreIdioma, nombrePlantilla, nombreSubcategoria, tonoGuia } from '~/utils/catalogoResumen'
 import { construirMetadata } from '~/utils/storyboardMetadata'
 
@@ -254,7 +254,7 @@ const paisesPublicados = computed(() => (publicacion.value?.paises ?? []).map(pa
 // su identidad en todas las URL.
 const datos = computed(() => {
   if (!sb.value || !loaded) return []
-  const meta = construirMetadata(loaded.json)
+  const meta = construirMetadata(loaded.json, plantillasDe(category, id))
   return [
     { label: 'Subcategoría', valor: meta.subcategoria ? nombreSubcategoria(meta.subcategoria) : '' },
     { label: 'Enfoques de salud', valor: meta.enfoques_salud.map(nombreEnfoque).join(', ') },

@@ -1,4 +1,4 @@
-import { STORYBOARDS } from '~/runner/content'
+import { STORYBOARDS, plantillasDe } from '~/runner/content'
 import type { Json } from '../../../../supabase/database.types'
 import type { Localized } from '~/types/i18n'
 import { SECCIONES_GUIA, idiomasEscritos, resumenGuia } from '~/utils/catalogoResumen'
@@ -89,6 +89,7 @@ interface FilaLeida {
   duracion_min: number | null
   portada: string | null
   numero_escenas: number
+  numero_escenas_hogar: number | null
   estado_publicacion: EstadoPublicacion
   paises_disponibles: string[]
   organizacion_id: number | null
@@ -118,7 +119,7 @@ export function useCatalogoBase() {
       supabase
         .from('storyboards')
         .select(`id, clave, slug, version_build, titulo, categoria, subcategoria, edicion, enfoques_salud, idiomas,
-                 idioma_principal, duracion_min, numero_escenas, portada, estado_publicacion, paises_disponibles, organizacion_id,
+                 idioma_principal, duracion_min, numero_escenas, numero_escenas_hogar, portada, estado_publicacion, paises_disponibles, organizacion_id,
                  publicado_hogar, updated_at, guias ( id, version, descripcion, objetivo, publico, adaptado_a,
                  guia_escenas ( id, orden, carpeta, titulo, ${SECCIONES_GUIA.join(', ')} ) )`)
         .order('slug'),
@@ -160,7 +161,7 @@ export function useCatalogoBase() {
 
   function metadataDe(slug: string): StoryboardMetadata | null {
     const build = STORYBOARDS.find(s => s.json.slug === slug)
-    return build ? construirMetadata(build.json) : null
+    return build ? construirMetadata(build.json, plantillasDe(build.folderCategory, build.json.slug)) : null
   }
 
   /** Cómo está en la base un storyboard del build; null mientras no se ha leído la base. */

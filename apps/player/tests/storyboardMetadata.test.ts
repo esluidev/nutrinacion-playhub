@@ -301,3 +301,20 @@ describe('mensajeDeLaBase — lo que levanta la base al registrar y al publicar,
     expect(mensajeDeLaBase(m)).toBe(m)
   })
 })
+
+describe('las escenas de casa', () => {
+  it('cuenta las que se juegan en casa: sin las del taller en grupo, por su plantilla', () => {
+    expect(construirMetadata(def(), { bienvenida: 'anuncio', descubrimiento: 'destapar' }).numero_escenas_hogar).toBe(1)
+  })
+
+  it('sin las plantillas, cuenta todas: ninguna se sabe del taller', () => {
+    expect(construirMetadata(def()).numero_escenas_hogar).toBe(2)
+  })
+
+  it('si la base todavía no las tiene, el storyboard está desactualizado', () => {
+    const meta = construirMetadata(def(), { bienvenida: 'anuncio', descubrimiento: 'destapar' })
+    const { clave: _clave, ...fila } = meta
+    expect(diferenciasConBase(meta, { ...fila, numero_escenas_hogar: null }))
+      .toEqual([{ campo: 'escenas en casa', base: '—', json: '1' }])
+  })
+})

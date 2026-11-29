@@ -1,5 +1,7 @@
 import { Constants } from '../../../../supabase/database.types'
 import type { I18nText, Localized } from '~/types/i18n'
+import { escenasDelModo } from '~/runner/escenasDelModo'
+import type { TemplateName } from '~/runner/types'
 import type { StoryboardJson } from '~/types/storyboard'
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -32,6 +34,7 @@ export interface StoryboardMetadata {
   idioma_principal: string        // `defaultLanguage`
   duracion_min: number | null     // `estimatedDuration`
   portada: string | null          // `cover`: portadas/<eje>/<storyboard>.svg, servida por Player
+  numero_escenas_hogar: number | null // las escenas que se juegan en casa (sin las del taller en grupo); null en la base hasta registrarlo
   escenas: EscenaMetadata[]       // `scenes`
 }
 
@@ -60,7 +63,8 @@ export function aLocalized(valor: I18nText | undefined, idiomas: string[], porDe
   return salida
 }
 
-export function construirMetadata(def: StoryboardJson): StoryboardMetadata {
+/** `plantillas`: la plantilla de cada escena por su carpeta (`plantillasDe`, runner/content.ts), para contar las de casa. */
+export function construirMetadata(def: StoryboardJson, plantillas: Record<string, TemplateName | undefined> = {}): StoryboardMetadata {
   const porDefecto = def.defaultLanguage ?? 'es'
   // `languages` es opcional en el build; sin él, el storyboard es monolingüe.
   const idiomas = def.languages?.length ? [...def.languages] : [porDefecto]
@@ -80,6 +84,8 @@ export function construirMetadata(def: StoryboardJson): StoryboardMetadata {
     // Con `cover`, su `portada.svg`, que Player sirve en /portadas/<eje>/<storyboard>.svg (nuxt.config); el eje es la
     // categoría en minúsculas y con guiones, como su carpeta.
     portada: def.cover ? `portadas/${aCodigo(def.category).toLowerCase().replace(/_/g, '-')}/${def.slug}.svg` : null,
+    // En casa no salen las escenas del taller en grupo (runner/escenasDelModo.ts): la app del hogar dice cuántas quedan.
+    numero_escenas_hogar: escenasDelModo(def.scenes.map(s => ({ json: { template: plantillas[s.folder] } })), 'home').length,
     escenas: def.scenes.map((escena, i) => ({
       orden: i + 1,
       carpeta: escena.folder,
@@ -163,6 +169,8 @@ export function diferenciasConBase(meta: StoryboardMetadata, base: FilaCatalogo 
   campo('idioma principal', meta.idioma_principal !== base.idioma_principal, base.idioma_principal, meta.idioma_principal)
   campo('duración', (meta.duracion_min ?? null) !== (base.duracion_min ?? null), textoPlano(base.duracion_min, ' min'), textoPlano(meta.duracion_min, ' min'))
   campo('portada', (meta.portada ?? null) !== (base.portada ?? null), base.portada ? 'Con portada' : 'Sin portada', meta.portada ? 'Con portada' : 'Sin portada')
+  campo('escenas en casa', (meta.numero_escenas_hogar ?? null) !== (base.numero_escenas_hogar ?? null),
+    textoPlano(base.numero_escenas_hogar), textoPlano(meta.numero_escenas_hogar))
   const escenas = (lista: EscenaMetadata[]) => [...lista].sort((a, b) => a.orden - b.orden).map(e => [e.orden, e.carpeta, e.titulo])
   campo('escenas', !mismo(escenas(meta.escenas), escenas(base.escenas)),
     `${base.escenas.length} escenas`, `${meta.escenas.length} escenas`, detalleEscenas(meta.escenas, base.escenas))
