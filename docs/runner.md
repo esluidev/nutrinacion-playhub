@@ -33,6 +33,8 @@ educator.nutrinacion.com                         player.nutrinacion.com
 
 La URL no lleva nada sensible ni identificadores de la app: ni taller, ni sesión, ni datos personales. Se construye con `runnerUrl()`.
 
+**En casa no salen las escenas del taller en grupo** (Luis, 2026-11-29): la Bienvenida, la pausa de agua, el repaso y la Despedida, por su plantilla (Anuncio, Beber, Repasar y Resumen; `app/runner/escenasDelModo.ts`). El taller y el hogar usan el mismo storyboard; `home` se queda con las escenas del tema, en su orden. Todo lo que cuenta escenas en casa cuenta solo esas: el avance, `escena` (su `indice`) y `listo` (`escenas`). Una `escena` de la URL que en casa no sale abre como si faltara.
+
 **Al recargar** (Luis, 2026-11-20), el runner vuelve a la escena en la que iba, no al principio. En `educator` y `home` recuerda en el aparato la escena y cuáles estaban hechas (`app/runner/memory.ts`): en el educador, mientras dure la pestaña; en casa, por perfil del niño. Abierto directamente, además mantiene `escena` al día en la dirección. La escena vuelve desde su principio; las hechas conservan su marca. Al terminar el taller lo olvida. `device` sigue a la sesión y `preview`, a su app: no recuerdan nada. La app no tiene que hacer nada para esto.
 
 `preview` es la vista previa de Admin: solo el escenario (la consigna, el juego y su hoja de feedback), sin las bandas del marco: la escena se encaja en todo el alto y la hoja de feedback sube sobre ella. No lleva la consola del taller (el avance, la escena actual, Ajustes · Reiniciar · Salir, la guía ni Siguiente) ni abre la sesión con los dispositivos, y nunca manda `terminado` ni `salir`. Conduce la app con `ir` y `reiniciar`.

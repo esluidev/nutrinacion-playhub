@@ -31,6 +31,7 @@ import { esAvatar } from '@playhub/ui/app/utils/avatares'
 import nunito from '@playhub/ui/fonts/nunito-latin.woff2?url'
 import { loadStoryboard, storyboardPorClave } from '~/runner/content'
 import { codigoValido, normalizarCodigo } from '~/runner/conexion/participante'
+import { escenasDelModo } from '~/runner/escenasDelModo'
 import { useRunnerText } from '~/runner/i18n'
 import RunnerFrame from '~/runner/RunnerFrame.vue'
 import { useRunnerHost } from '~/runner/useHost'
@@ -39,6 +40,7 @@ import { origenesPermitidos, urlsDelRunner } from '~/runner/urlsDeLasApps'
 // Runner público (`/play/<clave>`; Player no tiene sesión). El contrato está en docs/runner.md. El storyboard va por su
 // clave (`key` de su storyboard.json, la misma en la base), nunca por su carpeta: no cambia si se renombra o se mueve.
 //   ?mode=educator|device|home|preview|rehearsal  fija el marco (un modo desconocido vuelve a educator).
+//                               home: sin las escenas del taller en grupo (Bienvenida, agua, repaso y Despedida).
 //                               preview: solo el escenario; la app que lo incrusta conduce.
 //                               rehearsal: el ensayo del educador (Educators, «Ensayar»): la consola del educador sin
 //                               dispositivos ni conexión, y sin recordar la escena del taller de verdad.
@@ -66,7 +68,10 @@ const peek = entrada ? loadStoryboard(category, id) : null
 const languages = peek?.json.languages?.length ? peek.json.languages : [peek?.json.defaultLanguage ?? 'es']
 const requestedLang = String(route.query.lang ?? '')
 const locale = languages.includes(requestedLang) ? requestedLang : (peek?.json.defaultLanguage ?? languages[0] ?? 'es')
-const storyboard = entrada ? loadStoryboard(category, id, locale) : null
+// En casa no salen las escenas del taller en grupo (`escenasDelModo`): el marco, el avance y `listo` cuentan solo las
+// que se juegan.
+const cargado = entrada ? loadStoryboard(category, id, locale) : null
+const storyboard = cargado ? { ...cargado, scenes: escenasDelModo(cargado.scenes, mode) } : null
 const txt = useRunnerText(() => locale)
 const start = route.query.escena ? String(route.query.escena) : undefined
 const rehearsal = mode === 'rehearsal'

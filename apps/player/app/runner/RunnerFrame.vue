@@ -355,7 +355,7 @@
             :tone="finishReady ? 'lime' : mode === 'home' ? 'sky' : 'neutral'"
             :icon="isLast ? 'check' : 'chevron-right'"
             icon-only
-            :label="isLast ? txt('finishWorkshop') : `${nextLabel}: ${upcoming?.title ?? ''}`"
+            :label="isLast ? txt(mode === 'home' ? 'finish' : 'finishWorkshop') : `${nextLabel}: ${upcoming?.title ?? ''}`"
             :disabled="!canAdvance"
             :title="txt('nextKey')"
             @click="next"
@@ -691,7 +691,8 @@ interface OverlayLook {
   cta?: { label: string, icon: UiIconName, run: () => void }
 }
 const sceneCaption = () => txt('sceneCaption', { n: current.value + 1, total: scenes.length, name: active.value.title })
-const workshopCaption = () => txt('workshopCaption', { title: text(props.storyboard.json.title) })
+// En casa no hay taller: las ventanas llevan solo el nombre del juego.
+const workshopCaption = () => (props.mode === 'home' ? text(props.storyboard.json.title) : txt('workshopCaption', { title: text(props.storyboard.json.title) }))
 
 // Un teléfono en vertical (su lado corto, de menos de 600): el dispositivo pide girarlo.
 const phonePortrait = ref(false)
