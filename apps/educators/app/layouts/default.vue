@@ -1,7 +1,7 @@
 <template>
   <!-- Se desplaza la página y la cabecera queda fija arriba (sticky). -->
   <div class="flex min-h-dvh flex-col bg-canvas">
-    <!-- Una sola barra, la misma de Admin: mismas piezas, misma altura (60) y en densidad compact,
+    <!-- Una sola barra, con las piezas de la de Admin y el estilo de la del hogar: misma altura (60) y en densidad compact,
          aunque el resto de Educators sea touch; sus botones miden 40, el mínimo táctil, y siguen con
          el comportamiento táctil del kit. Las migas son la navegación: «Mis talleres» lleva de vuelta.
          En el teléfono, dentro de una página, el logo deja su sitio a la vuelta y al título. -->
@@ -26,24 +26,20 @@
           </template>
           <span class="truncate font-extrabold text-ink" aria-current="page">{{ pagina ?? t('nav.talleres') }}</span>
         </nav>
-        <div class="ml-auto flex items-center gap-3">
-          <!-- Inicio a la vista: no todos saben que el logo lleva ahí. En el teléfono, dentro de una
-               página, ya está el botón para volver. -->
-          <UiButton
-            to="/"
-            variant="outline"
-            icon="home"
-            icon-only
-            :label="t('nav.talleres')"
-            :title="t('nav.talleres')"
-            :class="pagina !== null && 'max-sm:hidden'"
-          />
-          <!-- Menú de la cuenta: el mismo componente en Admin, Player y Educators; bajo el nombre, el correo. «Instalar
-               app» solo donde el navegador la instala con un toque, y la instala al pulsarlo. -->
+        <div class="ml-auto flex items-center gap-2">
+          <!-- «Inicio» a la vista, con su nombre, como en la app del hogar (Luis, 2026-11-29: solo el icono era «demasiado
+               simple»): no todos saben que el logo lleva ahí. En el teléfono, solo su icono, y dentro de una página no
+               está: ya está el botón para volver. -->
+          <UiButton to="/" variant="outline" icon="home" :label="t('nav.inicio')" class="max-sm:hidden">{{ t('nav.inicio') }}</UiButton>
+          <UiButton v-if="pagina === null" to="/" variant="outline" icon="home" icon-only :label="t('nav.inicio')" class="sm:hidden" />
+          <!-- Menú de la cuenta: el mismo componente en Admin, Player y Educators. En el botón, solo el nombre, como en la
+               app del hogar; el correo, al abrirlo. «Instalar app» solo donde el navegador la instala con un toque, y la
+               instala al pulsarlo. -->
           <UiUserMenu
             :name="educador ? nombreCompleto(educador) : ''"
             :short-name="educador?.nombre"
             :detail="educador?.correo"
+            detail-in-menu-only
             :items="menu"
             :sign-out-label="t('menu.salir')"
             :menu-label="t('menu.cuenta')"

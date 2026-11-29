@@ -5,6 +5,7 @@ export const messages: Record<Locale, Record<string, string>> = {
   es: {
     'app.name': 'Educadores',
     'nav.talleres': 'Mis talleres',
+    'nav.inicio': 'Inicio',
     'nav.migas': 'Dónde estás',
     'nav.cuenta': 'Cuenta',
     'entrar.titulo': 'Entra con tu correo',
@@ -215,6 +216,7 @@ export const messages: Record<Locale, Record<string, string>> = {
   en: {
     'app.name': 'Educators',
     'nav.talleres': 'My workshops',
+    'nav.inicio': 'Home',
     'nav.migas': 'You are here',
     'nav.cuenta': 'Account',
     'entrar.titulo': 'Sign in with your email',
