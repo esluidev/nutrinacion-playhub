@@ -46,4 +46,4 @@ En Admin, Platform pide las cifras y las comunidades a esas funciones, y `useAut
 - Dentro de esta decisión, el detalle de organización en Platform tiene herramientas de soporte (2026-10-18):
   - un panel «Estado» con cifras para diagnosticar (licencia, cupo, acceso de administradores, educadores sin acceso, talleres próximos, última actividad, perfil público);
   - las cifras de cada comunidad;
-  - para cada administrador, su último acceso, un enlace para restablecer la contraseña y quitarlo (`platform_administradores`).
+  - para cada administrador, su último acceso, un enlace para restablecer la contraseña y quitarlo (`platform_administradores`). El enlace se quitó el 2026-11-28 ([decisión 016](016-una-clave-y-olvide-mi-clave.md)): cada quien recupera su clave con un código a su correo.

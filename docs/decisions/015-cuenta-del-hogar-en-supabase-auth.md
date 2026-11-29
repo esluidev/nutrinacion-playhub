@@ -18,7 +18,7 @@ Luis, 2026-11-28:
 
 ## Cómo se implementa
 
-Migración `0020_cuenta_del_hogar_en_auth`, la Edge Function `enviar-codigo-hogar` y la app del hogar:
+Migración `0020_cuenta_del_hogar_en_auth`, la Edge Function `enviar-codigo-hogar` y la app del hogar. Desde la `0021` ([decisión 016](016-una-clave-y-olvide-mi-clave.md)), lo que llega al correo es un enlace y no un código, y la función se llama `enviar-enlace-hogar`; lo demás sigue igual:
 
 - La cuenta, su PIN y su sesión son de Supabase Auth. La base solo guarda los perfiles de los niños (`hogar_perfiles`), de la cuenta.
 - Al pedir el código, si el correo no tiene cuenta se crea sin confirmar; el código (de Auth) la confirma y vale una vez; después elige su PIN. Si no lo confirma en un día, se borra.
@@ -31,4 +31,4 @@ Migración `0020_cuenta_del_hogar_en_auth`, la Edge Function `enviar-codigo-hoga
 - «Eliminar» la cuenta desde el hogar la borra entera, salvo que también sea de un educador o entre a Admin: entonces se borra solo lo del hogar.
 - El alta está cerrada para todo lo demás; quien crea cuentas del hogar es `enviar-codigo-hogar`.
 - Cada cuenta nueva crea también una fila en `perfiles` (el perfil de Admin), sin acceso a nada.
-- El código dura lo que diga Supabase Auth (*Email OTP Expiration*), no 15 minutos.
+- El código dura lo que diga Supabase Auth (*Email OTP Expiration*), no 15 minutos. Desde la `0021` son 15 minutos.

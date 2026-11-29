@@ -21,7 +21,7 @@ Luis, 2026-11-28:
 
 ## Cómo se implementa
 
-Migración `0019_cuentas_de_educadores`, Edge Functions `crear-cuenta-educador` y `enviar-codigo-pin`, Educators y Admin ([tarea 027](../../tasks/027-cuentas-de-educadores.md)):
+Migración `0019_cuentas_de_educadores`, Edge Functions `crear-cuenta-educador` y `enviar-codigo-pin` (desde 0021, `enviar-enlace-clave`: un enlace en vez de un código, [decisión 016](016-una-clave-y-olvide-mi-clave.md)), Educators y Admin ([tarea 027](../../tasks/027-cuentas-de-educadores.md)):
 
 - `educadores` sigue siendo el educador en una organización; `usuario_id` dice de qué cuenta es y se pone al aceptar. Fuera `educador_sesiones`, el PIN propio y su bloqueo.
 - La invitación es el enlace de acceso de 0013 (`/acceso/<token>`): sale por correo, se puede copiar, vale una vez y vence a los 7 días. Sin cuenta, el educador elige su PIN y `crear-cuenta-educador` crea la cuenta; con cuenta, entra y acepta (`educador_aceptar_acceso`).

@@ -15,7 +15,7 @@ Que Supabase y las tres apps funcionen fuera de local, con todo lo que hoy solo 
 Cada paso en la nube necesita la autorización de Luis.
 
 - **Decisión (F1):** dónde y cómo se despliega cada app y Supabase. Hoy no hay hosting, `.github/`, Dockerfile ni preset de Nitro. Las tres apps son SPA y Educators no tiene script `generate`.
-- **Base:** aplicar las migraciones `0013`–`0016` y desplegar las Edge Functions que falten (`enviar-acceso-educador`; comprobar `canjear-invitacion`, `enlace-recuperacion` y `enviar-invitacion`). Confirmar la versión de Postgres: 17 en local.
+- **Base:** aplicar las migraciones que falten (en local van hasta la `0021`) y desplegar las Edge Functions de la lista de [`supabase/README.md`](../supabase/README.md); `enlace-recuperacion` ya no existe (0021) y, si está desplegada, se borra. Confirmar la versión de Postgres: 17 en local.
 - **Player (F2):** `frame-ancestors` de `/play/**` sale de `routeRules` al compilar. Con `nuxt generate` no hay servidor que la mande y tendría que ponerla el hosting. Decidir servidor Node o estático y documentarlo. Al compilar, `NUXT_PUBLIC_RUNNER_HOSTS` con los orígenes reales.
 - **Auth (F3):** añadir a `supabase/README.md` los pasos que no viajan con las migraciones: `site_url`, `otp_expiry` y `enable_signup = false` (el proyecto nuevo nace con el alta abierta).
 - **A mano (F4):** checklist de puesta en marcha: `configuracion.player_url` y `educators_url`, el primer superadmin, pg_cron (0010) y la clave de Resend.

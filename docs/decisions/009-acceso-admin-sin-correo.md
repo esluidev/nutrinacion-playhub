@@ -1,7 +1,7 @@
 # Acceso a Admin sin enviar correos
 
 Fecha: 2026-10-28
-Estado: aceptada; sustituida en parte por la [decisión 012](012-invitaciones-por-correo.md): las invitaciones ya se envían por correo. La recuperación de la contraseña sigue como aquí
+Estado: aceptada; sustituida en parte por la [decisión 012](012-invitaciones-por-correo.md): las invitaciones ya se envían por correo. La recuperación de la contraseña siguió como aquí hasta la [decisión 016](016-una-clave-y-olvide-mi-clave.md) (2026-11-28): ahora es «Olvidé mi contraseña», con un código al correo
 Sustituye a: el webhook de `enviar-invitacion` previsto en la [decisión 005](005-base-nueva-y-acceso-educador.md) y el «¿La olvidaste?» por correo.
 
 ## Contexto
