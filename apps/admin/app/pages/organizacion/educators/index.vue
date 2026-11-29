@@ -1,8 +1,8 @@
 <template>
   <!-- Educadores y sus grupos: dos tablas, como las demás listas de la organización (Programas, Jornadas, Lugares,
        Colaboradores), una por pestaña. Arriba, las pestañas a la izquierda y el buscador y el estado a la derecha: la
-       misma barra en las dos (no cambia al cambiar de pestaña). La fila de un educador abre su ficha; su acceso a Educators (el enlace o restablecer el PIN) es el botón de
-       la fila. La fila de un grupo abre el grupo (miembros, edición y borrado). -->
+       misma barra en las dos (no cambia al cambiar de pestaña). La fila de un educador abre su ficha; su invitación a
+       Educators, mientras no la acepte, es el botón de la fila. La fila de un grupo abre el grupo (miembros, edición y borrado). -->
   <div>
     <UiPageHeader :title="t('educators.title')" :description="t('educators.desc')">
       <template #actions>

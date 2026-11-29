@@ -37,9 +37,11 @@
       </div>
     </template>
 
+    <!-- Sin cuenta todavía: sus datos y su clave, que elige y repite en `UiSecretCreate` (una contraseña, como abre
+         Admin, o un PIN de 6 dígitos, que se repite en las mismas casillas). Con eso nace la cuenta y entra. -->
     <template v-else>
       <h1 class="ui-title mb-1.5">
-        {{ t('auth.invite.createTitle') }}
+        {{ conPin ? t('auth.invite.createTitlePin') : t('auth.invite.createTitle') }}
       </h1>
       <p class="ui-text mb-6">{{ t('auth.invite.subtitle') }}</p>
 
@@ -69,25 +71,7 @@
          
         />
 
-        <UiInput
-          id="password"
-          v-model="form.password"
-          type="password"
-          :label="t('auth.invite.password')"
-          placeholder="Mínimo 6 caracteres"
-          required
-         
-        />
-
-        <UiInput
-          id="confirm"
-          v-model="form.confirm"
-          type="password"
-          :label="t('auth.invite.confirm')"
-          placeholder="••••••••"
-          required
-         
-        />
+        <UiSecretCreate ref="campo" v-model="clave" v-model:kind="tipo" />
 
         <UiAlert v-if="error" tone="danger">
           {{ error }}
@@ -103,6 +87,7 @@
 </template>
 
 <script setup lang="ts">
+import type { SecretKind } from '@playhub/ui/app/utils/secret'
 import type { InvitacionInfo } from '~/utils/types'
 
 definePageMeta({ layout: 'auth' })
@@ -118,7 +103,15 @@ const info = ref<InvitacionInfo | null>(null)
 const error = ref('')
 const submitting = ref(false)
 
-const form = ref({ nombre: '', apellido: '', email: '', password: '', confirm: '' })
+const form = ref({ nombre: '', apellido: '', email: '' })
+// La clave nace en contraseña, lo de Admin; quien prefiera un PIN lo elige con el selector. `clave` es la ya
+// confirmada (escrita dos veces); vacía mientras no lo esté.
+const tipo = ref<SecretKind>('password')
+const conPin = computed(() => tipo.value === 'pin')
+const clave = ref('')
+const campo = ref<{ check: () => boolean } | null>(null)
+// Lo que recuerda el dispositivo: cambia cuando la cuenta ya se creó, no al tocar el selector.
+const delDispositivo = useSecretKind('password')
 const emailLocked = computed(() => !!info.value?.email)
 const roleLabel = computed(() => (info.value?.titular
   ? t('auth.invite.roleTitular')
@@ -150,21 +143,14 @@ onMounted(async () => {
 
 async function handleSubmit() {
   error.value = ''
-
-  if (form.value.password !== form.value.confirm) {
-    error.value = t('auth.invite.pwMismatch')
-    return
-  }
-  if (form.value.password.length < 6) {
-    error.value = t('auth.invite.pwShort')
-    return
-  }
+  // La clave, elegida y repetida; si no, su campo enseña qué falta.
+  if (!campo.value?.check()) return
 
   submitting.value = true
   const { error: err } = await redeemInvitation({
     token: token.value,
     email: form.value.email,
-    password: form.value.password,
+    password: clave.value,
     nombre: form.value.nombre,
     apellido: form.value.apellido,
   })
@@ -174,6 +160,8 @@ async function handleSubmit() {
     error.value = err
     return
   }
+  // Ya guardada, la entrada de este dispositivo abre en su tipo.
+  delDispositivo.value = tipo.value
 
   // Con la sesión abierta, el middleware aterriza por rol (su organización).
   navigateTo('/')

@@ -36,19 +36,8 @@
         <UiBadge :tone="row.activo ? 'lime' : 'neutral'" :dot="row.activo">{{ row.activo ? t('collabs.active') : t('collabs.inactive') }}</UiBadge>
       </template>
       <template #cell-acciones="{ row }">
-        <!-- Acciones de tabla, neutras: restablecer su contraseña, editar (su estado) y quitarlo de la organización -->
+        <!-- Acciones de tabla, neutras: editar (su estado) y quitarlo de la organización -->
         <div class="flex items-center justify-end gap-2">
-          <!-- Olvidó su contraseña: el titular o soporte le genera un enlace (decisión 009) -->
-          <UiButton
-            v-if="puedeRestablecer && row.email && row.email !== miCorreo"
-            tone="neutral"
-            size="sm"
-            icon="key"
-            icon-only
-            :label="t('auth.recovery.action')"
-            :title="t('auth.recovery.action')"
-            @click.stop="restableciendo = row"
-          />
           <UiButton tone="neutral" size="sm" icon="pencil" icon-only :label="t('common.edit')" :title="t('common.edit')" @click.stop="abrirEdicion(row)" />
           <UiButton tone="neutral" size="sm" icon="trash" icon-only :label="t('collabs.remove')" :title="t('collabs.remove')" @click.stop="quitando = row" />
         </div>
@@ -145,13 +134,6 @@
     >
       <p>{{ t('collabs.removeText') }}</p>
     </UiConfirmDialog>
-
-    <EnlaceRecuperacion
-      :open="!!restableciendo"
-      :email="restableciendo?.email"
-      :nombre="restableciendo?.nombre"
-      @update:open="(v) => { if (!v) restableciendo = null }"
-    />
   </div>
 </template>
 
@@ -162,13 +144,7 @@ definePageMeta({ layout: 'dashboard' })
 
 const { t, locale } = useT()
 const { colaboradores, loading, setActivo, quitar, listInvitacionesPendientes, revocarInvitacion } = useColaboradores()
-const { esTitularOrgActiva, esSuperadmin } = useContexto()
 const { toast } = useToast()
-
-// El enlace para elegir otra contraseña es del titular o de soporte; la base lo vuelve a comprobar.
-const puedeRestablecer = computed(() => esTitularOrgActiva.value || esSuperadmin.value)
-const miCorreo = computed(() => useAuth().user.value?.email ?? '')
-const restableciendo = ref<ColaboradorFila | null>(null)
 
 const columns = computed(() => [
   { key: 'nombre', label: t('collabs.colName'), grow: true },

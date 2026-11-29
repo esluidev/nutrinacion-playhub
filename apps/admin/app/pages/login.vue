@@ -1,35 +1,24 @@
 <template>
-  <!-- ¿La olvidaste?: Admin no envía correos (decisión 009). El enlace para elegir otra lo genera
-       el titular de su organización o soporte. -->
-  <div v-if="recuperando">
-    <h1 class="ui-title">{{ t('auth.forgot.title') }}</h1>
-    <p class="ui-text mt-1">{{ t('auth.forgot.subtitle') }}</p>
-    <UiAlert tone="info" class="mt-6">{{ t('auth.forgot.ask') }}</UiAlert>
-    <UiButton variant="ghost" block class="mt-5" @click="recuperando = false">{{ t('auth.forgot.back') }}</UiButton>
-  </div>
-
-  <!-- La misma entrada que Player y Educators (UiAuthShell, DESIGN.md «Entrada») -->
-  <div v-else>
+  <!-- La misma entrada que Player y Educators (UiAuthShell, DESIGN.md «Entrada»): el correo y la clave de la cuenta, que
+       es una sola para Admin, Educators y la app del hogar y puede ser una contraseña o un PIN de 6 dígitos (DESIGN.md
+       «Clave»). `UiSecretInput` lleva el selector y el campo de cada una; Admin abre en contraseña y recuerda lo último
+       que se usó en el dispositivo. Si se olvida, el botón de abajo (/recuperar) manda un enlace al correo. -->
+  <div>
     <h1 class="ui-title">{{ t('auth.login.title') }}</h1>
     <p class="ui-text mt-1">{{ t('auth.login.subtitle') }}</p>
 
     <form class="mt-6 space-y-5" novalidate @submit.prevent="handleLogin">
       <UiInput id="email" v-model="email" type="email" autocomplete="email" :label="t('auth.login.email')" />
-
-      <div>
-        <div class="mb-2 flex items-center justify-between">
-          <label for="password" class="text-caption font-extrabold text-ink">{{ t('auth.login.password') }}</label>
-          <!-- Enlace: cielo -->
-          <button type="button" data-tone="sky" class="ui-link text-caption" @click="recuperando = true; error = ''">{{ t('auth.login.forgot') }}</button>
-        </div>
-        <UiInput id="password" v-model="password" type="password" autocomplete="current-password" />
-      </div>
+      <UiSecretInput id="password" v-model="password" v-model:kind="tipo" autocomplete="current-password" />
 
       <UiAlert v-if="error" tone="danger">{{ error }}</UiAlert>
 
-      <!-- La única acción principal de la vista: lima -->
-      <UiButton type="submit" block :loading="isLoading">{{ t('auth.login.submit') }}</UiButton>
+      <!-- La única acción principal de la vista: lima, y con aire antes para que el formulario respire -->
+      <div class="pt-3">
+        <UiButton type="submit" block :loading="isLoading">{{ t('auth.login.submit') }}</UiButton>
+      </div>
     </form>
+    <UiButton class="mt-5" variant="outline" block to="/recuperar">{{ conPin ? t('auth.login.forgotPin') : t('auth.login.forgot') }}</UiButton>
   </div>
 </template>
 
@@ -40,9 +29,13 @@ const { t } = useT()
 useHead({ title: computed(() => `${t('auth.login.submit')} · Admin`) })
 const email = ref('')
 const password = ref('')
+const tipo = useSecretKind('password')
+const conPin = computed(() => tipo.value === 'pin')
 const isLoading = ref(false)
 const error = ref('')
-const recuperando = ref(false)
+
+// Al cambiar de contraseña a PIN (o al revés) lo escrito se borra, y con ello su aviso.
+watch(tipo, () => { error.value = '' })
 
 async function handleLogin() {
   error.value = ''
@@ -51,7 +44,7 @@ async function handleLogin() {
     return
   }
   if (!email.value.trim() || !password.value) {
-    error.value = t('auth.login.missing')
+    error.value = conPin.value ? t('auth.login.missingPin') : t('auth.login.missing')
     return
   }
 
@@ -60,7 +53,14 @@ async function handleLogin() {
   isLoading.value = false
 
   if (authError) {
-    error.value = authError.code === 'invalid_credentials' ? t('auth.login.invalid') : authError.message
+    if (authError.code === 'invalid_credentials') {
+      error.value = conPin.value ? t('auth.login.invalidPin') : t('auth.login.invalid')
+      // Las casillas del PIN quedan listas para escribirlo otra vez; la contraseña se corrige sobre lo escrito.
+      if (conPin.value) password.value = ''
+    }
+    else {
+      error.value = authError.message
+    }
     return
   }
   // El aterrizaje lo decide la superficie de acceso (superadmin → Platform; admin o

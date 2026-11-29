@@ -12,12 +12,14 @@ export default defineNuxtRouteMiddleware(async (to) => {
   const isAuthenticated = !!u
   const isSuper = u?.perfil.superadmin === true
 
-  // Rutas publicas: inicio, login, invitacion (registro por token, sin sesion) y restablecer
-  // (llega con el token del enlace de recuperacion; si ya no vale, la pagina lo dice).
+  // Rutas publicas: inicio, login, invitacion (registro por token, sin sesion), recuperar
+  // («Olvidé mi contraseña»: pide el enlace que llega al correo; con sesion tambien se abre, desde el
+  // perfil) y clave (lo que abre ese enlace: elegir la clave nueva).
   const isPublicRoute
     = to.path === '/'
     || to.path === '/login'
-    || to.path === '/restablecer'
+    || to.path === '/recuperar'
+    || to.path === '/clave'
     || to.path.startsWith('/invitacion/')
 
   if (!isAuthenticated && !isPublicRoute) {

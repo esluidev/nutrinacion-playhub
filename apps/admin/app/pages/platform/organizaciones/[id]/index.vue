@@ -132,16 +132,6 @@
                   {{ t('platform.orgDetail.setTitular') }}
                 </UiButton>
                 <UiButton
-                  v-if="a.perfil?.email && a.perfil?.id !== miPerfilId"
-                  tone="neutral"
-                  size="sm"
-                  icon="key"
-                  icon-only
-                  :label="t('auth.recovery.action')"
-                  :title="t('auth.recovery.action')"
-                  @click="restableciendo = a"
-                />
-                <UiButton
                   tone="neutral"
                   size="sm"
                   icon="trash"
@@ -304,14 +294,6 @@
         </div>
       </div>
     </template>
-
-    <!-- Soporte: enlace para que un administrador elija otra contraseña (decisión 009) -->
-    <EnlaceRecuperacion
-      :open="!!restableciendo"
-      :email="restableciendo?.perfil?.email"
-      :nombre="restableciendo ? nombreAdmin(restableciendo) : null"
-      @update:open="(v) => { if (!v) restableciendo = null }"
-    />
 
     <!-- Unirse como administrador (o titular): queda a la vista de sus administradores -->
     <UiConfirmDialog
@@ -525,7 +507,6 @@ const estado = computed<EstadoItem[]>(() => {
 })
 
 // ── Soporte de administradores ───────────────────────────────────────────────
-const restableciendo = ref<AdminPlatform | null>(null)
 const quitando = ref<AdminPlatform | null>(null)
 const enCurso = ref(false)
 

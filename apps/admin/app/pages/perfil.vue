@@ -74,10 +74,11 @@
             <p class="ui-caption mt-0.5">{{ t('perfil.securityDesc') }}</p>
           </div>
         </div>
-        <!-- Se cambia en dos pasos (CambiarPassword): primero la actual, después la nueva -->
-        <div class="ui-panel-body">
-          <UiButton variant="outline" icon="key" @click="cambiandoPassword = true">{{ t('perfil.pwSubmit') }}</UiButton>
-          <p class="ui-caption mt-3">{{ t('perfil.pwForgot') }}</p>
+        <!-- Su clave, una contraseña o un PIN: se cambia en dos pasos (CambiarPassword), primero la actual y después
+             la nueva. Sin la actual, «Olvidé Mi Contraseña» (/recuperar): un enlace al correo. -->
+        <div class="ui-panel-body flex flex-wrap gap-3">
+          <UiButton variant="outline" icon="key" @click="cambiandoPassword = true">{{ conPin ? t('perfil.pinSubmit') : t('perfil.pwSubmit') }}</UiButton>
+          <UiButton variant="outline" to="/recuperar">{{ conPin ? t('auth.login.forgotPin') : t('auth.login.forgot') }}</UiButton>
         </div>
       </section>
     </div>
@@ -87,8 +88,8 @@
 </template>
 
 <script setup lang="ts">
-// Mi perfil (usuario de Admin): nombre, apellido, teléfonos de contacto e idioma de la interfaz, y la contraseña. Es de
-// la persona, no de ningún contexto: vive en /perfil, también para quien solo entra a Platform.
+// Mi perfil (usuario de Admin): nombre, apellido, teléfonos de contacto e idioma de la interfaz, y la clave de la cuenta
+// (contraseña o PIN). Es de la persona, no de ningún contexto: vive en /perfil, también para quien solo entra a Platform.
 // El correo es la cuenta de acceso y no se cambia aquí; no hay foto (sin almacenamiento de avatares).
 definePageMeta({ layout: 'dashboard' })
 
@@ -128,6 +129,9 @@ async function guardar() {
   toast.success(t('perfil.saved'))
 }
 
-// ── Contraseña: el diálogo de dos pasos ──────────────────────────────────────
+// ── La clave: el diálogo de dos pasos y, si se olvidó, el enlace al correo ───
 const cambiandoPassword = ref(false)
+// Los dos botones la nombran como lo último que se usó en este dispositivo (contraseña en Admin).
+const tipoDeClave = useSecretKind('password')
+const conPin = computed(() => tipoDeClave.value === 'pin')
 </script>

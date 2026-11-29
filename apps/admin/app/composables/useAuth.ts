@@ -1,16 +1,18 @@
 import type { AuthUser, InvitacionInfo, Organizacion, Perfil } from '~/utils/types'
 
-// Los rechazos de Supabase Auth al fijar una contraseña, en el idioma de la interfaz.
-function errorDePassword(error: { code?: string, message: string }) {
-  const { t } = useT()
-  if (error.code === 'same_password') return t('perfil.pwSame')
-  if (error.code === 'weak_password') return t('auth.invite.pwShort')
+// Los rechazos de Supabase Auth al guardar una clave: `igual` (la que ya tenía), `invalida` (no llega al mínimo) o, si
+// es otra cosa, su mensaje. El texto lo pone la vista, según sea PIN o contraseña.
+function errorDeClave(error: { code?: string, message: string }): string {
+  if (error.code === 'same_password') return 'igual'
+  if (error.code === 'weak_password') return 'invalida'
   return error.message
 }
 
 export function useAuth() {
   const user = useState<AuthUser | null>('auth-user', () => null)
   const loading = useState('auth-loading', () => true)
+  // El enlace de la clave vale una vez: canjeado, si guardar la clave falla, el reintento usa la sesión que ya abrió.
+  const enlaceCanjeado = useState<string | null>('auth-enlace-canjeado', () => null)
 
   // Resuelve la sesion actual → perfil + contexto (organizaciones que administro o donde colaboro).
   // Un usuario de Auth sin perfil = registro incompleto: no se considera autenticado.
@@ -86,9 +88,12 @@ export function useAuth() {
     return { data, error }
   }
 
+  // Solo en este navegador (`scope: 'local'`). La misma cuenta puede estar abierta en Educators, en la app del hogar o
+  // en otro dispositivo (0019, 0020): sin `scope`, Supabase las cierra todas, también la de la tableta a mitad de un
+  // taller.
   async function signOut() {
     const supabase = useSupabaseClient()
-    await supabase.auth.signOut()
+    await supabase.auth.signOut({ scope: 'local' })
     user.value = null
     navigateTo('/login')
   }
@@ -144,9 +149,10 @@ export function useAuth() {
     return { error: error?.message ?? null }
   }
 
-  // Cambiar la contraseña va en dos pasos, como el PIN en Educators: primero se comprueba la actual
-  // entrando con ella (`verificarPassword`) y después se cambia (`cambiarPassword`, que la vuelve a
-  // comprobar).
+  // La clave de la cuenta es una sola para Admin, Educators y la app del hogar, y puede ser una contraseña o un PIN de
+  // 6 dígitos (0021): aquí siempre viaja su valor, sea cual sea. Cambiarla va en dos pasos, como en Educators: primero
+  // se comprueba la actual entrando con ella (`verificarPassword`) y después se cambia (`cambiarPassword`, que la
+  // vuelve a comprobar).
   async function verificarPassword(actual: string): Promise<{ error: 'actual' | string | null }> {
     if (!user.value) return { error: 'Sin sesión' }
     const { error } = await useSupabaseClient().auth.signInWithPassword({ email: user.value.email, password: actual })
@@ -154,40 +160,47 @@ export function useAuth() {
     return { error: error.code === 'invalid_credentials' || error.status === 400 ? 'actual' : error.message }
   }
 
-  async function cambiarPassword(actual: string, nueva: string): Promise<{ error: 'actual' | string | null }> {
+  // La clave nueva de la sesión abierta.
+  async function guardarClave(clave: string): Promise<{ error: 'igual' | 'invalida' | string | null }> {
+    const { error } = await useSupabaseClient().auth.updateUser({ password: clave })
+    return { error: error ? errorDeClave(error) : null }
+  }
+
+  async function cambiarPassword(actual: string, nueva: string): Promise<{ error: 'actual' | 'igual' | 'invalida' | string | null }> {
     const { error: e1 } = await verificarPassword(actual)
     if (e1) return { error: e1 }
-    const { error } = await useSupabaseClient().auth.updateUser({ password: nueva })
-    return { error: error ? errorDePassword(error) : null }
+    return guardarClave(nueva)
   }
 
-  // Admin no envía correos (decisión 009): el titular o soporte genera el enlace para elegir otra
-  // contraseña y lo comparte. Quién puede lo decide la base (`recuperacion_autorizar`, 0011).
-  async function generarEnlaceRecuperacion(email: string): Promise<{ enlace: string | null, error: string | null }> {
-    if (!isSupabaseConfigured()) return { enlace: `${window.location.origin}/restablecer?token_hash=demo`, error: null }
-    const { data, error } = await useSupabaseClient().functions.invoke('enlace-recuperacion', {
-      body: { email: email.trim() },
+  // «Olvidé mi contraseña» (/recuperar, 0021), igual que en Educators y en la app del hogar: la Edge Function manda al
+  // correo un enlace que abre `/clave` de Admin (`app: 'admin'`); un enlace y no un código que se copia (Luis,
+  // 2026-11-28). Responde `ok` también si ese correo no tiene cuenta (no dice quién la tiene); `correo` es un correo
+  // mal escrito y `envio`, que el correo no salió.
+  async function enviarEnlaceClave(correo: string, idioma: string): Promise<{ error: 'correo' | 'envio' | null }> {
+    const { data, error } = await useSupabaseClient().functions.invoke('enviar-enlace-clave', {
+      body: { correo: correo.trim().toLowerCase(), idioma, app: 'admin' },
     })
-    if (error) return { enlace: null, error: 'No se pudo generar el enlace. Intenta de nuevo.' }
-    if (!data?.ok) return { enlace: null, error: data?.error || 'No se pudo generar el enlace.' }
-    return { enlace: `${window.location.origin}/restablecer?token_hash=${encodeURIComponent(data.token_hash)}`, error: null }
+    const r = data as { ok?: boolean, error?: string } | null
+    if (error || !r) return { error: 'envio' }
+    if (r.ok) return { error: null }
+    return { error: r.error === 'correo' ? 'correo' : 'envio' }
   }
 
-  // /restablecer canjea el token del enlace al guardar, no al abrirlo: abre la sesión de esa cuenta
-  // (sustituye la que hubiera en el navegador). Sirve una vez; vencido o usado, falla.
-  async function canjearEnlaceRecuperacion(tokenHash: string): Promise<{ error: string | null }> {
+  // Con el enlace del correo (`token_hash`), Supabase Auth abre la sesión de esa cuenta (sustituye la que hubiera en
+  // el navegador). Se canjea al guardar la clave, no al abrir la página, para que la vista previa de un correo o de un
+  // chat no lo gaste. Vale una vez: vencido o ya usado es `enlace`; sin conexión, el mensaje de Auth. Uno ya canjeado
+  // aquí no se vuelve a canjear: el reintento de guardar sigue con su sesión.
+  async function canjearEnlaceClave(tokenHash: string): Promise<{ error: 'enlace' | string | null }> {
+    if (!tokenHash) return { error: 'enlace' }
+    if (enlaceCanjeado.value === tokenHash) return { error: null }
     const { error } = await useSupabaseClient().auth.verifyOtp({ token_hash: tokenHash, type: 'recovery' })
-    return { error: error?.message ?? null }
-  }
-
-  // Con la sesión del enlace ya canjeado, la nueva contraseña.
-  async function restablecerPassword(nueva: string) {
-    const { error } = await useSupabaseClient().auth.updateUser({ password: nueva })
-    return { error: error ? errorDePassword(error) : null }
+    if (error) return { error: error.name === 'AuthRetryableFetchError' || error.status === 0 ? error.message : 'enlace' }
+    enlaceCanjeado.value = tokenHash
+    return { error: null }
   }
 
   return {
     user, loading, fetchUser, signIn, signOut, validateInvitation, redeemInvitation,
-    actualizarPerfil, verificarPassword, cambiarPassword, generarEnlaceRecuperacion, canjearEnlaceRecuperacion, restablecerPassword,
+    actualizarPerfil, verificarPassword, cambiarPassword, guardarClave, enviarEnlaceClave, canjearEnlaceClave,
   }
 }

@@ -20,6 +20,22 @@ provideUiLabels(() => ({
   search: t('table.searchPh'),
   all: t('common.all'),
   optional: `(${t('common.optional')})`,
+  pin: t('secret.pin'),
+  password: t('secret.password'),
+  secretKind: t('secret.kind'),
+  showSecret: t('secret.show'),
+  hideSecret: t('secret.hide'),
+  // Elegir una clave nueva (`UiSecretCreate`)
+  pinNew: t('secret.pinNew'),
+  pinRepeat: t('secret.pinRepeat'),
+  pinReady: t('secret.pinReady'),
+  pinInvalid: t('secret.pinInvalid'),
+  pinRepeatMissing: t('secret.pinRepeatMissing'),
+  pinMismatch: t('secret.pinMismatch'),
+  passwordHint: t('secret.passwordHint'),
+  passwordRepeat: t('secret.passwordRepeat'),
+  passwordInvalid: t('secret.passwordInvalid'),
+  passwordMismatch: t('secret.passwordMismatch'),
   showing: (desde, hasta, total) => t('table.showing', { desde, hasta, total }),
 }))
 
