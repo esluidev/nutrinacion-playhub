@@ -1,5 +1,6 @@
 import type { UiTone } from '@playhub/ui/app/utils/ui-tones'
 import type { JornadaFila } from '~/composables/useJornadas'
+import type { Workshop } from '~/composables/useWorkshops'
 import type { JornadaResumen } from '~/utils/jornadas'
 import { bandasSemana, filasDeBandas, jornadasDelDia } from '~/utils/jornadas'
 
@@ -10,6 +11,7 @@ export type PlannerFiltro = 'todos' | PlannerStatus
 
 export interface PlannerWorkshop {
   id: number
+  clave: string    // única en el planificador: un taller de varios días tiene una tarjeta por día
   title: string
   time: string
   educator: string
@@ -23,7 +25,25 @@ export interface PlannerWorkshop {
   publicado: boolean      // publicado (lo ve el educador); un borrador o uno en revisión, todavía no
   jornada: JornadaResumen | null
   programaId: number | null
+  fijo: boolean    // no se arrastra: un taller de varios días (cada asignación tiene su día)
 }
+
+// Lo que cruza los días de la semana en una banda: una jornada (abre su panel) o un taller de varios días, de un grupo
+// de educadores (abre su detalle). `fila` la pone filasDeBandas.
+export interface BandaPlanner {
+  tipo: 'jornada' | 'taller'
+  id: number
+  nombre: string
+  detalle: string     // el lugar de la jornada, o cómo va el taller («38 de 50 agendadas»)
+  desde: number
+  hasta: number
+  empiezaAntes: boolean
+  sigueDespues: boolean
+  fila: number
+}
+
+// «Todos», un grupo («g:3») o un educador («e:7»): de quién se ven los talleres.
+export type PlannerQuien = 'todos' | `g:${number}` | `e:${number}`
 
 function getMondayOfWeek(date: Date): Date {
   const d = new Date(date)
@@ -48,27 +68,81 @@ export function usePlanner() {
   // banda: un programa dura meses y taparía el mes entero.
   const programaFilter = useState<'todos' | 'ninguno' | number>('planner-programaFilter', () => 'todos')
 
-  // Los cancelados y los archivados no se planifican.
+  // De quién se ven (tarea 028): todos, los de un grupo o los de un educador. Así se sabe quién está dónde y a qué hora.
+  const quienFilter = useState<PlannerQuien>('planner-quienFilter', () => 'todos')
+  const { t } = useT()
+  const { getGroupMembers } = useEducators()
+  const educadoresDelFiltro = computed<Set<number> | null>(() => {
+    const q = quienFilter.value
+    if (q === 'todos') return null
+    const id = Number(q.slice(2))
+    return new Set(q.startsWith('g:') ? getGroupMembers(id).map(m => m.id) : [id])
+  })
+
+  // Los cancelados y los archivados no se planifican. Un taller de un día es una tarjeta, como siempre; uno de varios
+  // días (encargado a un grupo), una por cada día que tiene asignaciones agendadas, con cuántas son y dónde. Al filtrar
+  // por un grupo o un educador, solo sus asignaciones.
   const { workshops: talleres, updateFecha, refresh: refreshWorkshops } = useWorkshops()
+  function tarjetas(w: Workshop, filtro: Set<number> | null): PlannerWorkshop[] {
+    const base: PlannerWorkshop = {
+      id: w.id,
+      clave: String(w.id),
+      title: w.title,
+      time: w.time,
+      educator: w.educator,
+      location: w.location,
+      detalle: w.editable.espacio,
+      tone: w.tone,
+      fecha: w.date,
+      storyboard: w.storyboard,
+      status: w.status === 'programado' ? undefined : w.status === 'revision' ? 'borrador' : (w.status as PlannerStatus),
+      statusLabel: w.statusLabel,
+      publicado: w.status !== 'borrador' && w.status !== 'revision',
+      jornada: w.jornada,
+      programaId: w.programa?.id ?? null,
+      fijo: false,
+    }
+    const unDia = !w.date || w.date === w.dateEnd
+    const asignados = filtro ? w.asignados.filter(a => filtro.has(a.id)) : w.asignados
+    if (filtro && !asignados.length) return []
+    if (unDia && !filtro) return [base]
+    const porDia = new Map<string, typeof asignados>()
+    for (const a of asignados) {
+      const fecha = a.fecha ?? (unDia ? w.date : '')
+      if (!fecha) continue
+      porDia.set(fecha, [...(porDia.get(fecha) ?? []), a])
+    }
+    return [...porDia].map(([fecha, lista]) => {
+      const igual = <T>(xs: T[]) => (xs.every(x => x === xs[0]) ? xs[0] : undefined)
+      const lugares = new Set(lista.map(a => a.lugar).filter(Boolean))
+      return {
+        ...base,
+        clave: `${w.id}-${fecha}`,
+        fecha,
+        time: igual(lista.map(a => (a.horaInicio && a.horaFin ? `${a.horaInicio} - ${a.horaFin}` : ''))) ?? '',
+        educator: lista.length === 1 ? lista[0]!.nombre : tCount(t, 'planner.asignaciones', lista.length),
+        location: igual(lista.map(a => a.lugar)) || (lugares.size > 1 ? tCount(t, 'workshops.enLugares', lugares.size) : w.location),
+        fijo: !unDia,
+      }
+    })
+  }
   const workshops = computed<PlannerWorkshop[]>(() =>
     talleres.value
       .filter(w => w.status !== 'cancelado' && w.status !== 'archivado')
-      .map(w => ({
-        id: w.id,
-        title: w.title,
-        time: w.time,
-        educator: w.educator,
-        location: w.location,
-        detalle: w.editable.espacio,
-        tone: w.tone,
-        fecha: w.date,
-        storyboard: w.storyboard,
-        status: w.status === 'programado' ? undefined : w.status === 'revision' ? 'borrador' : (w.status as PlannerStatus),
-        statusLabel: w.statusLabel,
-        publicado: w.status !== 'borrador' && w.status !== 'revision',
-        jornada: w.jornada,
-        programaId: w.programa?.id ?? null,
-      })))
+      .flatMap(w => tarjetas(w, educadoresDelFiltro.value)))
+
+  // Los talleres de varios días, para su banda: su nombre y cómo van sus asignaciones.
+  const talleresDeVariosDias = computed(() => talleres.value
+    .filter(w => w.status !== 'cancelado' && w.status !== 'archivado' && w.date && w.dateEnd && w.dateEnd !== w.date)
+    .filter(w => !educadoresDelFiltro.value || w.asignados.some(a => educadoresDelFiltro.value!.has(a.id)))
+    .map(w => ({
+      id: w.id,
+      nombre: [w.title, w.grupo?.nombre].filter(Boolean).join(' · '),
+      detalle: t('assignments.scheduledOf', { n: w.avance.agendadas, total: w.avance.total }),
+      fecha_inicio: w.date,
+      fecha_fin: w.dateEnd,
+      programaId: w.programa?.id ?? null,
+    })))
 
   // ── Jornadas de la organización: la lista compartida (useJornadas), al día como las demás ──
   const { jornadas: todasLasJornadas, refresh: refreshJornadas, actualizar, eliminar } = useJornadas()
@@ -97,6 +171,7 @@ export function usePlanner() {
   })
 
   function matchesFilter(ws: PlannerWorkshop) {
+    // (De quién: ya filtrado al armar las tarjetas.)
     const p = programaFilter.value
     if (p !== 'todos' && (p === 'ninguno' ? ws.programaId !== null : ws.programaId !== p)) return false
     if (statusFilter.value === 'todos') return true
@@ -130,8 +205,22 @@ export function usePlanner() {
     })
   })
 
-  // Las bandas de la semana: por jornada, las columnas que abarca (utils/jornadas).
-  const weekBands = computed(() => filasDeBandas(bandasSemana(jornadas.value, isoLocal(currentMonday.value))))
+  // Las bandas de la semana: por jornada y por taller de varios días, las columnas que abarca (utils/jornadas). Las que
+  // se cruzan van en filas distintas.
+  const weekBands = computed<BandaPlanner[]>(() => {
+    const lunes = isoLocal(currentMonday.value)
+    const p = programaFilter.value
+    const delPrograma = (id: number | null) => p === 'todos' || (p === 'ninguno' ? id === null : id === p)
+    const deJornadas = bandasSemana(jornadas.value, lunes).map(b => ({
+      tipo: 'jornada' as const, id: b.jornada.id, nombre: b.jornada.nombre, detalle: b.jornada.ubicacion,
+      desde: b.desde, hasta: b.hasta, empiezaAntes: b.empiezaAntes, sigueDespues: b.sigueDespues,
+    }))
+    const deTalleres = bandasSemana(talleresDeVariosDias.value.filter(w => delPrograma(w.programaId)), lunes).map(b => ({
+      tipo: 'taller' as const, id: b.jornada.id, nombre: b.jornada.nombre, detalle: b.jornada.detalle,
+      desde: b.desde, hasta: b.hasta, empiezaAntes: b.empiezaAntes, sigueDespues: b.sigueDespues,
+    }))
+    return filasDeBandas([...deJornadas, ...deTalleres])
+  })
 
   // Las jornadas de un día, para marcarlo en la vista de mes.
   function jornadasDe(fecha: string) {
@@ -212,6 +301,7 @@ export function usePlanner() {
     visibleWorkshops,
     statusFilter,
     programaFilter,
+    quienFilter,
     today,
     todayStr,
     currentMonday,

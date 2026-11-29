@@ -3,7 +3,9 @@
        a»: suelto, un programa o una jornada, en grupos y con sus fechas), y después su día, su hora, su lugar y su
        espacio. Dentro de una jornada, el día se elige entre los suyos y el lugar es el de ella; dentro de un programa, la
        fecha cae en las suyas. Las jornadas y los programas se crean en su sección; el lugar, si no está, ahí mismo,
-       debajo de su campo. Después de pulsar «Publicar», el día, la hora o el lugar que falten se marcan. -->
+       debajo de su campo. Después de pulsar «Publicar», el día, la hora o el lugar que falten se marcan. Encargado a un
+       grupo (tarea 028), el día es el primero de un plazo («Hasta», opcional) y la hora, el lugar y el espacio son lo
+       que se fija para todos: lo que quede vacío lo agenda cada educador. -->
   <div>
     <div>
       <UiSelect
@@ -31,7 +33,7 @@
           v-if="!dias || otroDia"
           id="wizard-date"
           v-model="state.date"
-          :label="dias ? t('wizard.fOtherDay') : t('wizard.fDate')"
+          :label="dias ? t('wizard.fOtherDay') : porGrupo ? t('wizard.fDateFrom') : t('wizard.fDate')"
           type="date"
           :min="dateMin"
           :max="dateMax"
@@ -40,18 +42,31 @@
           required
           @focusout="alSalirDeFecha"
         />
+        <!-- Encargado a un grupo: hasta cuándo puede dar cada uno el suyo (vacío, el mismo día). -->
+        <UiInput
+          v-if="porGrupo"
+          id="wizard-date-end"
+          v-model="state.dateEnd"
+          :label="t('wizard.fDateTo')"
+          type="date"
+          :min="state.date || dateMin"
+          :max="jornadaEfectiva?.fecha_fin ?? dateMax"
+          :hint="t('wizard.fDateToHint')"
+          optional
+        />
         <UiInput
           id="wizard-time-start"
           :model-value="state.timeStart"
           :label="t('wizard.fStart')"
           type="time"
-          :hint="duracionHint"
-          :error="marcar && !state.timeStart ? t('wizard.errTime') : undefined"
-          required
+          :hint="porGrupo ? t('wizard.fixedForAllHint') : duracionHint"
+          :error="marcar && !state.timeStart && !porGrupo ? t('wizard.errTime') : undefined"
+          :required="!porGrupo"
+          :optional="porGrupo"
           @update:model-value="onTimeStartChange($event)"
         />
         <!-- Con los días en botones, la hora va sola: el lugar y el espacio empiezan su propia fila. -->
-        <div v-if="dias && !otroDia" class="hidden sm:block" />
+        <div v-if="dias && !otroDia && !porGrupo" class="hidden sm:block" />
 
         <!-- Dónde, en una fila: el lugar (de la lista, o uno nuevo ahí mismo; dentro de una jornada, el suyo) y el
              espacio dentro de él («Aula 3A»), opcional. -->
@@ -63,7 +78,12 @@
           :hint="t('wizard.placeFromJornada')"
           disabled
         />
-        <LugarSelector v-else v-model="state.lugarId" :error="marcar && !state.lugarId ? t('wizard.errPlace') : undefined" />
+        <LugarSelector
+          v-else
+          v-model="state.lugarId"
+          :libre="porGrupo ? t('wizard.placeEach') : undefined"
+          :error="marcar && !state.lugarId && !porGrupo ? t('wizard.errPlace') : undefined"
+        />
         <UiInput
           id="wizard-espacio"
           v-model="state.espacio"
@@ -104,7 +124,7 @@ import { opcionesDePertenencia } from '~/utils/pertenencia'
 
 const { t, locale } = useT()
 const {
-  state, intentado: marcar, selectedStoryboard, hasPreselectedDate, onTimeStartChange,
+  state, intentado: marcar, selectedStoryboard, hasPreselectedDate, onTimeStartChange, porGrupo,
   jornadas, pertenencia, valorPertenencia, elegirPertenencia,
   selectedJornada, jornadaEfectiva, programaEfectivo, dateMin, dateMax, dateFueraDePrograma,
   ampliarPendiente, comprobarFecha, confirmarAmpliar, rechazarAmpliar,

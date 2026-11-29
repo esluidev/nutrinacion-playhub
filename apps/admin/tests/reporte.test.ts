@@ -4,7 +4,7 @@ import { calificacionMedia, claridad, dificultades, estadoCelda, incidencias, lu
 
 function fila(p: Partial<FilaReporte> & { id: number }): FilaReporte {
   return {
-    fecha: '2026-09-07', estado: 'FINALIZADO', storyboard_id: 1, lugar_id: 1, comunidad_id: null, grupo_audiencia_id: 1,
+    workshop_id: p.id, educador_id: 1, fecha: '2026-09-07', estado: 'FINALIZADO', storyboard_id: 1, lugar_id: 1, comunidad_id: null, grupo_audiencia_id: 1,
     abierto: false, programa_id: 1, jornada_id: null, asistentes_estimados: null, realizado: true, asistentes: 20, ninas: 10,
     ninos: 10, calificacion: 4, participacion: 'ALTA', claridad: 'CLARA', minutos: 30, dispositivos: null, segundos_dispositivos: 0, dificultades: [],
     material: [], motivo_cancelacion: null, ...p,

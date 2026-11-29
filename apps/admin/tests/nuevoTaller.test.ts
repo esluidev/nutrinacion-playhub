@@ -27,6 +27,13 @@ describe('qué falta para publicar un taller nuevo', () => {
     expect(faltasDelTaller({ ...completo, lugarId: null, enJornada: true }).cuando).toEqual([])
   })
 
+  it('encargado a un grupo, la hora, el lugar y la audiencia los agenda cada educador; el día y sus miembros, no', () => {
+    const f = faltasDelTaller({ ...completo, porGrupo: true, hora: '', lugarId: null, audienciaId: null })
+    expect(Object.values(f).flat()).toEqual([])
+    expect(faltasDelTaller({ ...completo, porGrupo: true, fecha: '', educadores: 0 }).cuando).toEqual(['dia'])
+    expect(faltasDelTaller({ ...completo, porGrupo: true, educadores: 0 }).educadores).toEqual(['educadores'])
+  })
+
   it('una fecha fuera del programa no deja publicar', () => {
     expect(faltasDelTaller({ ...completo, fueraDelPrograma: true }).cuando).toEqual(['fueraDelPrograma'])
   })

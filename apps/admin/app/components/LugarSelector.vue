@@ -5,7 +5,7 @@
        retiró después sigue a la vista, marcado. -->
   <div>
     <UiSelect
-      :model-value="creando ? NUEVO : lugarId"
+      :model-value="creando ? NUEVO : (lugarId === null && libre ? LIBRE : lugarId)"
       :options="opciones"
       :label="label ?? t('places.field')"
       :placeholder="t('places.pick')"
@@ -32,10 +32,12 @@
 <script setup lang="ts">
 import { nombreConComunidad } from '~/composables/useLugares'
 
-defineProps<{ label?: string, hint?: string, error?: string }>()
+// `libre`: la primera opción deja el lugar sin fijar («Lo elige cada educador», en un taller de un grupo: tarea 028).
+const props = defineProps<{ label?: string, hint?: string, error?: string, libre?: string }>()
 const lugarId = defineModel<number | null>({ required: true })
 
 const NUEVO = 'nuevo'
+const LIBRE = 'libre'
 const { t } = useT()
 const { toast } = useToast()
 const uid = useId()
@@ -45,6 +47,7 @@ const opciones = computed(() => {
   const activos = lugaresActivos.value.map(l => ({ value: l.id, label: nombreConComunidad(l) }))
   const elegido = lugares.value.find(l => l.id === lugarId.value && !l.activo)
   return [
+    ...(props.libre ? [{ value: LIBRE, label: props.libre }] : []),
     ...(elegido ? [{ value: elegido.id, label: `${nombreConComunidad(elegido)} ${t('places.retiredMark')}` }] : []),
     ...activos,
     { value: NUEVO, label: t('places.newOption'), pinned: true },
@@ -65,7 +68,7 @@ function elegir(v: string | number | null) {
     return
   }
   creando.value = false
-  lugarId.value = typeof v === 'number' ? v : null
+  lugarId.value = typeof v === 'number' ? v : null  // también «libre»: sin fijar
 }
 
 async function crear(texto: string) {

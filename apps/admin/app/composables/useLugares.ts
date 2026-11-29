@@ -41,7 +41,9 @@ interface LugarRow {
   activo: boolean
   comunidad_id: number | null
   comunidad: { id: number, nombre: string } | null
-  workshops: { count: number }[]
+  // Los talleres que lo usan: fijado en el taller o en alguna de sus asignaciones (tarea 028).
+  workshops: { id: number }[]
+  workshop_asignaciones: { workshop_id: number }[]
 }
 
 /** «Escuela Rural N.º 2 · San Isidro»: el lugar y, si la tiene, su comunidad. */
@@ -71,7 +73,7 @@ export function useLugares() {
     const supabase = useSupabaseClient()
     const [{ data: lugares }, { data: comunidades }] = await Promise.all([
       supabase.from('lugares')
-        .select('id, nombre, activo, comunidad_id, comunidad:comunidades ( id, nombre ), workshops ( count )')
+        .select('id, nombre, activo, comunidad_id, comunidad:comunidades ( id, nombre ), workshops ( id ), workshop_asignaciones ( workshop_id )')
         .eq('organizacion_id', oid)
         .order('nombre'),
       supabase.from('comunidades').select('id, nombre').eq('organizacion_id', oid).order('nombre'),
@@ -82,7 +84,7 @@ export function useLugares() {
       activo: l.activo,
       comunidadId: l.comunidad_id,
       comunidad: l.comunidad?.nombre ?? '',
-      talleres: l.workshops[0]?.count ?? 0,
+      talleres: new Set([...l.workshops.map(w => w.id), ...l.workshop_asignaciones.map(x => x.workshop_id)]).size,
     }))
     state.value.comunidades = comunidades ?? []
     state.value.orgId = oid

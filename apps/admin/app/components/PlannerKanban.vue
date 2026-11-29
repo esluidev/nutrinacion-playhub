@@ -3,8 +3,10 @@
     <!-- Escritorio: una sola rejilla. Cada día es una bandeja que empieza en su fecha y llega hasta abajo; hoy, en sol (el
          mismo color que «Hoy» en Educators). Debajo de las fechas, por dentro de las bandejas, una banda por jornada que
          cruza sus días, como un evento de día completo en un calendario (tinte lima, como el lugar actual de la
-         navegación), con su nombre y su lugar: al pulsarla se abre su panel. Las que se cruzan van en filas distintas y
-         las que no, comparten fila (filasDeBandas). Así la fecha nunca se separa de su columna. -->
+         navegación), con su nombre y su lugar: al pulsarla se abre su panel. Un taller de varios días (encargado a un
+         grupo, tarea 028) también lleva su banda, con su nombre y cómo van sus asignaciones, y abre su detalle; en cada
+         día, una tarjeta con las asignaciones de ese día. Las que se cruzan van en filas distintas y las que no, comparten
+         fila (filasDeBandas). Así la fecha nunca se separa de su columna. -->
     <div class="hidden lg:block">
       <div class="grid grid-cols-7 gap-x-3" :style="{ gridTemplateRows: `auto repeat(${filasDeJornadas}, auto) minmax(420px, 1fr)` }">
         <!-- La bandeja de cada día, de arriba abajo: el fondo de su fecha, sus jornadas y sus talleres -->
@@ -32,30 +34,30 @@
              columnas se aclara: debajo, la banda en lavado; encima, un tramo por día, de borde a borde de su bandeja, en
              el tinte de siempre. Así se lee que cruza las columnas sin cortarse ni cortar su nombre, que va encima. Se
              redondea solo donde empieza y donde termina (no si sigue en otra semana). -->
-        <template v-for="b in weekBands" :key="b.jornada.id">
+        <template v-for="b in weekBands" :key="`${b.tipo}-${b.id}`">
           <button
             type="button"
             data-tone="lime"
             :class="[
               'relative mx-2.5 mb-1.5 min-h-8 border border-(--tone-tint-edge) transition-colors',
-              resaltada === b.jornada.id ? 'bg-(--nav-current)' : 'bg-(--tone-wash)',
+              resaltada === claveDe(b) ? 'bg-(--nav-current)' : 'bg-(--tone-wash)',
               !b.empiezaAntes && 'rounded-l-control-sm',
               !b.sigueDespues && 'rounded-r-control-sm',
             ]"
             :style="{ gridColumn: `${b.desde} / ${b.hasta + 1}`, gridRow: b.fila + 1 }"
-            :aria-label="nombreYLugar(b.jornada)"
-            :title="nombreYLugar(b.jornada)"
-            @mouseenter="resaltada = b.jornada.id"
+            :aria-label="nombreYDetalle(b)"
+            :title="nombreYDetalle(b)"
+            @mouseenter="resaltada = claveDe(b)"
             @mouseleave="resaltada = null"
-            @click="emit('abrirJornada', b.jornada.id)"
+            @click="abrirBanda(b)"
           />
           <span
             v-for="d in diasDe(b)"
-            :key="`${b.jornada.id}-${d}`"
+            :key="`${claveDe(b)}-${d}`"
             data-tone="lime"
             :class="[
               'pointer-events-none relative mb-1.5 min-h-8 border-y border-(--tone-tint-edge) transition-colors',
-              resaltada === b.jornada.id ? 'bg-(--tone-tint-edge)' : 'bg-(--nav-current)',
+              resaltada === claveDe(b) ? 'bg-(--tone-tint-edge)' : 'bg-(--nav-current)',
               d === b.desde && 'ml-2.5 border-l',
               d === b.desde && !b.empiezaAntes && 'rounded-l-control-sm',
               d === b.hasta && 'mr-2.5 border-r',
@@ -70,8 +72,8 @@
             :style="{ gridColumn: `${b.desde} / ${b.hasta + 1}`, gridRow: b.fila + 1 }"
             aria-hidden="true"
           >
-            <UiIcon :name="b.empiezaAntes ? 'chevron-left' : 'calendar'" class="size-3.5 shrink-0 text-(--tone-icon)" />
-            <span class="truncate">{{ nombreYLugar(b.jornada) }}</span>
+            <UiIcon :name="b.empiezaAntes ? 'chevron-left' : b.tipo === 'taller' ? 'users' : 'calendar'" class="size-3.5 shrink-0 text-(--tone-icon)" />
+            <span class="truncate">{{ nombreYDetalle(b) }}</span>
             <UiIcon v-if="b.sigueDespues" name="chevron-right" class="ml-auto size-3.5 shrink-0 text-(--tone-icon)" />
           </span>
         </template>
@@ -86,7 +88,7 @@
           @dragleave="onDragLeave"
           @drop="onDrop($event, day.fecha)"
         >
-          <PlannerWorkshopCard v-for="ws in day.workshops" :key="ws.id" :workshop="ws" />
+          <PlannerWorkshopCard v-for="ws in day.workshops" :key="ws.clave" :workshop="ws" />
           <button type="button" class="ui-slot" @click="navigateTo('/organizacion/workshops/new?fecha=' + day.fecha)">
             <UiIcon name="plus" />
             {{ t('planner.add') }}
@@ -117,7 +119,7 @@
         </header>
 
         <div class="ui-tray" :data-tone="day.isToday ? 'sun' : undefined">
-          <PlannerWorkshopCard v-for="ws in day.workshops" :key="'m-' + ws.id" :workshop="ws" />
+          <PlannerWorkshopCard v-for="ws in day.workshops" :key="'m-' + ws.clave" :workshop="ws" />
           <button type="button" class="ui-slot" @click="navigateTo('/organizacion/workshops/new?fecha=' + day.fecha)">
             <UiIcon name="plus" />
             {{ t('planner.add') }}
@@ -129,6 +131,7 @@
 </template>
 
 <script setup lang="ts">
+import type { BandaPlanner } from '~/composables/usePlanner'
 import type { JornadaResumen } from '~/utils/jornadas'
 
 const emit = defineEmits<{ abrirJornada: [id: number] }>()
@@ -136,12 +139,19 @@ const emit = defineEmits<{ abrirJornada: [id: number] }>()
 const { t } = useT()
 const { weekDays, weekBands, jornadasDe, moveWorkshop } = usePlanner()
 
-// «Semana de la nutrición · Sede central»: la banda dice qué jornada es y dónde.
+// «Semana de la nutrición · Sede central»: la banda dice qué jornada es y dónde (o el taller y cómo va).
 const nombreYLugar = (j: JornadaResumen) => `${j.nombre} · ${j.ubicacion}`
+const nombreYDetalle = (b: BandaPlanner) => [b.nombre, b.detalle].filter(Boolean).join(' · ')
+const claveDe = (b: BandaPlanner) => `${b.tipo}-${b.id}`
+// La banda de una jornada abre su panel; la de un taller, su detalle.
+function abrirBanda(b: BandaPlanner) {
+  if (b.tipo === 'jornada') emit('abrirJornada', b.id)
+  else navigateTo(`/organizacion/workshops/${b.id}`)
+}
 
 // Los días (columnas 1–7) que cruza una banda, y la jornada resaltada al pasar el puntero (todos sus tramos a la vez).
 const diasDe = (b: { desde: number, hasta: number }) => Array.from({ length: b.hasta - b.desde + 1 }, (_, i) => b.desde + i)
-const resaltada = ref<number | null>(null)
+const resaltada = ref<string | null>(null)
 
 // Cuántas filas de jornadas lleva la semana (0 si no hay ninguna).
 const filasDeJornadas = computed(() => Math.max(0, ...weekBands.value.map(b => b.fila)))

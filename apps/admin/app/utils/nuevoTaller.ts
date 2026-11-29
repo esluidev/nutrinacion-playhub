@@ -1,12 +1,15 @@
 // «Nuevo Taller» en una sola tarjeta (tarea 023): qué falta en cada sección para publicarlo. Cada sección lo dice en su
 // cabecera («Falta la hora») y, después de pulsar «Publicar», el campo que falta se marca y la página baja a la primera
-// sección incompleta. Un borrador o uno en revisión solo necesitan el storyboard (la base no pide más). Puro y con tests.
+// sección incompleta. Un borrador o uno en revisión solo necesitan el storyboard (la base no pide más). Encargado a un
+// grupo (tarea 028), la hora, el lugar y la audiencia son opcionales: lo que no se fije lo agenda cada educador. Puro y
+// con tests.
 
 export const SECCIONES_TALLER = ['nombre', 'storyboard', 'educadores', 'cuando', 'audiencia'] as const
 export type SeccionTaller = typeof SECCIONES_TALLER[number]
 export type FaltaTaller = 'nombre' | 'storyboard' | 'educadores' | 'dia' | 'hora' | 'lugar' | 'fueraDelPrograma' | 'audiencia'
 
 export interface DatosDelTaller {
+  porGrupo?: boolean          // encargado a un grupo: cada educador agenda lo que no se fije
   titulo: string
   storyboardId: number | null
   educadores: number          // las asignaciones que saldrían (en un grupo, sus miembros activos)
@@ -26,11 +29,11 @@ export function faltasDelTaller(d: DatosDelTaller): Record<SeccionTaller, FaltaT
     educadores: d.educadores > 0 ? [] : ['educadores'],
     cuando: [
       ...(d.fecha ? [] : ['dia' as const]),
-      ...(d.hora ? [] : ['hora' as const]),
-      ...(d.enJornada || d.lugarId ? [] : ['lugar' as const]),
+      ...(d.hora || d.porGrupo ? [] : ['hora' as const]),
+      ...(d.enJornada || d.lugarId || d.porGrupo ? [] : ['lugar' as const]),
       ...(d.fecha && d.fueraDelPrograma ? ['fueraDelPrograma' as const] : []),
     ],
-    audiencia: d.audienciaId ? [] : ['audiencia'],
+    audiencia: d.audienciaId || d.porGrupo ? [] : ['audiencia'],
   }
 }
 

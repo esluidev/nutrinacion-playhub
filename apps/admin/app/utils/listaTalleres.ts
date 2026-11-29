@@ -44,11 +44,12 @@ export function rangoDelFiltro({ periodo, desde, hasta }: FiltroFechas, hoy: str
   }
 }
 
-/** Si un taller cae en el rango. Uno sin fecha solo sale sin filtro de fechas. */
-export function fechaEnRango(fecha: string, rango: RangoDeFechas | null): boolean {
+/** Si un taller cae en el rango. Uno sin fecha solo sale sin filtro de fechas. Con un plazo de varios días (`fin`,
+ *  tarea 028), basta con que lo toque. */
+export function fechaEnRango(fecha: string, rango: RangoDeFechas | null, fin = fecha): boolean {
   if (!rango) return true
   if (!fecha) return false
-  return (!rango.desde || fecha >= rango.desde) && (!rango.hasta || fecha <= rango.hasta)
+  return (!rango.desde || (fin || fecha) >= rango.desde) && (!rango.hasta || fecha <= rango.hasta)
 }
 
 interface TallerOrdenable { date: string, time: string, title: string }

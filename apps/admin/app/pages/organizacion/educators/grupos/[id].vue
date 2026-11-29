@@ -1,7 +1,7 @@
 <template>
   <!-- El detalle de un grupo de educadores: su nombre y descripción (editables), sus miembros
-       (añadir y quitar) y su borrado. Borrar el grupo no toca a los educadores ni a los talleres
-       que se asignaron por él. -->
+       (añadir y quitar), los talleres que se le encargaron (tarea 028: cada uno con su plazo y cómo
+       van sus asignaciones) y su borrado. Borrar el grupo no toca a los educadores ni a sus talleres. -->
   <div class="mx-auto max-w-3xl">
     <template v-if="grupo">
       <div class="mb-7 flex items-center gap-4">
@@ -107,6 +107,28 @@
           </template>
         </UiDialog>
 
+        <!-- Sus talleres: los que se le encargaron, por fecha; la fila abre el taller -->
+        <section class="ui-panel">
+          <div class="ui-panel-header">
+            <h2 class="ui-title">{{ t('educators.groupWorkshops') }} <span class="text-body font-bold text-subtle">· {{ talleres.length }}</span></h2>
+          </div>
+          <p v-if="!talleres.length" class="ui-caption px-6 py-6">{{ t('educators.groupNoWorkshops') }}</p>
+          <ul v-else class="divide-y divide-line">
+            <li
+              v-for="w in talleres"
+              :key="w.id"
+              class="flex cursor-pointer items-center gap-3 px-6 py-3 transition-colors hover:bg-canvas"
+              @click="navigateTo(`/organizacion/workshops/${w.id}`)"
+            >
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-body font-extrabold text-ink">{{ w.title }}</p>
+                <p class="ui-caption truncate">{{ [plazoDe(w), t('assignments.scheduledOf', { n: w.avance.agendadas, total: w.avance.total })].filter(Boolean).join(' · ') }}</p>
+              </div>
+              <UiBadge :tone="w.tone" dot class="shrink-0">{{ w.statusLabel }}</UiBadge>
+            </li>
+          </ul>
+        </section>
+
         <!-- Borrar: coral, con confirmación -->
         <section class="ui-panel p-6">
           <h2 class="ui-title">{{ t('educators.groupDeleteTitle') }}</h2>
@@ -148,6 +170,18 @@ const { educators, getGroup, getGroupMembersAll, loading, updateGrupo, deleteGru
 
 const id = Number(route.params.id)
 const grupo = computed(() => getGroup(id))
+
+// Los talleres que se le encargaron (no los descartados), del más próximo al más lejano.
+const { locale } = useT()
+const { workshops } = useWorkshops()
+const talleres = computed(() => workshops.value
+  .filter(w => w.grupo?.id === id && w.status !== 'archivado')
+  .sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999')))
+const plazoDe = (w: { date: string, dateEnd: string }) => (!w.date
+  ? t('workshops.noDate')
+  : w.dateEnd && w.dateEnd !== w.date
+    ? t('workshops.term', { desde: fechaCorta(w.date, locale.value), hasta: fechaCorta(w.dateEnd, locale.value) })
+    : fechaCorta(w.date, locale.value))
 const miembros = computed(() => getGroupMembersAll(id))
 // Los educadores activos que aún no están en el grupo.
 const disponibles = computed(() => {

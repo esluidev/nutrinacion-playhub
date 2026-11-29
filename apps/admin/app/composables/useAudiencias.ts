@@ -45,7 +45,9 @@ interface AudienciaRow {
   abierto: boolean
   publico_general: boolean
   activo: boolean
-  workshops: { count: number }[]
+  // Los talleres que lo usan: fijado en el taller o en alguna de sus asignaciones (tarea 028).
+  workshops: { id: number }[]
+  workshop_asignaciones: { workshop_id: number }[]
 }
 
 /** Lo que falta o no cuadra antes de guardar (la clave de i18n del aviso), o null. */
@@ -89,7 +91,7 @@ export function useAudiencias() {
     // Solo la primera lectura de una organización se ve cargando: volver a leer no tapa lo que ya se ve.
     if (state.value.orgId !== oid) state.value.loading = true
     const { data } = await useSupabaseClient().from('grupos_audiencia')
-      .select('id, nombre, edad_desde, edad_hasta, descripcion, abierto, publico_general, activo, workshops ( count )')
+      .select('id, nombre, edad_desde, edad_hasta, descripcion, abierto, publico_general, activo, workshops ( id ), workshop_asignaciones ( workshop_id )')
       .eq('organizacion_id', oid)
       .order('nombre')
     state.value.audiencias = (((data as unknown) as AudienciaRow[] | null) ?? []).map(a => ({
@@ -101,7 +103,7 @@ export function useAudiencias() {
       abierto: a.abierto,
       fija: a.publico_general,
       activo: a.activo,
-      talleres: a.workshops[0]?.count ?? 0,
+      talleres: new Set([...a.workshops.map(w => w.id), ...a.workshop_asignaciones.map(x => x.workshop_id)]).size,
     }))
     state.value.orgId = oid
     state.value.loading = false

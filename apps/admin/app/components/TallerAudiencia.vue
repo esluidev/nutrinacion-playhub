@@ -4,13 +4,20 @@
        para el educador. El nombre del taller va en su propia sección, la primera. -->
   <div>
     <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-      <AudienciaSelector v-model="state.audienciaId" :error="marcar && !state.audienciaId ? t('wizard.errAudience') : undefined" />
+      <AudienciaSelector
+        v-model="state.audienciaId"
+        :libre="porGrupo ? t('wizard.audienceEach') : undefined"
+        :error="marcar && !state.audienciaId && !porGrupo ? t('wizard.errAudience') : undefined"
+      />
+      <!-- Cuántos se esperan: sin número inventado (tarea 028); encargado a un grupo, cada educador escribe los suyos. -->
       <UiInput
         id="wizard-capacity"
         v-model="state.capacity"
         :label="t('wizard.fCapacity')"
         type="number"
-        placeholder="25"
+        min="0"
+        :hint="porGrupo ? t('wizard.fixedForAllHint') : undefined"
+        optional
       />
       <UiSelect
         v-if="idiomas.length > 1"
@@ -56,7 +63,7 @@
 import { MODALIDADES } from '~/composables/useWorkshops'
 
 const { t } = useT()
-const { state, intentado: marcar, selectedStoryboard } = useWorkshopWizard()
+const { state, intentado: marcar, selectedStoryboard, porGrupo } = useWorkshopWizard()
 
 // El idioma del contenido sale de los que declara el storyboard; con uno solo, no se pregunta.
 const idiomas = computed(() => (selectedStoryboard.value?.languages ?? [])

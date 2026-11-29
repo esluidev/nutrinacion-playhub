@@ -72,3 +72,12 @@ describe('a qué pertenece', () => {
     expect([suelto, enPrograma, enJornadaDelPrograma, enJornada].map(x => perteneceA(x, 'p:3'))).toEqual([false, true, true, false])
   })
 })
+
+describe('un taller con plazo de varios días en un rango de fechas (tarea 028)', () => {
+  it('sale si su plazo toca el rango', () => {
+    const semana = { desde: '2026-12-07', hasta: '2026-12-13' }
+    expect(fechaEnRango('2026-12-01', semana, '2026-12-15')).toBe(true)
+    expect(fechaEnRango('2026-12-01', semana, '2026-12-06')).toBe(false)
+    expect(fechaEnRango('2026-12-14', semana, '2026-12-20')).toBe(false)
+  })
+})

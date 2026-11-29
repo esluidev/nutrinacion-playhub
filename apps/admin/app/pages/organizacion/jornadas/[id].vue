@@ -104,6 +104,7 @@
 
 <script setup lang="ts">
 import { TONO_PROGRAMA, estadoPrograma } from '~/composables/useProgramas'
+import { porDiaDeSusAsignaciones } from '~/utils/asignaciones'
 import { diasDeJornada, rangoJornada, talleresPorDia } from '~/utils/jornadas'
 import { tCount } from '~/utils/i18n'
 
@@ -135,16 +136,21 @@ const talleres = computed(() => workshops.value
   .filter(w => w.jornada?.id === id && w.status !== 'archivado')
   .sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || a.time.localeCompare(b.time)))
 
-const porDia = computed(() => (jornada.value ? talleresPorDia(jornada.value, talleres.value) : { dias: [], sinDia: [] }))
+// Un taller de varios días sale en cada día que tiene asignaciones agendadas (tarea 028).
+const textosDelDia = { asignaciones: (n: number) => tCount(t, 'planner.asignaciones', n), lugares: (n: number) => tCount(t, 'workshops.enLugares', n) }
+const porDia = computed(() => (jornada.value
+  ? talleresPorDia(jornada.value, talleres.value.flatMap(w => porDiaDeSusAsignaciones(w, textosDelDia)))
+  : { dias: [], sinDia: [] }))
 
-// Quiénes dan sus talleres (directos o por grupo) y cuántos cada uno: primero los que más.
+// Quiénes dan sus talleres (elegidos uno a uno o de un grupo) y en cuántos talleres cada uno: primero los que más.
 const educadores = computed(() => {
   const porId = new Map<number, { id: number, nombre: string, talleres: number }>()
   for (const w of talleres.value) {
-    for (const a of w.asignados) {
-      const e = porId.get(a.id) ?? { id: a.id, nombre: a.nombre, talleres: 0 }
+    for (const id of new Set(w.asignados.map(a => a.id))) {
+      const a = w.asignados.find(x => x.id === id)!
+      const e = porId.get(id) ?? { id, nombre: a.nombre, talleres: 0 }
       e.talleres++
-      porId.set(a.id, e)
+      porId.set(id, e)
     }
   }
   return [...porId.values()].sort((a, b) => b.talleres - a.talleres || a.nombre.localeCompare(b.nombre))

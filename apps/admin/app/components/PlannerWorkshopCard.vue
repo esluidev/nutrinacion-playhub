@@ -1,9 +1,10 @@
 <template>
   <!-- La tarjeta lleva el tono de su sesión (hoy en sol, próxima en cielo, realizada en lima, sin realizar en coral; borrador
        y en revisión, neutros) y dice su estado con la misma etiqueta que la lista de Talleres. Lo que todavía no está
-       publicado (borrador, en revisión) va con el borde discontinuo: el educador aún no lo ve. -->
+       publicado (borrador, en revisión) va con el borde discontinuo: el educador aún no lo ve. La de un día de un taller de
+       varios días (sus asignaciones de ese día) no se arrastra: cada asignación tiene su día (tarea 028). -->
   <article
-    :draggable="!compact"
+    :draggable="!compact && !workshop.fijo"
     :data-tone="workshop.tone"
     :title="compact ? `${workshop.title} · ${workshop.statusLabel}` : undefined"
     :class="[

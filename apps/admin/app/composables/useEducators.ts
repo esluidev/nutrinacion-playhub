@@ -143,12 +143,13 @@ export function useEducators() {
         .select('id, nombre, descripcion, activo, miembros:educador_grupo_miembros ( count )')
         .eq('organizacion_id', oid)
         .order('nombre'),
-      // Cuántos talleres tiene asignados cada educador.
-      supabase.from('workshop_educadores').select('educador_id').eq('organizacion_id', oid),
+      // Cuántos talleres tiene asignados cada educador (uno puede tener varias asignaciones en el mismo taller).
+      supabase.from('workshop_asignaciones').select('educador_id, workshop_id').eq('organizacion_id', oid),
     ])
 
-    const talleres = new Map<number, number>()
-    for (const a of asignaciones ?? []) talleres.set(a.educador_id, (talleres.get(a.educador_id) ?? 0) + 1)
+    const talleresDe = new Map<number, Set<number>>()
+    for (const a of asignaciones ?? []) talleresDe.set(a.educador_id, (talleresDe.get(a.educador_id) ?? new Set()).add(a.workshop_id))
+    const talleres = new Map([...talleresDe].map(([id, ws]) => [id, ws.size]))
 
     state.value.educators = (((filas as unknown) as EducadorRow[] | null) ?? [])
       .map((e) => {
@@ -321,8 +322,8 @@ export function useEducators() {
     return { error: null }
   }
 
-  // Borrar el grupo no toca a sus educadores ni a los talleres que se asignaron por él
-  // (`educador_grupo_id` queda en null).
+  // Borrar el grupo no toca a sus educadores ni a los talleres que se le encargaron: quedan sin grupo y con todas sus
+  // asignaciones (`educador_grupo_id` queda en null, 0022).
   async function deleteGrupo(grupoId: number) {
     if (demo) return { error: null }
     const { error } = await useSupabaseClient().from('educador_grupos').delete().eq('id', grupoId)

@@ -38,7 +38,7 @@
             <UiIcon name="calendar" class="size-3 shrink-0 text-(--tone-icon)" />
             <span class="truncate">{{ j.nombre }} · {{ j.ubicacion }}</span>
           </button>
-          <PlannerWorkshopCard v-for="ws in cell.workshops" :key="ws.id" :workshop="ws" compact />
+          <PlannerWorkshopCard v-for="ws in cell.workshops" :key="ws.clave" :workshop="ws" compact />
         </div>
       </div>
     </div>

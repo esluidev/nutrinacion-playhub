@@ -10,8 +10,11 @@ import { diaDeSemana } from './programas'
 export type Nivel = 'ALTA' | 'MEDIA' | 'BAJA'
 export type Claridad = 'MUY_CLARA' | 'CLARA' | 'POCO_CLARA'
 
+// Una fila por asignación (0022, tarea 028): `id` es la asignación y `workshop_id`, su taller.
 export interface FilaReporte {
   id: number
+  workshop_id: number
+  educador_id: number
   fecha: string | null
   estado: string
   storyboard_id: number
@@ -39,6 +42,7 @@ export interface FilaReporte {
 
 export interface CambioReporte {
   workshop_id: number
+  workshop_asignacion_id?: number | null   // si el cambio fue de una sola asignación
   tipo: 'CANCELADO' | 'REPROGRAMADO' | 'FECHA_CAMBIADA'
   fecha_anterior: string | null
   fecha_nueva: string | null
@@ -61,6 +65,7 @@ export interface Reporte {
     realizados: number
     cancelados: number
     sin_realizar: number
+    sin_agendar: number      // asignaciones de talleres publicados a las que aún les falta el día, la hora, el lugar o la audiencia
     asistencias: number
     asistencias_abiertos: number
     minutos: number
@@ -79,8 +84,8 @@ export interface Reporte {
 // o pasó sin darse) o por venir (neutro).
 export type Celda = 'hecho' | 'otra' | 'no' | 'pendiente'
 
-export function estadoCelda(f: Pick<FilaReporte, 'id' | 'estado' | 'realizado'>, reprogramados: Set<number>): Celda {
-  if (f.realizado) return reprogramados.has(f.id) ? 'otra' : 'hecho'
+export function estadoCelda(f: Pick<FilaReporte, 'workshop_id' | 'estado' | 'realizado'>, reprogramados: Set<number>): Celda {
+  if (f.realizado) return reprogramados.has(f.workshop_id) ? 'otra' : 'hecho'
   if (f.estado === 'CANCELADO' || f.estado === 'FINALIZADO') return 'no'
   return 'pendiente'
 }
@@ -232,7 +237,7 @@ export interface Incidencia {
 export function incidencias(talleres: FilaReporte[], historial: CambioReporte[]): Incidencia[] {
   const r: Incidencia[] = historial.map(h => ({ tipo: h.tipo, workshopId: h.workshop_id, fecha: h.fecha_anterior, fechaNueva: h.fecha_nueva, motivo: h.motivo }))
   for (const t of talleres) {
-    if (t.estado === 'FINALIZADO' && !t.realizado) r.push({ tipo: 'SIN_CIERRE', workshopId: t.id, fecha: t.fecha, fechaNueva: null, motivo: null })
+    if (t.estado === 'FINALIZADO' && !t.realizado) r.push({ tipo: 'SIN_CIERRE', workshopId: t.workshop_id, fecha: t.fecha, fechaNueva: null, motivo: null })
   }
   return r.sort((a, b) => (a.fecha ?? '').localeCompare(b.fecha ?? ''))
 }

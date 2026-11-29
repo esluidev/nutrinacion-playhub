@@ -16,6 +16,8 @@
       <UiSelect v-model="statusModel" variant="toolbar" :prefix="t('planner.view')" :options="statusOptions" />
       <!-- El programa: todos los de la organización, siempre (tarea 021) -->
       <UiSelect v-model="programaModel" variant="toolbar" :prefix="t('programs.field')" :options="programaOptions" />
+      <!-- De quién: un grupo o un educador, para saber quién está dónde y a qué hora (tarea 028) -->
+      <UiSelect v-model="quienModel" variant="toolbar" :prefix="t('planner.who')" :options="quienOptions" />
     </div>
 
     <div class="flex flex-wrap items-center gap-3">
@@ -27,10 +29,20 @@
 </template>
 
 <script setup lang="ts">
-import type { PlannerFiltro } from '~/composables/usePlanner'
+import type { PlannerFiltro, PlannerQuien } from '~/composables/usePlanner'
 
 const { t } = useT()
-const { rangeLabel, activeView, statusFilter, programaFilter, navigateRange, goToToday } = usePlanner()
+const { rangeLabel, activeView, statusFilter, programaFilter, quienFilter, navigateRange, goToToday } = usePlanner()
+const { activeEducators, activeGroups } = useEducators()
+const quienModel = computed({
+  get: () => quienFilter.value as string,
+  set: v => (quienFilter.value = v as PlannerQuien),
+})
+const quienOptions = computed(() => [
+  { value: 'todos', label: t('planner.fAll') },
+  ...activeGroups.value.map(g => ({ value: `g:${g.id}`, label: g.nombre, group: t('planner.whoGroups') })),
+  ...activeEducators.value.map(e => ({ value: `e:${e.id}`, label: e.nombre, group: t('planner.whoEducators') })),
+])
 const { programas } = useProgramas()
 const programaModel = computed({
   get: () => programaFilter.value as string | number,

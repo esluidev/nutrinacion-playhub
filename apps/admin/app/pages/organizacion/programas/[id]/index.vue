@@ -128,6 +128,7 @@ import type { UiTone } from '@playhub/ui/app/utils/ui-tones'
 import type { AccionDelMenu } from '~/components/MenuAcciones.vue'
 import type { ResumenPrograma } from '~/composables/useProgramas'
 import { TONO_PROGRAMA, estadoPrograma } from '~/composables/useProgramas'
+import { porDiaDeSusAsignaciones } from '~/utils/asignaciones'
 import { ordenarJornadas, rangoJornada, talleresPorDia } from '~/utils/jornadas'
 import { mesInicial, mesesDelPrograma, rangoDelMes } from '~/utils/programas'
 
@@ -200,7 +201,11 @@ const opcionesMes = computed(() => meses.value.map((m) => {
   const s = aFecha(`${m}-01`).toLocaleDateString(locale.value === 'en' ? 'en-US' : 'es-ES', { month: 'long', year: 'numeric' })
   return { value: m, label: s.charAt(0).toUpperCase() + s.slice(1) }
 }))
-const delMes = computed(() => (mes.value ? talleresPorDia(rangoDelMes(mes.value), talleres.value.filter(w => w.date), 0) : { dias: [], sinDia: [] }))
+// Un taller de varios días sale en cada día que tiene asignaciones agendadas (tarea 028).
+const textosDelDia = { asignaciones: (n: number) => tCount(t, 'planner.asignaciones', n), lugares: (n: number) => tCount(t, 'workshops.enLugares', n) }
+const delMes = computed(() => (mes.value
+  ? talleresPorDia(rangoDelMes(mes.value), talleres.value.filter(w => w.date).flatMap(w => porDiaDeSusAsignaciones(w, textosDelDia)), 0)
+  : { dias: [], sinDia: [] }))
 const sinFecha = computed(() => talleres.value.filter(w => !w.date))
 
 // Sus jornadas: primero las que no han terminado.

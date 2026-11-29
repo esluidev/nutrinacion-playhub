@@ -1,6 +1,12 @@
 // Workshops de la organización activa sobre Supabase. ADAPTADOR: la UI (lista, detalle, planner,
 // inicio) consume la misma forma Workshop de siempre; aquí se resuelven storyboard, jornada,
-// educadores asignados (workshop_educadores) y estado. En dev sin Supabase, filas demo.
+// asignaciones (workshop_asignaciones) y estado. En dev sin Supabase, filas demo.
+//
+// Un taller (0022, tarea 028) tiene un plazo (`date`–`dateEnd`; de un solo día, una fecha fija) y sus asignaciones:
+// cada una, un educador con su fecha, su hora, su lugar y su audiencia. Lo que el taller fija (hora, lugar, espacio,
+// audiencia, esperados) lo toman todas; lo demás lo agenda cada educador en Educators o el admin por él. Un taller
+// encargado a un grupo de educadores da una asignación a cada miembro activo (la base). `date`, `time`, `location` y
+// `audiencia` dicen lo del taller o, si todas sus asignaciones coinciden, lo de ellas.
 //
 // El estado guardado (estado_workshop, 0004) es el ciclo: borrador → en revisión → publicado →
 // finalizado, más cancelado y archivado (descartado); la base hace cumplir las transiciones. Lo que
@@ -11,7 +17,7 @@
 import type { Enums } from '~/utils/db'
 import type { Localized } from '~/utils/types'
 import type { JornadaResumen } from '~/utils/jornadas'
-import { lugarDelTaller } from '~/utils/jornadas'
+import { lugarDelTaller, sumarDias } from '~/utils/jornadas'
 import { UI_SESSION_TONES, type UiSessionState, type UiTone } from '@playhub/ui/app/utils/ui-tones'
 
 export type Modalidad = Enums<'modalidad_workshop'>
@@ -34,11 +40,18 @@ export interface Workshop {
   educatorId: number
   educator: string
   initials: string
-  date: string          // 'YYYY-MM-DD' ('' = sin fecha)
-  time: string          // '09:00 - 10:30' ('' = sin horario)
-  location: string      // dónde: su lugar y su espacio («Sede central · Aula 3A»)
-  capacity: number      // asistentes estimados
+  date: string          // 'YYYY-MM-DD' ('' = sin fecha): el primer día de su plazo
+  dateEnd: string       // el último día de su plazo (el mismo que `date` si es de un día)
+  time: string          // '09:00 - 10:30' ('' = sin horario, o cada asignación el suyo)
+  location: string      // dónde: su lugar y su espacio («Sede central · Aula 3A»), o «En 3 lugares»
+  capacity: number      // asistentes estimados (los que fija el taller)
   audiencia: string     // a quién se atiende («2.º B», «Público general»)
+  // El grupo de educadores al que se encargó (tarea 028); null = educadores elegidos uno a uno.
+  grupo: { id: number, nombre: string } | null
+  // Cómo van sus asignaciones: cuántas hay, cuántas tienen fecha, hora, lugar y audiencia, y cuántas tienen cierre.
+  avance: { total: number, agendadas: number, sinAgendar: number, dadas: number }
+  // Lo que el taller fija para todas sus asignaciones (lo demás lo agenda cada una).
+  fijado: { fecha: boolean, hora: boolean, lugar: boolean, espacio: boolean, audiencia: boolean, asistentes: boolean }
   language: string      // el idioma del contenido
   notes: string
   estado: Enums<'estado_workshop'>   // el guardado: decide qué acciones caben
@@ -66,13 +79,22 @@ export interface Workshop {
     programaId: number | null
     jornadaId: number | null
   }
-  // Todos los asignados (educadores directos o vía grupo), con su ejecución real y su cierre.
+  // Sus asignaciones (un educador puede tener varias), con su dónde y su cuándo, su ejecución real y su cierre.
   asignados: {
     id: number
     asignacionId: number
     nombre: string
-    grupo: string | null
     estado: string
+    fecha: string | null
+    horaInicio: string
+    horaFin: string
+    lugarId: number | null
+    lugar: string                 // «Escuela A · Salón de clase»
+    espacio: string
+    audienciaId: number | null
+    audiencia: string
+    asistentesEstimados: number | null
+    agendada: boolean             // tiene fecha, hora, lugar y audiencia: ya se puede dar
     iniciadoEn: string | null
     terminadoEn: string | null
     dispositivos: number | null   // cuántos se unieron con el QR, según su cierre (tarea 013)
@@ -103,17 +125,21 @@ const DEMO_JORNADA: JornadaResumen = { id: 1, nombre: 'Semana de la nutrición',
 const demoEditable = (lugarId: number | null, lugar: string, espacio: string, audienciaId: number | null, jornadaId: number | null) =>
   ({ titulo: '', horaInicio: '', horaFin: '', lugarId, lugar, espacio, audienciaId, programaId: jornadaId ? 1 : null, jornadaId })
 const DEMO_PROGRAMA = { id: 1, nombre: 'Crecer sano' }
+const avanceDemo = (total: number, dadas: number) => ({ total, agendadas: total, sinAgendar: 0, dadas })
+const FIJADO_DEMO = { fecha: true, hora: true, lugar: true, espacio: false, audiencia: true, asistentes: true }
+const asignacionDemo = { fecha: null, horaInicio: '', horaFin: '', lugarId: null, lugar: '', espacio: '', audienciaId: null, audiencia: '', asistentesEstimados: null, agendada: true }
 const DEMO_WORKSHOPS: Workshop[] = [
-  { id: 1, title: 'Los Frijoles Mágicos', storyboardId: 1, storyboard: 'Los Frijoles Mágicos', educatorId: 1, educator: 'Maria Lopez Hernandez', initials: 'ML', date: hoyLocal(), time: '09:00 - 10:30', location: 'Centro Comunitario · Aula 3A', capacity: 25, audiencia: '2.º B', language: 'es', notes: 'Traer frijoles reales para la demostración.', estado: 'PUBLICADO', status: 'programado', statusLabel: 'Hoy', motivoCancelacion: '', reprogramaciones: 0, tone: sessionTone('programado', hoyLocal()), modalidad: 'PRESENCIAL', jornada: DEMO_JORNADA, programa: DEMO_PROGRAMA, editable: demoEditable(1, 'Centro Comunitario', 'Aula 3A', 1, 1), asignados: [{ id: 1, asignacionId: 1, nombre: 'Maria Lopez Hernandez', grupo: null, estado: 'PENDIENTE', iniciadoEn: null, terminadoEn: null, dispositivos: null, feedback: null }] },
-  { id: 2, title: 'Piernas Fuertes', storyboardId: 2, storyboard: 'Piernas Fuertes', educatorId: 2, educator: 'Carlos Ramirez Torres', initials: 'CR', date: hoyLocal(3), time: '10:00 - 11:30', location: 'Centro Comunitario · Salón Principal', capacity: 30, audiencia: '2.º B', language: 'es', notes: '', estado: 'PUBLICADO', status: 'programado', statusLabel: 'Programado', motivoCancelacion: '', reprogramaciones: 0, tone: sessionTone('programado', hoyLocal(3)), modalidad: 'PRESENCIAL', jornada: DEMO_JORNADA, programa: DEMO_PROGRAMA, editable: demoEditable(1, 'Centro Comunitario', 'Salón Principal', 1, 1), asignados: [{ id: 2, asignacionId: 2, nombre: 'Carlos Ramirez Torres', grupo: null, estado: 'PENDIENTE', iniciadoEn: null, terminadoEn: null, dispositivos: null, feedback: null }] },
-  { id: 3, title: 'La Sopa de Verduras', storyboardId: 3, storyboard: 'La Sopa de Verduras', educatorId: 3, educator: 'Ana Torres Gutierrez', initials: 'AT', date: hoyLocal(-9), time: '11:00 - 12:30', location: 'Escuela Primaria Norte', capacity: 28, audiencia: '2.º B', language: 'es', notes: 'Excelente participación.', estado: 'FINALIZADO', status: 'completado', statusLabel: 'Realizado', motivoCancelacion: '', reprogramaciones: 0, tone: sessionTone('completado', hoyLocal(-9)), modalidad: 'PRESENCIAL', jornada: null, programa: null, editable: demoEditable(2, 'Escuela Primaria Norte', '', 1, null), asignados: [{ id: 3, asignacionId: 3, nombre: 'Ana Torres Gutierrez', grupo: null, estado: 'COMPLETADO', iniciadoEn: null, terminadoEn: null, dispositivos: null, feedback: null }] },
-  { id: 4, title: 'Lácteos y Calcio', storyboardId: 1, storyboard: 'Los Frijoles Mágicos', educatorId: 3, educator: 'Ana Torres Gutierrez', initials: 'AT', date: '', time: '', location: '—', capacity: 0, audiencia: '', language: 'es', notes: 'Borrador inicial.', estado: 'BORRADOR', status: 'borrador', statusLabel: 'Borrador', motivoCancelacion: '', reprogramaciones: 0, tone: sessionTone('borrador', ''), modalidad: 'PRESENCIAL', jornada: null, programa: null, editable: demoEditable(null, '', '', null, null), asignados: [] },
+  { id: 1, title: 'Los Frijoles Mágicos', storyboardId: 1, storyboard: 'Los Frijoles Mágicos', educatorId: 1, educator: 'Maria Lopez Hernandez', initials: 'ML', date: hoyLocal(), time: '09:00 - 10:30', dateEnd: hoyLocal(), location: 'Centro Comunitario · Aula 3A', capacity: 25, audiencia: '2.º B', grupo: null, avance: avanceDemo(1, 0), fijado: FIJADO_DEMO, language: 'es', notes: 'Traer frijoles reales para la demostración.', estado: 'PUBLICADO', status: 'programado', statusLabel: 'Hoy', motivoCancelacion: '', reprogramaciones: 0, tone: sessionTone('programado', hoyLocal()), modalidad: 'PRESENCIAL', jornada: DEMO_JORNADA, programa: DEMO_PROGRAMA, editable: demoEditable(1, 'Centro Comunitario', 'Aula 3A', 1, 1), asignados: [{ id: 1, asignacionId: 1, nombre: 'Maria Lopez Hernandez', estado: 'PENDIENTE', ...asignacionDemo, iniciadoEn: null, terminadoEn: null, dispositivos: null, feedback: null }] },
+  { id: 2, title: 'Piernas Fuertes', storyboardId: 2, storyboard: 'Piernas Fuertes', educatorId: 2, educator: 'Carlos Ramirez Torres', initials: 'CR', date: hoyLocal(3), time: '10:00 - 11:30', dateEnd: hoyLocal(3), location: 'Centro Comunitario · Salón Principal', capacity: 30, audiencia: '2.º B', grupo: null, avance: avanceDemo(1, 0), fijado: FIJADO_DEMO, language: 'es', notes: '', estado: 'PUBLICADO', status: 'programado', statusLabel: 'Programado', motivoCancelacion: '', reprogramaciones: 0, tone: sessionTone('programado', hoyLocal(3)), modalidad: 'PRESENCIAL', jornada: DEMO_JORNADA, programa: DEMO_PROGRAMA, editable: demoEditable(1, 'Centro Comunitario', 'Salón Principal', 1, 1), asignados: [{ id: 2, asignacionId: 2, nombre: 'Carlos Ramirez Torres', estado: 'PENDIENTE', ...asignacionDemo, iniciadoEn: null, terminadoEn: null, dispositivos: null, feedback: null }] },
+  { id: 3, title: 'La Sopa de Verduras', storyboardId: 3, storyboard: 'La Sopa de Verduras', educatorId: 3, educator: 'Ana Torres Gutierrez', initials: 'AT', date: hoyLocal(-9), time: '11:00 - 12:30', dateEnd: hoyLocal(-9), location: 'Escuela Primaria Norte', capacity: 28, audiencia: '2.º B', grupo: null, avance: avanceDemo(1, 1), fijado: FIJADO_DEMO, language: 'es', notes: 'Excelente participación.', estado: 'FINALIZADO', status: 'completado', statusLabel: 'Realizado', motivoCancelacion: '', reprogramaciones: 0, tone: sessionTone('completado', hoyLocal(-9)), modalidad: 'PRESENCIAL', jornada: null, programa: null, editable: demoEditable(2, 'Escuela Primaria Norte', '', 1, null), asignados: [{ id: 3, asignacionId: 3, nombre: 'Ana Torres Gutierrez', estado: 'COMPLETADO', ...asignacionDemo, iniciadoEn: null, terminadoEn: null, dispositivos: null, feedback: null }] },
+  { id: 4, title: 'Lácteos y Calcio', storyboardId: 1, storyboard: 'Los Frijoles Mágicos', educatorId: 3, educator: 'Ana Torres Gutierrez', initials: 'AT', date: '', time: '', dateEnd: '', location: '—', capacity: 0, audiencia: '', grupo: null, avance: avanceDemo(0, 0), fijado: FIJADO_DEMO, language: 'es', notes: 'Borrador inicial.', estado: 'BORRADOR', status: 'borrador', statusLabel: 'Borrador', motivoCancelacion: '', reprogramaciones: 0, tone: sessionTone('borrador', ''), modalidad: 'PRESENCIAL', jornada: null, programa: null, editable: demoEditable(null, '', '', null, null), asignados: [] },
 ]
 
 interface TallerRow {
   id: number
   titulo: string | null
-  fecha: string | null
+  fecha_inicio: string | null
+  fecha_fin: string | null
   hora_inicio: string | null
   hora_fin: string | null
   espacio: string | null
@@ -131,6 +157,7 @@ interface TallerRow {
   lugar: { id: number, nombre: string } | null
   audiencia: { id: number, nombre: string } | null
   programa: { id: number, nombre: string } | null
+  grupo: { id: number, nombre: string } | null
   storyboard: { id: number, titulo: Localized } | null
   asignaciones: {
     id: number
@@ -138,10 +165,25 @@ interface TallerRow {
     iniciado_en: string | null
     terminado_en: string | null
     dispositivos_unidos: number | null
+    fecha: string | null
+    hora_inicio: string | null
+    hora_fin: string | null
+    espacio: string | null
+    lugar_id: number | null
+    grupo_audiencia_id: number | null
+    asistentes_estimados: number | null
     educador: { id: number, nombre: string, apellido: string | null } | null
-    grupo: { id: number, nombre: string } | null
+    lugar: { nombre: string } | null
+    audiencia: { nombre: string } | null
     feedback: FeedbackWorkshop | null
   }[]
+}
+
+const horario = (inicio: string | null, fin: string | null) => (inicio && fin ? `${inicio.slice(0, 5)} - ${fin.slice(0, 5)}` : '')
+
+// Lo mismo en todas: si todas las asignaciones coinciden en algo (su lugar, su hora), eso es lo del taller.
+function comun<T>(valores: T[]): T | undefined {
+  return valores.length && valores.every(v => v === valores[0]) ? valores[0] : undefined
 }
 
 // La última lectura de la lista, compartida por todas las piezas que la usan (utils/alDia.ts).
@@ -162,9 +204,14 @@ export function useWorkshops() {
     const primero = row.asignaciones.find(a => a.educador)?.educador ?? null
     const nombreDe = (e: { nombre: string, apellido: string | null }) => `${e.nombre} ${e.apellido ?? ''}`.trim()
 
-    // Lo que muestra la UI: el estado guardado más lo que se deduce de la ejecución.
+    // Lo que muestra la UI: el estado guardado más lo que se deduce de la ejecución. Realizado = alguna asignación
+    // tiene su cierre, como en el reporte; si faltan cierres, se dice cuántos (A2 de la tarea 026).
     const activas = row.asignaciones.filter(a => a.estado !== 'CANCELADO')
-    const realizado = activas.length > 0 && activas.every(a => a.estado === 'COMPLETADO')
+    const agendada = (a: TallerRow['asignaciones'][number]) => !!(a.fecha && a.hora_inicio && a.lugar_id && a.grupo_audiencia_id)
+    const dadas = activas.filter(a => a.estado === 'COMPLETADO').length
+    const agendadas = activas.filter(agendada).length
+    const realizado = dadas > 0
+    const faltanCierres = activas.length - dadas
     const empezado = activas.some(a => a.iniciado_en)
     let status: Workshop['status']
     let statusLabel: string
@@ -175,12 +222,26 @@ export function useWorkshops() {
       case 'ARCHIVADO': status = 'archivado'; statusLabel = t('workshops.st.archivado'); break
       case 'FINALIZADO':
         status = realizado ? 'completado' : 'sin_realizar'
-        statusLabel = realizado ? t('workshops.st.completado') : empezado ? t('workshops.st.faltaFeedback') : t('workshops.st.sin_realizar')
+        statusLabel = realizado
+          ? (faltanCierres > 0 ? tCount(t, 'workshops.st.faltanCierres', faltanCierres) : t('workshops.st.completado'))
+          : empezado ? t('workshops.st.faltaFeedback') : t('workshops.st.sin_realizar')
         break
       default:
         status = 'programado'
-        statusLabel = empezado ? t('workshops.st.enCurso') : row.fecha === hoyLocal() ? t('workshops.st.hoy') : t('workshops.st.programado')
+        statusLabel = empezado
+          ? t('workshops.st.enCurso')
+          : row.fecha_inicio === hoyLocal() && row.fecha_fin === hoyLocal() ? t('workshops.st.hoy') : t('workshops.st.programado')
     }
+
+    // Lo del taller o, si sus asignaciones coinciden, lo de ellas.
+    const lugares = activas.map(a => lugarDelTaller(a.lugar?.nombre, a.espacio))
+    const lugarComun = comun(lugares)
+    const lugaresDistintos = new Set(activas.map(a => a.lugar_id).filter(Boolean)).size
+    const location = row.lugar_id
+      ? lugarDelTaller(row.lugar?.nombre, row.espacio)
+      : lugarComun || (lugaresDistintos > 1 ? tCount(t, 'workshops.enLugares', lugaresDistintos) : '')
+    const time = horario(row.hora_inicio, row.hora_fin) || comun(activas.map(a => horario(a.hora_inicio, a.hora_fin))) || ''
+    const audiencia = row.audiencia?.nombre ?? comun(activas.map(a => a.audiencia?.nombre ?? '')) ?? ''
 
     const extras = row.asignaciones.filter(a => a.educador).length - 1
 
@@ -192,11 +253,22 @@ export function useWorkshops() {
       educatorId: primero?.id ?? 0,
       educator: primero ? nombreDe(primero) + (extras > 0 ? ` +${extras}` : '') : t('workshops.unassigned'),
       initials: primero ? `${primero.nombre.charAt(0)}${(primero.apellido ?? '').charAt(0)}`.toUpperCase() : '—',
-      date: row.fecha ?? '',
-      time: row.hora_inicio && row.hora_fin ? `${row.hora_inicio.slice(0, 5)} - ${row.hora_fin.slice(0, 5)}` : '',
-      location: lugarDelTaller(row.lugar?.nombre, row.espacio) || '—',
+      date: row.fecha_inicio ?? '',
+      dateEnd: row.fecha_fin ?? '',
+      time,
+      location: location || '—',
       capacity: row.asistentes_estimados ?? 0,
-      audiencia: row.audiencia?.nombre ?? '',
+      audiencia,
+      grupo: row.grupo,
+      avance: { total: activas.length, agendadas, sinAgendar: activas.length - agendadas, dadas },
+      fijado: {
+        fecha: !!row.fecha_inicio && row.fecha_inicio === row.fecha_fin,
+        hora: !!row.hora_inicio,
+        lugar: !!row.lugar_id,
+        espacio: !!row.espacio?.trim(),
+        audiencia: !!row.grupo_audiencia_id,
+        asistentes: row.asistentes_estimados !== null,
+      },
       language: row.idioma_contenido,
       notes: row.notas ?? '',
       estado: row.estado,
@@ -204,7 +276,7 @@ export function useWorkshops() {
       statusLabel,
       motivoCancelacion: row.motivo_cancelacion ?? '',
       reprogramaciones: row.reprogramaciones,
-      tone: sessionTone(status, row.fecha ?? ''),
+      tone: sessionTone(status, row.fecha_inicio ?? ''),
       modalidad: row.modalidad,
       jornada: row.jornada
         ? { id: row.jornada.id, nombre: row.jornada.nombre, ubicacion: row.jornada.lugar?.nombre ?? '', fecha_inicio: row.jornada.fecha_inicio, fecha_fin: row.jornada.fecha_fin }
@@ -227,13 +299,23 @@ export function useWorkshops() {
           id: a.educador!.id,
           asignacionId: a.id,
           nombre: nombreDe(a.educador!),
-          grupo: a.grupo?.nombre ?? null,
           estado: a.estado,
+          fecha: a.fecha,
+          horaInicio: a.hora_inicio?.slice(0, 5) ?? '',
+          horaFin: a.hora_fin?.slice(0, 5) ?? '',
+          lugarId: a.lugar_id,
+          lugar: lugarDelTaller(a.lugar?.nombre, a.espacio),
+          espacio: a.espacio ?? '',
+          audienciaId: a.grupo_audiencia_id,
+          audiencia: a.audiencia?.nombre ?? '',
+          asistentesEstimados: a.asistentes_estimados,
+          agendada: agendada(a),
           iniciadoEn: a.iniciado_en,
           terminadoEn: a.terminado_en,
           dispositivos: a.dispositivos_unidos,
           feedback: a.feedback,
-        })),
+        }))
+        .sort((x, y) => (x.fecha ?? '9999').localeCompare(y.fecha ?? '9999') || x.horaInicio.localeCompare(y.horaInicio) || x.nombre.localeCompare(y.nombre)),
     }
   }
 
@@ -248,20 +330,23 @@ export function useWorkshops() {
     const { data } = await useSupabaseClient()
       .from('workshops')
       .select(`
-        id, titulo, fecha, hora_inicio, hora_fin, espacio, lugar_id, grupo_audiencia_id, programa_id, asistentes_estimados,
+        id, titulo, fecha_inicio, fecha_fin, hora_inicio, hora_fin, espacio, lugar_id, grupo_audiencia_id, programa_id, asistentes_estimados,
         idioma_contenido, estado, modalidad, notas, motivo_cancelacion, reprogramaciones,
         jornada:jornadas ( id, nombre, fecha_inicio, fecha_fin, lugar:lugares ( nombre ) ),
         lugar:lugares ( id, nombre ),
         audiencia:grupos_audiencia ( id, nombre ),
         programa:programas ( id, nombre ),
+        grupo:educador_grupos ( id, nombre ),
         storyboard:storyboards ( id, titulo ),
-        asignaciones:workshop_educadores ( id, estado, iniciado_en, terminado_en, dispositivos_unidos,
-          educador:educadores!workshop_educadores_educador_id_fkey ( id, nombre, apellido ), grupo:educador_grupos ( id, nombre ),
+        asignaciones:workshop_asignaciones ( id, estado, iniciado_en, terminado_en, dispositivos_unidos,
+          fecha, hora_inicio, hora_fin, espacio, lugar_id, grupo_audiencia_id, asistentes_estimados,
+          educador:educadores!workshop_asignaciones_educador_id_fkey ( id, nombre, apellido ),
+          lugar:lugares ( nombre ), audiencia:grupos_audiencia ( nombre ),
           feedback:workshop_feedback ( calificacion, asistentes_reales, participacion_grupo, claridad_contenido,
             dificultades_grupo, material_faltante ) )
       `)
       .eq('organizacion_id', oid)
-      .order('fecha', { ascending: true, nullsFirst: false })
+      .order('fecha_inicio', { ascending: true, nullsFirst: false })
     state.value.workshops = (((data as unknown) as TallerRow[] | null) ?? []).map(mapRow)
     state.value.orgId = oid
     state.value.loading = false
@@ -279,15 +364,17 @@ export function useWorkshops() {
   }
 
   // ── Escritura ───────────────────────────────────────────────────────────────
-  // Alta desde «Nuevo Taller»: el taller (nace en borrador o en revisión) + una asignación por educador
-  // (con su grupo de educadores si vino de uno) y, si se eligió, se publica. La base comprueba que
-  // el storyboard esté publicado y disponible para la organización (sus países o personalizado suyo),
-  // que el idioma sea uno de los suyos y que la fecha caiga en los días de la jornada; para publicar,
-  // fecha, hora, lugar, audiencia y educador. Dentro de una jornada, el lugar lo pone la base.
+  // Alta desde «Nuevo Taller»: el taller (nace en borrador o en revisión) + una asignación por educador elegido (o,
+  // encargado a un grupo, las de sus miembros, que crea la base) y, si se eligió, se publica. La base comprueba que
+  // el storyboard esté publicado y disponible para la organización (sus países o personalizado suyo), que el idioma
+  // sea uno de los suyos y que el plazo caiga en los días de la jornada y del programa; para publicar, la fecha y al
+  // menos una asignación. Dentro de una jornada, el lugar lo pone la base.
   async function createTaller(payload: {
     titulo: string
     storyboardId: number
     fecha: string
+    fechaFin: string          // '' = el mismo día
+    grupoId: number | null    // encargado a un grupo de educadores
     horaInicio: string
     horaFin: string
     lugarId: number | null
@@ -300,7 +387,7 @@ export function useWorkshops() {
     modalidad: Modalidad
     estado: 'BORRADOR' | 'EN_REVISION' | 'PUBLICADO'
     jornadaId: number | null
-    asignaciones: { educadorId: number, grupoId: number | null }[]
+    asignaciones: { educadorId: number }[]
   }): Promise<{ id: number | null, error: string | null }> {
     if (demo) return { id: 1, error: null }
     if (!orgActiva.value) return { id: null, error: t('ctx.noOrgActive') }
@@ -311,7 +398,9 @@ export function useWorkshops() {
       .from('workshops')
       .insert({
         titulo: payload.titulo.trim() || null,
-        fecha: payload.fecha || null,
+        fecha_inicio: payload.fecha || null,
+        fecha_fin: payload.fecha ? (payload.fechaFin || payload.fecha) : null,
+        educador_grupo_id: payload.grupoId,
         hora_inicio: payload.horaInicio || null,
         hora_fin: payload.horaFin || null,
         lugar_id: payload.lugarId,
@@ -332,11 +421,10 @@ export function useWorkshops() {
     if (error) return { id: null, error: error.message }
 
     if (payload.asignaciones.length) {
-      const { error: e2 } = await supabase.from('workshop_educadores').insert(
+      const { error: e2 } = await supabase.from('workshop_asignaciones').insert(
         payload.asignaciones.map(a => ({
           workshop_id: data.id,
           educador_id: a.educadorId,
-          educador_grupo_id: a.grupoId,
           organizacion_id: organizacionId,
         })),
       )
@@ -355,30 +443,37 @@ export function useWorkshops() {
     return { id: data.id, error: null }
   }
 
-  // El planner mueve talleres de día: se persiste y se refleja optimista en la lista. Mover uno
-  // finalizado sin realizar a hoy o después lo reprograma (vuelve a publicado). Si el día cae
-  // fuera de su jornada, la base lo rechaza y el refresco lo devuelve a su sitio.
+  // El planner mueve talleres de un solo día: se persiste y se refleja optimista en la lista. Mover uno finalizado sin
+  // realizar a hoy o después lo reprograma (vuelve a publicado). Si el día cae fuera de su jornada, o el taller ya se
+  // empezó, la base lo rechaza y el refresco lo devuelve a su sitio.
   async function updateFecha(id: number, fecha: string) {
     const w = state.value.workshops.find(x => x.id === id)
-    if (w) w.date = fecha
+    if (w) {
+      w.date = fecha
+      w.dateEnd = fecha
+    }
     if (demo) return { error: null }
     const reprogramar = w?.estado === 'FINALIZADO' && fecha >= hoyLocal()
+    const dias = { fecha_inicio: fecha, fecha_fin: fecha }
     const { error } = await useSupabaseClient().from('workshops')
-      .update(reprogramar ? { fecha, estado: 'PUBLICADO' } : { fecha }).eq('id', id)
+      .update(reprogramar ? { ...dias, estado: 'PUBLICADO' } : dias).eq('id', id)
     await refresh()
     return { error: error?.message ?? null }
   }
 
   // Guardar los cambios del detalle (tarea 023): lo mismo que se elige en «Nuevo Taller» (sus datos, su storyboard, a
   // qué pertenece y sus educadores), de una vez. Se edita mientras no se ha dado (borrador, en revisión o publicado sin
-  // empezar). La base valida el storyboard, el idioma, que la fecha caiga en su jornada y en su programa, y que uno
-  // publicado conserve fecha, hora, lugar, audiencia y un educador: por eso los educadores nuevos se asignan antes de
-  // quitar a los que salen. Dentro de una jornada, el lugar y el programa son los de ella (los pone la base): no se
-  // mandan. Al salir de una, el taller se queda con el lugar que se elija.
+  // empezar). La base valida el storyboard, el idioma, que el plazo caiga en su jornada y en su programa, y que uno
+  // publicado conserve su fecha y un educador: por eso los educadores nuevos se asignan antes de quitar a los que
+  // salen. Lo fijado pasa a las asignaciones que no han empezado (la base). Dentro de una jornada, el lugar y el
+  // programa son los de ella (los pone la base): no se mandan. Encargado a un grupo, sus asignaciones son las de sus
+  // miembros (la base): aquí solo se cambian las elegidas una a una.
   async function guardarTaller(id: number, datos: {
     titulo: string
     storyboardId: number
     fecha: string
+    fechaFin: string
+    grupoId: number | null
     horaInicio: string
     horaFin: string
     jornadaId: number | null
@@ -390,7 +485,7 @@ export function useWorkshops() {
     idioma: string
     modalidad: Modalidad
     notas: string
-    asignaciones: { educadorId: number, grupoId: number | null }[]
+    asignaciones: { educadorId: number }[]
   }) {
     if (demo) return { error: null }
     const w = getWorkshop(id)
@@ -399,7 +494,9 @@ export function useWorkshops() {
     const { error } = await supabase.from('workshops').update({
       titulo: datos.titulo.trim() || null,
       storyboard_id: datos.storyboardId,
-      fecha: datos.fecha || null,
+      fecha_inicio: datos.fecha || null,
+      fecha_fin: datos.fecha ? (datos.fechaFin || datos.fecha) : null,
+      educador_grupo_id: datos.grupoId,
       hora_inicio: datos.horaInicio || null,
       hora_fin: datos.horaFin || null,
       jornada_id: datos.jornadaId,
@@ -416,15 +513,22 @@ export function useWorkshops() {
       return { error: error.message }
     }
 
-    // Los educadores: entran los nuevos (con su grupo, si vienen de uno) y después salen los que ya no están.
+    // Encargado a un grupo, sus asignaciones las lleva la base (las de sus miembros).
+    if (datos.grupoId) {
+      await refresh()
+      return { error: null }
+    }
+
+    // Los educadores elegidos uno a uno: entran los nuevos y después salen los que ya no están (con todas sus
+    // asignaciones en este taller).
     const actuales = new Set(w.asignados.map(a => a.id))
     const quedan = new Set(datos.asignaciones.map(a => a.educadorId))
     const entran = datos.asignaciones.filter(a => !actuales.has(a.educadorId))
     const salen = w.asignados.filter(a => !quedan.has(a.id)).map(a => a.asignacionId)
     const organizacionId = orgActiva.value.id
     if (entran.length) {
-      const { error: e2 } = await supabase.from('workshop_educadores').insert(entran.map(a => ({
-        workshop_id: id, educador_id: a.educadorId, educador_grupo_id: a.grupoId, organizacion_id: organizacionId,
+      const { error: e2 } = await supabase.from('workshop_asignaciones').insert(entran.map(a => ({
+        workshop_id: id, educador_id: a.educadorId, organizacion_id: organizacionId,
       })))
       if (e2) {
         await refresh()
@@ -432,7 +536,7 @@ export function useWorkshops() {
       }
     }
     if (salen.length) {
-      const { error: e3 } = await supabase.from('workshop_educadores').delete().in('id', salen)
+      const { error: e3 } = await supabase.from('workshop_asignaciones').delete().in('id', salen)
       if (e3) {
         await refresh()
         return { error: e3.message }
@@ -442,14 +546,16 @@ export function useWorkshops() {
     return { error: null }
   }
 
-  // Cuánto estuvieron conectados los dispositivos que se aprobaron en la conexión del taller (tarea 013), sumado. El
-  // reporte lo cuenta igual.
+  // Cuánto estuvieron conectados los dispositivos que se aprobaron en las conexiones del taller (tarea 013; una por
+  // asignación), sumado. El reporte lo cuenta igual.
   async function segundosConectados(id: number): Promise<number> {
     if (demo) return 0
+    const asignaciones = getWorkshop(id)?.asignados.map(a => a.asignacionId) ?? []
+    if (!asignaciones.length) return 0
     const { data } = await useSupabaseClient()
       .from('workshop_conexiones')
       .select('participantes:workshop_conexion_participantes ( segundos_conectado, aprobado_en )')
-      .eq('workshop_id', id)
+      .in('workshop_asignacion_id', asignaciones)
     const conexiones = ((data as unknown) as { participantes: { segundos_conectado: number, aprobado_en: string | null }[] }[] | null) ?? []
     return conexiones.flatMap(c => c.participantes).filter(p => p.aprobado_en).reduce((suma, p) => suma + p.segundos_conectado, 0)
   }
@@ -480,7 +586,8 @@ export function useWorkshops() {
     const { data, error } = await supabase.from('workshops')
       .insert(talleres.map(w => ({
         titulo: w.titulo.trim() || null,
-        fecha: w.fecha,
+        fecha_inicio: w.fecha,
+        fecha_fin: w.fecha,
         hora_inicio: w.horaInicio,
         hora_fin: w.horaFin || null,
         lugar_id: w.lugarId,
@@ -494,17 +601,17 @@ export function useWorkshops() {
         storyboard_id: w.storyboardId,
         organizacion_id: organizacionId,
       })))
-      .select('id, fecha, lugar_id, grupo_audiencia_id, storyboard_id')
+      .select('id, fecha_inicio, lugar_id, grupo_audiencia_id, storyboard_id')
     if (error || !data) return { creados: 0, error: error?.message ?? null }
     const ids = data.map(d => d.id)
     // Cada taller con su educador, por lo que lo distingue (fecha, lugar, audiencia y storyboard),
     // sin dar por hecho el orden en que vuelven.
-    const clave = (x: { fecha: string | null, lugar_id: number | null, grupo_audiencia_id: number | null, storyboard_id: number }) =>
-      `${x.fecha}|${x.lugar_id}|${x.grupo_audiencia_id}|${x.storyboard_id}`
+    const clave = (x: { fecha_inicio: string | null, lugar_id: number | null, grupo_audiencia_id: number | null, storyboard_id: number }) =>
+      `${x.fecha_inicio}|${x.lugar_id}|${x.grupo_audiencia_id}|${x.storyboard_id}`
     const educadorDe = new Map(talleres.map(w => [
-      clave({ fecha: w.fecha, lugar_id: w.lugarId, grupo_audiencia_id: w.audienciaId, storyboard_id: w.storyboardId }), w.educadorId,
+      clave({ fecha_inicio: w.fecha, lugar_id: w.lugarId, grupo_audiencia_id: w.audienciaId, storyboard_id: w.storyboardId }), w.educadorId,
     ]))
-    const { error: e2 } = await supabase.from('workshop_educadores').insert(
+    const { error: e2 } = await supabase.from('workshop_asignaciones').insert(
       data.map((d, i) => ({ workshop_id: d.id, educador_id: educadorDe.get(clave(d)) ?? talleres[i]!.educadorId, organizacion_id: organizacionId })),
     )
     if (e2) {
@@ -524,7 +631,7 @@ export function useWorkshops() {
 
   // ── El ciclo ──────────────────────────────────────────────────────────────────
   // Cada acción es un cambio de estado; la base rechaza lo que no cabe (con su mensaje).
-  async function cambiarEstado(id: number, cambios: { estado: Enums<'estado_workshop'>, fecha?: string, motivo_cancelacion?: string | null }) {
+  async function cambiarEstado(id: number, cambios: { estado: Enums<'estado_workshop'>, fecha_inicio?: string, fecha_fin?: string, motivo_cancelacion?: string | null }) {
     if (demo) return { error: null }
     const { error } = await useSupabaseClient().from('workshops').update(cambios).eq('id', id)
     await refresh()
@@ -535,8 +642,13 @@ export function useWorkshops() {
   const volverABorrador = (id: number) => cambiarEstado(id, { estado: 'BORRADOR' })
   const publicarTaller = (id: number) => cambiarEstado(id, { estado: 'PUBLICADO' })
   const cancelarTaller = (id: number, motivo = '') => cambiarEstado(id, { estado: 'CANCELADO', motivo_cancelacion: motivo.trim() || null })
-  // Reprogramar: de finalizado (sin realizar) o cancelado, a otra fecha y publicado otra vez.
-  const reprogramarTaller = (id: number, fecha: string) => cambiarEstado(id, { estado: 'PUBLICADO', fecha })
+  // Reprogramar: de finalizado (sin realizar) o cancelado, a otra fecha y publicado otra vez. Con un plazo de varios
+  // días, se mueve entero desde esa fecha.
+  function reprogramarTaller(id: number, fecha: string) {
+    const w = getWorkshop(id)
+    const dias = w?.date && w.dateEnd ? Math.round((aFecha(w.dateEnd).getTime() - aFecha(w.date).getTime()) / 86400000) : 0
+    return cambiarEstado(id, { estado: 'PUBLICADO', fecha_inicio: fecha, fecha_fin: dias > 0 ? sumarDias(fecha, dias) : fecha })
+  }
   // Archivar = descartar: deja de verse en las listas y no se modifica más.
   const archivarTaller = (id: number) => cambiarEstado(id, { estado: 'ARCHIVADO' })
 
@@ -549,8 +661,9 @@ export function useWorkshops() {
     return { error: error?.message ?? null }
   }
 
-  // Duplicar = mismo contenido, SIN fecha, sin jornada y en borrador (para reprogramarlo), con el
-  // mismo lugar, espacio y audiencia.
+  // Duplicar = mismo contenido, SIN fecha, sin jornada y en borrador (para reprogramarlo), con lo que fija (lugar, hora,
+  // espacio y audiencia), su grupo y sus asignaciones con su hora, su lugar y su audiencia: al ponerle fecha, cada uno
+  // vuelve a dar el suyo donde lo daba (pediatría: los mismos cinco lugares y horarios).
   async function duplicarTaller(id: number): Promise<{ id: number | null, error: string | null }> {
     if (demo) return { id: null, error: null }
     const w = getWorkshop(id)
@@ -560,6 +673,9 @@ export function useWorkshops() {
       .from('workshops')
       .insert({
         titulo: w.title,
+        hora_inicio: w.editable.horaInicio || null,
+        hora_fin: w.editable.horaFin || null,
+        educador_grupo_id: w.grupo?.id ?? null,
         lugar_id: w.editable.lugarId,
         espacio: w.editable.espacio || null,
         grupo_audiencia_id: w.editable.audienciaId,
@@ -575,8 +691,69 @@ export function useWorkshops() {
       .select('id')
       .single()
     if (error) return { id: null, error: error.message }
+
+    // Sus asignaciones: las del grupo ya las creó la base (una por miembro); se completan con lo de las originales, y
+    // las que faltan (las elegidas una a una, o la segunda de alguien) se crean.
+    const { data: nuevas } = await supabase.from('workshop_asignaciones').select('id, educador_id').eq('workshop_id', data.id)
+    const libres = [...(nuevas ?? [])]
+    for (const a of w.asignados) {
+      const datos = {
+        hora_inicio: a.horaInicio || null, hora_fin: a.horaFin || null, lugar_id: a.lugarId, espacio: a.espacio || null,
+        grupo_audiencia_id: a.audienciaId, asistentes_estimados: a.asistentesEstimados,
+      }
+      const i = libres.findIndex(n => n.educador_id === a.id)
+      const { error: e2 } = i >= 0
+        ? await supabase.from('workshop_asignaciones').update(datos).eq('id', libres.splice(i, 1)[0]!.id)
+        : await supabase.from('workshop_asignaciones').insert({ ...datos, workshop_id: data.id, educador_id: a.id, organizacion_id: orgActiva.value.id })
+      if (e2) {
+        await refresh()
+        return { id: data.id, error: e2.message }
+      }
+    }
     await refresh()
     return { id: data.id, error: null }
+  }
+
+  // ── Las asignaciones, una a una (tarea 028) ───────────────────────────────────
+  // «Agendar por él»: el día (dentro del plazo), la hora, el lugar, el espacio, la audiencia y los esperados de una
+  // asignación que no ha empezado. Lo que fija el taller lo vuelve a poner la base; la hora de fin sale de la duración.
+  async function agendarAsignacion(asignacionId: number, datos: {
+    fecha: string
+    horaInicio: string
+    lugarId: number | null
+    espacio: string
+    audienciaId: number | null
+    asistentes: number | null
+  }) {
+    if (demo) return { error: null }
+    const { error } = await useSupabaseClient().from('workshop_asignaciones').update({
+      fecha: datos.fecha || null,
+      hora_inicio: datos.horaInicio || null,
+      hora_fin: null,
+      lugar_id: datos.lugarId,
+      espacio: datos.espacio.trim() || null,
+      grupo_audiencia_id: datos.audienciaId,
+      asistentes_estimados: datos.asistentes,
+    }).eq('id', asignacionId)
+    await refresh()
+    return { error: error?.message ?? null }
+  }
+
+  // Otra asignación para un educador en el mismo taller (el mismo taller en dos clínicas), por agendar.
+  async function agregarAsignacion(workshopId: number, educadorId: number) {
+    if (demo || !orgActiva.value) return { error: null }
+    const { error } = await useSupabaseClient().from('workshop_asignaciones')
+      .insert({ workshop_id: workshopId, educador_id: educadorId, organizacion_id: orgActiva.value.id })
+    await refresh()
+    return { error: error?.message ?? null }
+  }
+
+  // Quitar una asignación que no ha empezado (un taller publicado conserva al menos una: lo exige la base).
+  async function quitarAsignacion(asignacionId: number) {
+    if (demo) return { error: null }
+    const { error } = await useSupabaseClient().from('workshop_asignaciones').delete().eq('id', asignacionId)
+    await refresh()
+    return { error: error?.message ?? null }
   }
 
   return {
@@ -597,5 +774,8 @@ export function useWorkshops() {
     archivarTaller,
     eliminarTaller,
     duplicarTaller,
+    agendarAsignacion,
+    agregarAsignacion,
+    quitarAsignacion,
   }
 }

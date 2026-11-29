@@ -6,7 +6,7 @@
        total). Una ya elegida que se retiró después sigue a la vista, marcada. -->
   <div>
     <UiSelect
-      :model-value="creando ? NUEVA : audienciaId"
+      :model-value="creando ? NUEVA : (audienciaId === null && libre ? LIBRE : audienciaId)"
       :options="opciones"
       :label="t('audiences.field')"
       :placeholder="t('audiences.pick')"
@@ -33,10 +33,12 @@
 <script setup lang="ts">
 import { datosAudienciaVacios } from '~/composables/useAudiencias'
 
-defineProps<{ error?: string }>()
+// `libre`: la primera opción deja la audiencia sin fijar («La elige cada educador», en un taller de un grupo: tarea 028).
+const props = defineProps<{ error?: string, libre?: string }>()
 const audienciaId = defineModel<number | null>({ required: true })
 
 const NUEVA = 'nueva'
+const LIBRE = 'libre'
 const { t } = useT()
 const { toast } = useToast()
 const uid = useId()
@@ -47,6 +49,7 @@ const opciones = computed(() => {
   const activas = audienciasActivas.value.map(a => ({ value: a.id, label: a.nombre }))
   const retirada = audiencias.value.find(a => a.id === audienciaId.value && !a.activo)
   return [
+    ...(props.libre ? [{ value: LIBRE, label: props.libre }] : []),
     ...(retirada ? [{ value: retirada.id, label: `${retirada.nombre} ${t('places.retiredMark')}` }] : []),
     ...activas,
     { value: NUEVA, label: t('audiences.newOption'), pinned: true },
@@ -67,7 +70,7 @@ function elegir(v: string | number | null) {
     return
   }
   creando.value = false
-  audienciaId.value = typeof v === 'number' ? v : null
+  audienciaId.value = typeof v === 'number' ? v : null  // también «libre»: sin fijar
 }
 
 async function crear(texto: string) {

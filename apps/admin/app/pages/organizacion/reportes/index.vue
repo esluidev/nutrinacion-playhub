@@ -444,6 +444,7 @@ const cifras = computed<Cifra[]>(() => {
     t('reports.donePct', { pct: pct(r.resumen.realizados, r.resumen.previstos) }),
     enOtraFecha.value ? t('reports.doneOther', { n: enOtraFecha.value }) : '',
     r.resumen.cancelados ? tCount(t, 'reports.doneCancelled', r.resumen.cancelados) : '',
+    r.resumen.sin_agendar ? tCount(t, 'reports.doneUnscheduled', r.resumen.sin_agendar) : '',
   ].filter(Boolean).join(' · ')
   return [
     { label: t('reports.statReach'), value: numero(r.alcance.total), of: '', sub: alcanceSub, icon: 'users', tone: 'neutral' },
@@ -519,7 +520,7 @@ function detalle(e: Incidencia) {
 const nombreAudiencia = (id: number | null) => (id ? getAudiencia(id)?.nombre : null) ?? t('reports.unknown')
 const nombreLugar = (id: number | null) => (id ? getLugar(id)?.nombre : null) ?? t('reports.unknown')
 const tituloStoryboard = (id: number) => getStoryboard(id)?.title ?? workshops.value.find(w => w.storyboardId === id)?.storyboard ?? t('reports.unknown')
-const tituloTaller = (f: FilaReporte) => getWorkshop(f.id)?.title ?? tituloStoryboard(f.storyboard_id)
+const tituloTaller = (f: FilaReporte) => getWorkshop(f.workshop_id)?.title ?? tituloStoryboard(f.storyboard_id)
 const contexto = (f: FilaReporte) => [
   f.fecha ? fechaCorta(f.fecha, locale.value) : '',
   tituloTaller(f),
@@ -527,7 +528,7 @@ const contexto = (f: FilaReporte) => [
   nombreLugar(f.lugar_id),
 ].filter(Boolean).join(' · ')
 function contextoDe(workshopId: number) {
-  const f = talleres.value.find(x => x.id === workshopId)
+  const f = talleres.value.find(x => x.workshop_id === workshopId)
   return f ? [tituloTaller(f), nombreAudiencia(f.grupo_audiencia_id), nombreLugar(f.lugar_id)].join(' · ') : ''
 }
 

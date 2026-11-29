@@ -35,7 +35,7 @@
         <ul v-else class="divide-y divide-line">
           <li
             v-for="w in talleres"
-            :key="w.id"
+            :key="w.clave"
             :data-tone="w.tone"
             class="flex cursor-pointer items-center gap-3 py-2.5 transition-colors hover:bg-canvas"
             @click="navigateTo(`/organizacion/workshops/${w.id}`)"

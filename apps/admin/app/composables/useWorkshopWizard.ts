@@ -14,7 +14,7 @@ export interface WizardState {
   storyboardId: number | null
   educatorMode: EducatorSelectionMode
   educatorIds: number[]
-  groupIds: number[]
+  groupId: number | null      // encargado a un grupo de educadores (tarea 028): cada miembro recibe su asignación
   title: string
   lugarId: number | null      // fuera de una jornada, su lugar; dentro, el de ella (lo pone la base)
   espacio: string             // dónde dentro del lugar («Aula 3A»)
@@ -24,6 +24,7 @@ export interface WizardState {
   notes: string
   capacity: string
   date: string
+  dateEnd: string             // el último día del plazo ('' = un solo día); con un grupo, cada uno agenda el suyo
   timeStart: string
   timeEnd: string
   modalidad: WizardModalidad
@@ -81,7 +82,7 @@ export function useWorkshopWizard() {
       storyboardId: q.storyboardId,
       educatorMode: 'individual',
       educatorIds: [],
-      groupIds: [],
+      groupId: null,
       title: '',
       lugarId: null,
       espacio: '',
@@ -89,8 +90,9 @@ export function useWorkshopWizard() {
       programaId: q.programaId,
       language: 'es',
       notes: '',
-      capacity: '25',
+      capacity: '',
       date: q.fecha,
+      dateEnd: '',
       timeStart: '',
       timeEnd: '',
       modalidad: 'PRESENCIAL',
@@ -113,17 +115,14 @@ export function useWorkshopWizard() {
     state.value.educatorIds.map(id => getEducator(id)).filter((e): e is NonNullable<typeof e> => !!e),
   )
 
-  const selectedGroups = computed(() =>
-    state.value.groupIds.map(id => getGroup(id)).filter((g): g is NonNullable<typeof g> => !!g),
-  )
-
-  // Los miembros, por id de grupo y sin repetir (dos grupos pueden compartir educadores).
-  const selectedGroupsMembers = computed(() => {
-    const vistos = new Set<number>()
-    return selectedGroups.value
-      .flatMap(g => getGroupMembers(g.id))
-      .filter(m => (vistos.has(m.id) ? false : (vistos.add(m.id), true)))
+  // El grupo al que se encarga (uno; en lista para pintarlo como los educadores) y sus miembros activos, que son los que
+  // reciben su asignación (la base).
+  const selectedGroups = computed(() => {
+    const g = state.value.groupId ? getGroup(state.value.groupId) : undefined
+    return g ? [g] : []
   })
+  const selectedGroupsMembers = computed(() => selectedGroups.value.flatMap(g => getGroupMembers(g.id)))
+  const porGrupo = computed(() => state.value.educatorMode === 'group')
 
   // ── A qué pertenece: suelto, un programa o una jornada ─────────────────────────
   const pertenencia = computed(() => pertenenciaDe(state.value.jornadaId, state.value.programaId))
@@ -151,7 +150,7 @@ export function useWorkshopWizard() {
   const programaEfectivo = computed(() => getPrograma(jornadaEfectiva.value ? jornadaEfectiva.value.programaId : state.value.programaId))
   const dateFueraDePrograma = computed(() => {
     const p = programaEfectivo.value
-    return !!p && !!state.value.date && !fechaEnJornada(p, state.value.date)
+    return !!p && [state.value.date, state.value.dateEnd].some(f => !!f && !fechaEnJornada(p, f))
   })
 
   // «Sede central · Aula 3A»: el lugar (el de la jornada, si va en una) y su espacio.
@@ -266,15 +265,9 @@ export function useWorkshopWizard() {
     }
   }
 
-  function toggleGroup(id: number) {
+  function elegirGrupo(id: number | null) {
     state.value.educatorMode = 'group'
-    const idx = state.value.groupIds.indexOf(id)
-    if (idx === -1) {
-      state.value.groupIds.push(id)
-    }
-    else {
-      state.value.groupIds.splice(idx, 1)
-    }
+    state.value.groupId = id
   }
 
   function onTimeStartChange(time: string) {
@@ -295,8 +288,10 @@ export function useWorkshopWizard() {
   }
 
   // Lo que falta para publicar, por sección. Un grupo cuenta por sus miembros activos: uno vacío no asigna a nadie, y un
-  // taller publicado necesita educador.
+  // taller publicado necesita educador. Encargado a un grupo, la hora, el lugar y la audiencia que no se fijen los
+  // agenda cada educador.
   const faltas = computed(() => faltasDelTaller({
+    porGrupo: porGrupo.value,
     titulo: state.value.title,
     storyboardId: state.value.storyboardId,
     educadores: state.value.educatorMode === 'group' ? selectedGroupsMembers.value.length : state.value.educatorIds.length,
@@ -309,18 +304,9 @@ export function useWorkshopWizard() {
   }))
   const primeraSinCompletar = computed(() => primeraIncompleta(faltas.value))
 
-  // Una asignación por educador; si vino de un grupo, se recuerda el grupo. Grupos con miembros solapados no duplican
-  // asignaciones (unique en la base, y aquí se dedupe).
+  // Una asignación por educador elegido uno a uno. Encargado a un grupo, las de sus miembros las crea la base.
   function asignacionesElegidas() {
-    const crudas = state.value.educatorMode === 'group'
-      ? selectedGroups.value.flatMap(g => getGroupMembers(g.id).map(m => ({ educadorId: m.id, grupoId: g.id })))
-      : state.value.educatorIds.map(id => ({ educadorId: id, grupoId: null as number | null }))
-    const vistos = new Set<number>()
-    return crudas.filter((a) => {
-      if (vistos.has(a.educadorId)) return false
-      vistos.add(a.educadorId)
-      return true
-    })
+    return state.value.educatorMode === 'group' ? [] : [...new Set(state.value.educatorIds)].map(id => ({ educadorId: id }))
   }
 
   // ── El detalle: el taller guardado en la misma tarjeta ──────────────────────────
@@ -328,9 +314,9 @@ export function useWorkshopWizard() {
   function estadoDeTaller(w: Workshop): WizardState {
     return {
       storyboardId: w.storyboardId,
-      educatorMode: 'individual',
-      educatorIds: w.asignados.map(a => a.id),
-      groupIds: [],
+      educatorMode: w.grupo ? 'group' : 'individual',
+      educatorIds: w.grupo ? [] : [...new Set(w.asignados.map(a => a.id))],
+      groupId: w.grupo?.id ?? null,
       title: w.editable.titulo || getStoryboard(w.storyboardId)?.title || '',
       lugarId: w.editable.lugarId,
       espacio: w.editable.espacio,
@@ -340,6 +326,7 @@ export function useWorkshopWizard() {
       notes: w.notes,
       capacity: w.capacity ? String(w.capacity) : '',
       date: w.date,
+      dateEnd: w.dateEnd && w.dateEnd !== w.date ? w.dateEnd : '',
       timeStart: w.editable.horaInicio,
       timeEnd: w.editable.horaFin,
       modalidad: w.modalidad,
@@ -352,7 +339,7 @@ export function useWorkshopWizard() {
   // Lo que cuenta para saber si algo cambió: los datos y a quién se asigna (un grupo cuenta por sus miembros).
   function huella(s: WizardState, educadores: number[]) {
     return JSON.stringify([
-      s.title.trim(), s.storyboardId, s.date, s.timeStart, s.timeEnd, s.jornadaId, s.jornadaId ? null : s.lugarId,
+      s.title.trim(), s.storyboardId, s.date, s.dateEnd, s.groupId, s.timeStart, s.timeEnd, s.jornadaId, s.jornadaId ? null : s.lugarId,
       s.jornadaId ? null : s.programaId, s.espacio.trim(), s.audienciaId, s.capacity, s.language, s.modalidad,
       s.notes.trim(), s.ampliacion, [...educadores].sort((a, b) => a - b),
     ])
@@ -372,7 +359,8 @@ export function useWorkshopWizard() {
 
   // ¿La tarjeta tiene lo que este taller tiene guardado? Y, con el que se edita, si hay algo sin guardar.
   function coincideCon(w: Workshop) {
-    return huella(state.value, asignacionesElegidas().map(a => a.educadorId)) === huella(estadoDeTaller(w), w.asignados.map(a => a.id))
+    const elegidos = w.grupo ? [] : [...new Set(w.asignados.map(a => a.id))]
+    return huella(state.value, asignacionesElegidas().map(a => a.educadorId)) === huella(estadoDeTaller(w), elegidos)
   }
   const sinGuardar = computed(() => {
     const w = editando.value ? getWorkshop(editando.value) : undefined
@@ -399,6 +387,8 @@ export function useWorkshopWizard() {
       titulo: state.value.title,
       storyboardId: state.value.storyboardId,
       fecha: state.value.date,
+      fechaFin: state.value.dateEnd,
+      grupoId: porGrupo.value ? state.value.groupId : null,
       horaInicio: state.value.timeStart,
       horaFin: state.value.timeEnd,
       jornadaId,
@@ -444,6 +434,8 @@ export function useWorkshopWizard() {
       titulo: state.value.title,
       storyboardId: state.value.storyboardId,
       fecha: state.value.date,
+      fechaFin: state.value.dateEnd,
+      grupoId: porGrupo.value ? state.value.groupId : null,
       horaInicio: state.value.timeStart,
       horaFin: state.value.timeEnd,
       lugarId: jornadaId ? null : state.value.lugarId,
@@ -521,9 +513,10 @@ export function useWorkshopWizard() {
     selectedEducators,
     selectedGroups,
     selectedGroupsMembers,
+    porGrupo,
     selectStoryboard,
     toggleEducator,
-    toggleGroup,
+    elegirGrupo,
     onTimeStartChange,
     submit,
     resetWizard,

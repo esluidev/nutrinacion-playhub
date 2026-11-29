@@ -17,7 +17,7 @@ export interface FiltrosReporte {
 // fecha) y una feria abierta al público.
 function demoReporte(): Reporte {
   const fila = (id: number, dias: number, storyboard: number, extra: Partial<Reporte['talleres'][number]>): Reporte['talleres'][number] => ({
-    id, fecha: hoyLocal(dias), estado: 'FINALIZADO', storyboard_id: storyboard, lugar_id: 1, comunidad_id: 1, grupo_audiencia_id: 1,
+    id, workshop_id: id, educador_id: 1, fecha: hoyLocal(dias), estado: 'FINALIZADO', storyboard_id: storyboard, lugar_id: 1, comunidad_id: 1, grupo_audiencia_id: 1,
     abierto: false, programa_id: 1, jornada_id: null, asistentes_estimados: 25, realizado: true, asistentes: 22, ninas: 12, ninos: 10,
     calificacion: 4, participacion: 'ALTA', claridad: 'CLARA', minutos: 35, dispositivos: null, segundos_dispositivos: 0, dificultades: [], material: [],
     motivo_cancelacion: null, ...extra,
@@ -30,7 +30,7 @@ function demoReporte(): Reporte {
     fila(15, -10, 2, { grupo_audiencia_id: 2, abierto: true, asistentes: 48, ninas: null, ninos: null, minutos: 25, dispositivos: 9, segundos_dispositivos: 9 * 22 * 60 }),
   ]
   return {
-    resumen: { previstos: 5, realizados: 4, cancelados: 1, sin_realizar: 0, asistencias: 114, asistencias_abiertos: 48, minutos: 130, talleres_con_dispositivos: 1, dispositivos: 9, segundos_dispositivos: 9 * 22 * 60 },
+    resumen: { previstos: 5, realizados: 4, cancelados: 1, sin_realizar: 0, sin_agendar: 0, asistencias: 114, asistencias_abiertos: 48, minutos: 130, talleres_con_dispositivos: 1, dispositivos: 9, segundos_dispositivos: 9 * 22 * 60 },
     alcance: { total: 24, ninas: 13, ninos: 11 },
     pares: [{ grupo_audiencia_id: 1, lugar_id: 1, previstas: 4, recibidas: 3, ninas: 13, ninos: 11 }],
     talleres,

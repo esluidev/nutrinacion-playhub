@@ -19,6 +19,8 @@
         <UiSelect v-model="estado" variant="toolbar" :prefix="t('workshops.filterState')" :options="opcionesEstado" />
         <FiltroDeFechas v-model="fechas" />
         <UiSelect v-model="pertenencia" variant="toolbar" :prefix="t('wizard.belongs')" :options="opcionesPertenencia" />
+        <!-- De quién: un grupo o un educador (tarea 028) -->
+        <UiSelect v-model="quien" variant="toolbar" :prefix="t('planner.who')" :options="opcionesQuien" />
       </div>
       <!-- Ocupa lo que queda de la línea, a la derecha; si no le quedan 320 px, baja a la suya. -->
       <div class="flex min-w-0 grow basis-80 justify-end">
@@ -45,7 +47,12 @@
         </div>
       </template>
       <template #cell-fecha="{ row }">
-        <template v-if="row.date">
+        <template v-if="row.date && row.dateEnd && row.dateEnd !== row.date">
+          <!-- Un plazo de varios días: «30 nov 2026 – 6 dic 2026», partido en dos líneas si no cabe -->
+          <p class="text-body font-semibold text-muted">{{ rangoJornada({ fecha_inicio: row.date, fecha_fin: row.dateEnd }, locale) }}</p>
+          <p v-if="row.time" class="whitespace-nowrap text-caption font-semibold tabular-nums text-subtle">{{ row.time.replace(' - ', ' – ') }}</p>
+        </template>
+        <template v-else-if="row.date">
           <p class="whitespace-nowrap text-body font-semibold text-muted">{{ fechaConDia(row.date) }}</p>
           <p v-if="row.time" class="whitespace-nowrap text-caption font-semibold tabular-nums text-subtle">{{ row.time.replace(' - ', ' – ') }}</p>
         </template>
@@ -53,7 +60,7 @@
       </template>
       <template #cell-lugar="{ row }">
         <div class="min-w-0">
-          <p class="truncate text-body font-semibold text-muted">{{ row.editable.lugar || '—' }}</p>
+          <p class="truncate text-body font-semibold text-muted">{{ row.editable.lugar || row.location }}</p>
           <p v-if="row.editable.espacio" class="truncate text-caption font-semibold text-subtle">{{ row.editable.espacio }}</p>
         </div>
       </template>
@@ -66,7 +73,15 @@
         <span v-else class="text-body font-semibold text-subtle">—</span>
       </template>
       <template #cell-educador="{ row }">
-        <div v-if="row.asignados.length" class="flex min-w-0 items-center gap-2.5">
+        <!-- Encargado a un grupo: el grupo y cómo van sus asignaciones (tarea 028) -->
+        <div v-if="row.grupo" class="flex min-w-0 items-center gap-2.5">
+          <UiSymbol icon="users" size="sm" :tone="uiToneFor(row.grupo.nombre)" />
+          <div class="min-w-0">
+            <p class="truncate text-body font-semibold text-muted">{{ row.grupo.nombre }}</p>
+            <p class="truncate text-caption font-semibold text-subtle">{{ t('assignments.scheduledOf', { n: row.avance.agendadas, total: row.avance.total }) }}</p>
+          </div>
+        </div>
+        <div v-else-if="row.asignados.length" class="flex min-w-0 items-center gap-2.5">
           <UiAvatar :name="row.educator" :initials="row.initials" size="sm" />
           <span class="truncate text-body font-semibold text-muted">{{ row.educator }}</span>
         </div>
@@ -103,7 +118,7 @@ import { sinAcentos } from '@playhub/ui/app/utils/texto'
 import type { Workshop } from '~/composables/useWorkshops'
 import type { FiltroFechas } from '~/utils/listaTalleres'
 import { fechaEnRango, ordenarTalleres, perteneceA, rangoDelFiltro } from '~/utils/listaTalleres'
-import { ordenarJornadas } from '~/utils/jornadas'
+import { ordenarJornadas, rangoJornada } from '~/utils/jornadas'
 
 definePageMeta({ layout: 'dashboard' })
 
@@ -140,6 +155,20 @@ const opcionesPertenencia = computed(() => [
 ])
 
 const hayTalleres = computed(() => workshops.value.length > 0)
+
+// De quién: todos, los de un grupo (sus miembros) o los de un educador.
+const { activeEducators, activeGroups, getGroupMembers } = useEducators()
+const quien = ref('todos')
+const opcionesQuien = computed(() => [
+  { value: 'todos', label: t('common.all'), pinned: true },
+  ...activeGroups.value.map(g => ({ value: `g:${g.id}`, label: g.nombre, group: t('planner.whoGroups') })),
+  ...activeEducators.value.map(e => ({ value: `e:${e.id}`, label: e.nombre, group: t('planner.whoEducators') })),
+])
+const educadoresDeQuien = computed<Set<number> | null>(() => {
+  if (quien.value === 'todos') return null
+  const id = Number(quien.value.slice(2))
+  return new Set(quien.value.startsWith('g:') ? getGroupMembers(id).map(m => m.id) : [id])
+})
 
 // El taller, la fecha, el educador y el estado tienen su ancho; el lugar y «Pertenece a» se reparten el resto. En
 // pantallas estrechas se quedan el taller, la fecha y el estado, y las demás aparecen según hay sitio: el lugar, el
@@ -192,8 +221,9 @@ const filtrados = computed(() => {
   const q = sinAcentos(busqueda.value.trim())
   const lista = workshops.value.filter(w =>
     (estado.value === 'todos' ? w.status !== 'archivado' : w.status === estado.value)
-    && fechaEnRango(w.date, rango)
+    && fechaEnRango(w.date, rango, w.dateEnd)
     && perteneceA(w, pertenencia.value)
+    && (!educadoresDeQuien.value || w.asignados.some(a => educadoresDeQuien.value!.has(a.id)) || (quien.value.startsWith('g:') && w.grupo?.id === Number(quien.value.slice(2))))
     && (!q || coincideConBusqueda(w, q)))
   return ordenarTalleres(lista, hoy)
 })
@@ -203,7 +233,7 @@ const filasDeLaPagina = computed(() => filtrados.value.slice((pagina.value - 1) 
 
 // Al cambiar un filtro se vuelve a la primera página. Al refrescarse los talleres (volver a la pestaña), no: solo si la
 // página ya no existe.
-watch([estado, fechas, pertenencia, busqueda], () => {
+watch([estado, fechas, pertenencia, busqueda, quien], () => {
   pagina.value = 1
 })
 watch(totalPaginas, (n) => {
