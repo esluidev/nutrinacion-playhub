@@ -7,7 +7,7 @@
 --   otra@acc.test (…14): una cuenta ajena, la de quien intenta colarse
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(90);
+select plan(84);
 
 create schema pruebas;
 grant usage on schema pruebas to anon, authenticated, service_role;
@@ -26,7 +26,7 @@ begin
   execute 'set local role anon';
 end $$;
 
--- Las Edge Functions (`crear-cuenta-educador`, `enviar-codigo-pin`) llaman con la service role.
+-- Las Edge Functions (`crear-cuenta-educador`, `enviar-codigo-clave`) llaman con la service role.
 create function pruebas.como_servicio() returns void language plpgsql as $$
 begin
   execute 'reset role';
@@ -318,10 +318,8 @@ select is(educador_aceptar_acceso(current_setting('t.inv_norte'))->>'error', 'no
 select pruebas.como('30000000-0000-4000-8000-000000000011');
 select throws_ok($$ select educadores_de_sesion() $$, '42501', null, 'las funciones internas no se pueden llamar');
 select throws_ok($$ select usuario_de_correo('maria@acc.test') $$, '42501', null, 'ni preguntar qué correo tiene cuenta');
-select throws_ok($$ select educador_cuenta_para_codigo('maria@acc.test') $$, '42501', null, 'ni si es de un educador');
 select pruebas.como_anon();
 select throws_ok(format('select educador_crear_acceso(%s)', current_setting('t.lucia')), '42501', null, 'anon no crea invitaciones');
-select throws_ok($$ select educador_cuenta_para_codigo('maria@acc.test') $$, '42501', null, 'ni pregunta por un correo');
 
 -- ── Admin: crear y revocar la invitación ──────────────────────────────────────
 select pruebas.como('30000000-0000-4000-8000-000000000003');
@@ -361,16 +359,6 @@ select throws_ok(format('update educadores set correo = %L where id = %s', 'mari
   'aceptada la invitación, el correo es el de su cuenta y no se cambia');
 select lives_ok(format('update educadores set correo = %L, telefono = %L where id = %s', 'MARIA@acc.test', '5555', current_setting('t.maria')),
   'guardar su ficha con el mismo correo sí');
-
--- ── «Olvidé mi PIN»: a quién se le manda un código ────────────────────────────
-select pruebas.como_servicio();
-select is(educador_cuenta_para_codigo(' Maria@acc.test '), '{"existe": true, "espera": false}'::jsonb, 'a la cuenta de un educador, sí');
-select is(educador_cuenta_para_codigo('a@acc.test')->>'existe', 'false', 'a una cuenta que solo entra a Admin, no');
-select is(educador_cuenta_para_codigo('nadie@acc.test'), '{"existe": false, "espera": false}'::jsonb, 'a un correo sin cuenta, tampoco');
-reset role;
-update auth.users set recovery_sent_at = now() where id = '30000000-0000-4000-8000-000000000011';
-select pruebas.como_servicio();
-select is(educador_cuenta_para_codigo('maria@acc.test')->>'espera', 'true', 'entre dos códigos pasa un minuto');
 
 -- ── Un educador apartado (activo = false) deja de entrar ──────────────────────
 reset role;

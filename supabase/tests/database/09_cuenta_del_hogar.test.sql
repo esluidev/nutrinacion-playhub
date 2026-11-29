@@ -1,5 +1,5 @@
 -- La cuenta del adulto en la app del hogar (0020): una cuenta de Supabase Auth, su correo y su PIN. Confirmar el
--- código, elegir el PIN, entrar y salir son de Auth; aquí se prueba lo que es de la base: quién puede pedir un código
+-- enlace, elegir la clave, entrar y salir son de Auth; aquí se prueba lo que es de la base: quién puede pedir un enlace
 -- y cuándo, qué es tener cuenta, los perfiles de cada cuenta y eliminarla. No usa el seed: crea sus propios datos
 -- (correos @hogar.test) en una transacción que se deshace.
 --   ana (…01) y beto (…02): cuentas del hogar · edu (…03): también educadora · adm (…04): también entra a Admin
@@ -50,7 +50,7 @@ grant execute on function pruebas.de(jsonb, text) to authenticated;
 insert into organizaciones (nombre, paises) values ('Hogar Org', '{GT}');
 select set_config('t.org', (select id from organizaciones where nombre = 'Hogar Org')::text, true);
 
--- Cuentas ya confirmadas (con su PIN), como las deja Auth al confirmar el código o al aceptar una invitación.
+-- Cuentas ya confirmadas (con su PIN), como las deja Auth al usar el enlace o al aceptar una invitación.
 insert into auth.users (instance_id, id, aud, role, email, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 select '00000000-0000-0000-0000-000000000000', v.id, 'authenticated', 'authenticated', v.email, now(), v.app, '{}', now(), now()
   from (values
@@ -63,49 +63,49 @@ select '00000000-0000-0000-0000-000000000000', v.id, 'authenticated', 'authentic
 insert into educadores (nombre, correo, usuario_id, organizacion_id)
 values ('Edu', 'edu@hogar.test', '90000000-0000-4000-8000-000000000003', current_setting('t.org')::bigint);
 
--- ── Nadie lee las tablas ni pide un código por la API ─────────────────────────
+-- ── Nadie lee las tablas ni pide un enlace por la API ─────────────────────────
 select pruebas.como_anon();
 select throws_ok('select * from hogar_perfiles', '42501', null, 'anon no lee los perfiles');
-select throws_ok('select * from codigos_de_correo', '42501', null, 'ni a quién se le mandaron códigos');
-select throws_ok($$select hogar_codigo_nuevo('ana@hogar.test')$$, '42501', null, 'ni pide un código: solo la Edge Function');
+select throws_ok('select * from enlaces_de_correo', '42501', null, 'ni a quién se le mandaron enlaces');
+select throws_ok($$select hogar_enlace_nuevo('ana@hogar.test')$$, '42501', null, 'ni pide un enlace: solo la Edge Function');
 select throws_ok($$select hogar_perfiles()$$, '42501', null, 'y sin sesión no hay perfiles');
 select throws_ok($$select hogar_eliminar_cuenta()$$, '42501', null, 'ni cuenta que eliminar');
 select pruebas.como('90000000-0000-4000-8000-000000000001');
 select throws_ok('select * from hogar_perfiles', '42501', null, 'con cuenta tampoco se lee la tabla: todo va por las funciones');
-select throws_ok($$select hogar_codigo_nuevo('beto@hogar.test')$$, '42501', null, 'ni se pide un código para otro');
+select throws_ok($$select hogar_enlace_nuevo('beto@hogar.test')$$, '42501', null, 'ni se pide un enlace para otro');
 select throws_ok($$select cuenta_sin_confirmar('beto@hogar.test')$$, '42501', null, 'ni se pregunta por las cuentas a medio crear');
 
--- ── El código: cuándo puede salir y para quién ────────────────────────────────
+-- ── El enlace: cuándo puede salir y para quién ────────────────────────────────
 select pruebas.como_service();
-select is(hogar_codigo_nuevo(' Nueva@Hogar.TEST '), '{"ok": true, "existe": false, "tiene_pin": false}'::jsonb,
-  'un correo nuevo: puede salir, y la Edge Function crea la cuenta antes de pedir el código');
-select is(hogar_codigo_nuevo('nueva@hogar.test')->>'error', 'espera', 'otro antes de un minuto, no');
-select is(hogar_codigo_nuevo('no-es-correo')->>'error', 'correo', 'un correo mal escrito, tampoco');
-select is(hogar_codigo_nuevo('ana@hogar.test'), '{"ok": true, "existe": true, "tiene_pin": true}'::jsonb,
+select is(hogar_enlace_nuevo(' Nueva@Hogar.TEST '), '{"ok": true, "existe": false, "tiene_pin": false}'::jsonb,
+  'un correo nuevo: puede salir, y la Edge Function crea la cuenta antes de pedir el enlace');
+select is(hogar_enlace_nuevo('nueva@hogar.test')->>'error', 'espera', 'otro antes de un minuto, no');
+select is(hogar_enlace_nuevo('no-es-correo')->>'error', 'correo', 'un correo mal escrito, tampoco');
+select is(hogar_enlace_nuevo('ana@hogar.test'), '{"ok": true, "existe": true, "tiene_pin": true}'::jsonb,
   'quien ya tiene cuenta: el correo es el de un PIN nuevo');
 reset role;
-select is((select correo from codigos_de_correo where correo = 'nueva@hogar.test'), 'nueva@hogar.test', 'el correo se cuenta en minúsculas y sin espacios');
-update codigos_de_correo set ultimo = now() - interval '2 minutes', enviados = 5 where correo = 'ana@hogar.test';
+select is((select correo from enlaces_de_correo where correo = 'nueva@hogar.test'), 'nueva@hogar.test', 'el correo se cuenta en minúsculas y sin espacios');
+update enlaces_de_correo set ultimo = now() - interval '2 minutes', enviados = 5 where correo = 'ana@hogar.test';
 select pruebas.como_service();
-select is(hogar_codigo_nuevo('ana@hogar.test')->>'error', 'espera', 'y no salen más de 5 por hora a un correo');
+select is(hogar_enlace_nuevo('ana@hogar.test')->>'error', 'espera', 'y no salen más de 5 por hora a un correo');
 reset role;
-update codigos_de_correo set desde = now() - interval '61 minutes' where correo = 'ana@hogar.test';
+update enlaces_de_correo set desde = now() - interval '61 minutes' where correo = 'ana@hogar.test';
 select pruebas.como_service();
-select is(hogar_codigo_nuevo('ana@hogar.test')->>'ok', 'true', 'pasada la hora, vuelve a salir');
+select is(hogar_enlace_nuevo('ana@hogar.test')->>'ok', 'true', 'pasada la hora, vuelve a salir');
 select pruebas.como('90000000-0000-4000-8000-000000000001');
-select is(jsonb_array_length(hogar_perfiles()), 0, 'que le pidan códigos no le bloquea la cuenta: Ana sigue entrando');
+select is(jsonb_array_length(hogar_perfiles()), 0, 'que le pidan enlaces no le bloquea la cuenta: Ana sigue entrando');
 
--- ── Qué es tener cuenta: quien pidió un código y no lo confirmó todavía no la tiene ──
+-- ── Qué es tener cuenta: quien pidió un enlace y no lo usó todavía no la tiene ──
 reset role;
 insert into auth.users (instance_id, id, aud, role, email, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values ('00000000-0000-0000-0000-000000000000', '90000000-0000-4000-8000-000000000010', 'authenticated', 'authenticated',
         'nueva@hogar.test', null, '{"origen":"hogar"}', '{}', now(), now());
-select is(usuario_de_correo('nueva@hogar.test'), null, 'pidió el código y no lo confirmó: todavía no tiene cuenta');
+select is(usuario_de_correo('nueva@hogar.test'), null, 'pidió el enlace y no lo usó: todavía no tiene cuenta');
 select is(usuario_de_correo('ANA@hogar.test'), '90000000-0000-4000-8000-000000000001'::uuid, 'Ana, que lo confirmó, sí');
-update codigos_de_correo set ultimo = now() - interval '2 minutes' where correo = 'nueva@hogar.test';
+update enlaces_de_correo set ultimo = now() - interval '2 minutes' where correo = 'nueva@hogar.test';
 select pruebas.como_service();
-select is(hogar_codigo_nuevo('nueva@hogar.test'), '{"ok": true, "existe": true, "tiene_pin": false}'::jsonb,
-  'si pide otro código, la cuenta a medio crear ya existe y el correo sigue siendo el de crearla');
+select is(hogar_enlace_nuevo('nueva@hogar.test'), '{"ok": true, "existe": true, "tiene_pin": false}'::jsonb,
+  'si pide otro enlace, la cuenta a medio crear ya existe y el correo sigue siendo el de crearla');
 select is(cuenta_sin_confirmar('Nueva@hogar.test'), '90000000-0000-4000-8000-000000000010'::uuid,
   'la invitación de un educador a ese correo encuentra la cuenta a medio crear, para terminarla');
 select is(cuenta_sin_confirmar('ana@hogar.test'), null, 'y no confunde con ella una cuenta confirmada');
@@ -126,12 +126,12 @@ values
    'otra-vieja@hogar.test', null, '{}', '{}', now() - interval '2 days', now());
 update auth.users set created_at = now() - interval '2 days' where id = '90000000-0000-4000-8000-000000000002';
 select pruebas.como_service();
-select is(hogar_codigo_nuevo('alguien@hogar.test')->>'ok', 'true', 'al pedir un código cualquiera…');
+select is(hogar_enlace_nuevo('alguien@hogar.test')->>'ok', 'true', 'al pedir un enlace cualquiera…');
 reset role;
-select is((select count(*)::int from auth.users where email = 'vieja@hogar.test'), 0, '…se borra la cuenta del hogar que no confirmó su código en un día');
+select is((select count(*)::int from auth.users where email = 'vieja@hogar.test'), 0, '…se borra la cuenta del hogar que no usó su enlace en un día');
 select is((select count(*)::int from auth.users where email = 'otra-vieja@hogar.test'), 1, 'pero no una sin confirmar que no nació en el hogar');
 select is((select count(*)::int from auth.users where email = 'beto@hogar.test'), 1, 'ni una confirmada, por vieja que sea');
-select is((select count(*)::int from auth.users where email = 'nueva@hogar.test'), 1, 'ni la que pidió su código hoy');
+select is((select count(*)::int from auth.users where email = 'nueva@hogar.test'), 1, 'ni la que pidió su enlace hoy');
 
 -- ── Los perfiles: al crear la cuenta suben los del dispositivo ────────────────
 select pruebas.como('90000000-0000-4000-8000-000000000001');

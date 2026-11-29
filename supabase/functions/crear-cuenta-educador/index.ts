@@ -1,9 +1,10 @@
 // Edge Function: crear-cuenta-educador
 // Acepta la invitación de un educador que todavía no tiene cuenta (0019): crea su cuenta de Supabase Auth con el
-// correo de la invitación y, de contraseña, el PIN de 6 dígitos que eligió, y lo deja en la organización que lo
-// invitó. Educators la llama desde `/acceso/<token>` con la anon key, sin sesión; después entra con correo y PIN.
+// correo de la invitación y la clave que eligió (un PIN de 6 dígitos o una contraseña, 0021), y lo deja en la
+// organización que lo invitó. Educators la llama desde `/acceso/<token>` con la anon key, sin sesión; después entra
+// con su correo y esa clave.
 //
-//   POST { token, pin } → { ok: true } | { ok: false, error: no_vale | pin_invalido | tiene_cuenta | red }
+//   POST { token, clave } → { ok: true } | { ok: false, error: no_vale | clave_invalida | tiene_cuenta | red }
 //
 // 1. `educador_acceso` dice si el enlace vale y si ese correo ya tiene cuenta. Si la tiene, aquí no se crea nada:
 //    Educators le pide entrar y acepta con `educador_aceptar_acceso`.
@@ -36,7 +37,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (req.method !== 'POST') return json({ ok: false, error: 'metodo' }, 405)
 
-  let payload: { token?: string, pin?: string }
+  let payload: { token?: string, clave?: string }
   try {
     payload = await req.json()
   }
@@ -44,9 +45,10 @@ Deno.serve(async (req: Request) => {
     return json({ ok: false, error: 'no_vale' }, 400)
   }
   const token = String(payload.token ?? '').trim()
-  const pin = String(payload.pin ?? '').replace(/[\s-]/g, '')
+  // Un PIN de 6 dígitos o una contraseña: lo mínimo que acepta Auth son 6 caracteres, y bcrypt no pasa de 72.
+  const clave = String(payload.clave ?? '')
   if (!token) return json({ ok: false, error: 'no_vale' })
-  if (!/^\d{6}$/.test(pin)) return json({ ok: false, error: 'pin_invalido' })
+  if (clave.length < 6 || clave.length > 72) return json({ ok: false, error: 'clave_invalida' })
 
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: sinSesion })
 
@@ -69,7 +71,7 @@ Deno.serve(async (req: Request) => {
 
   const correo = String(edu.correo).trim().toLowerCase()
   const datos = {
-    password: pin,
+    password: clave,
     email_confirm: true,
     user_metadata: { nombre: edu.nombre, apellido: edu.apellido, idioma: edu.idioma === 'en' ? 'en' : 'es' },
   }

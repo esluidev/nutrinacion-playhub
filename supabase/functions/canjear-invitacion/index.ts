@@ -52,12 +52,12 @@ async function cargarInvitacion(admin: ReturnType<typeof createClient>, token: s
   return { inv }
 }
 
-// ¿Ese correo ya tiene cuenta? `perfiles.email` lo llena el trigger desde auth.users, así que
-// sirve de proxy fiable sin exponer el esquema auth.
+// ¿Ese correo ya tiene cuenta? Tenerla es haber confirmado el correo (`usuario_de_correo`, 0020): quien pidió un
+// código en la app del hogar y no lo confirmó tiene una cuenta a medio crear, sin clave, y no puede «iniciar sesión».
 async function tieneCuenta(admin: ReturnType<typeof createClient>, email: string | null) {
   if (!email) return false
-  const { data } = await admin.from('perfiles').select('id').eq('email', norm(email)).limit(1)
-  return (data?.length ?? 0) > 0
+  const { data } = await admin.rpc('usuario_de_correo', { p_correo: norm(email) })
+  return !!data
 }
 
 // Usuario autenticado que llama, resuelto desde el Authorization header. Devuelve null si viene
@@ -189,21 +189,23 @@ Deno.serve(async (req: Request) => {
     // on_auth_user_created crea el perfil. El enlace (y el titular) se hace aquí después, con
     // `enlazar`: Auth guarda el app_metadata DESPUÉS de insertar al usuario, así que el trigger no
     // lo ve al crearlo. El app_metadata solo lo escribe el servidor (nunca user_metadata).
-    const { data: created, error: userErr } = await admin.auth.admin.createUser({
-      email,
+    // Si ese correo dejó una cuenta a medio crear en la app del hogar (0020), se termina con esta contraseña en vez de
+    // crear otra: su perfil ya existe (lo creó el trigger entonces, sin nombre) y se completa aquí.
+    const idioma = (inv.idioma as string) || 'es'
+    const datos = {
       password,
       email_confirm: true,
-      user_metadata: {
-        nombre,
-        apellido,
-        idioma: (inv.idioma as string) || 'es',
-      },
+      user_metadata: { nombre, apellido, idioma },
       app_metadata: {
         role: inv.role,
         organizacion_id: inv.organizacion_id,
         titular: inv.titular === true,
       },
-    })
+    }
+    const { data: aMedias } = await admin.rpc('cuenta_sin_confirmar', { p_correo: email })
+    const { data: created, error: userErr } = aMedias
+      ? await admin.auth.admin.updateUserById(String(aMedias), datos)
+      : await admin.auth.admin.createUser({ email, ...datos })
     if (userErr || !created?.user) {
       return json({ ok: false, error: userErr?.message ?? 'No se pudo crear la cuenta.' })
     }
@@ -211,6 +213,11 @@ Deno.serve(async (req: Request) => {
     const { data: perfil } = await admin
       .from('perfiles').select('id').eq('usuario_id', created.user.id).maybeSingle()
     if (!perfil) return json({ ok: false, error: 'No se pudo crear el perfil.' })
+    if (aMedias) {
+      await admin.from('perfiles')
+        .update({ nombre, apellido: apellido || null, idioma: idioma === 'en' ? 'en' : 'es' })
+        .eq('id', perfil.id)
+    }
 
     const errEnlace = await enlazar(admin, inv as Record<string, unknown>, perfil.id as number)
     if (errEnlace) return json({ ok: false, error: errEnlace })

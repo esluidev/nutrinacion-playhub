@@ -1,12 +1,14 @@
--- Quién puede generar el enlace para recuperar el acceso a Admin (0010, decisión 009).
--- No usa el seed: crea sus propias organizaciones y cuentas (prefijo «Rec», correos @rec.test) en
--- una transacción que se deshace.
+-- «Olvidé mi clave» (0021), igual en Admin, Educators y la app del hogar: a qué correo le sale un enlace y cuándo.
+-- Usar el enlace y guardar la clave nueva son de Supabase Auth; aquí se prueba lo que decide la base. No usa el
+-- seed: crea sus propios datos (correos @rec.test) en una transacción que se deshace.
+--   adm (…01) administra una organización · edu (…02) es educadora · fam (…03) es una familia · med (…04) dejó su
+--   cuenta del hogar a medio crear
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(22);
 
 create schema pruebas;
-grant usage on schema pruebas to anon, authenticated;
+grant usage on schema pruebas to anon, authenticated, service_role;
 
 create function pruebas.como(p_usuario uuid) returns void language plpgsql as $$
 begin
@@ -22,110 +24,83 @@ begin
   execute 'set local role anon';
 end $$;
 
--- ── Organizaciones: A y C con el mismo titular; B, ajena ─────────────────────
-insert into organizaciones (nombre, paises) values ('Rec A', '{GT}'), ('Rec B', '{GT}'), ('Rec C', '{GT}');
-insert into organizacion_licencias (organizacion_id, fecha_inicio)
-select id, current_date from organizaciones where nombre like 'Rec %';
+create function pruebas.como_servicio() returns void language plpgsql as $$
+begin
+  execute 'reset role';
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  execute 'set local role service_role';
+end $$;
 
--- ── Cuentas (el trigger de alta crea cada perfil) ────────────────────────────
---   s1, s2 superadmins · sa superadmin y admin de A · ta titular de A y C · tb titular de B
---   aa admin de A · ca colaboradora de A · ci colaboradora inactiva de A · ac colaboradora de A y
---   admin de C · x admin de A y colaborador de B · cb colaboradora de B · p colaboradora de A con
---   una invitación pendiente de B · n sin acceso a nada
-insert into auth.users (instance_id, id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
-select '00000000-0000-0000-0000-000000000000', id, 'authenticated', 'authenticated', email, '{}', '{}', now(), now()
+-- ── Datos propios ─────────────────────────────────────────────────────────────
+insert into organizaciones (nombre, paises) values ('Rec Org', '{GT}');
+select set_config('t.org', (select id from organizaciones where nombre = 'Rec Org')::text, true);
+
+insert into auth.users (instance_id, id, aud, role, email, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+select '00000000-0000-0000-0000-000000000000', v.id, 'authenticated', 'authenticated', v.email, v.confirmado, v.app, '{}', now(), now()
   from (values
-    ('10000000-0000-4000-8000-000000000001'::uuid, 's1@rec.test'),
-    ('10000000-0000-4000-8000-000000000002'::uuid, 's2@rec.test'),
-    ('10000000-0000-4000-8000-000000000003'::uuid, 'sa@rec.test'),
-    ('10000000-0000-4000-8000-000000000004'::uuid, 'ta@rec.test'),
-    ('10000000-0000-4000-8000-000000000005'::uuid, 'tb@rec.test'),
-    ('10000000-0000-4000-8000-000000000006'::uuid, 'aa@rec.test'),
-    ('10000000-0000-4000-8000-000000000007'::uuid, 'ca@rec.test'),
-    ('10000000-0000-4000-8000-000000000008'::uuid, 'ci@rec.test'),
-    ('10000000-0000-4000-8000-000000000009'::uuid, 'ac@rec.test'),
-    ('10000000-0000-4000-8000-000000000010'::uuid, 'x@rec.test'),
-    ('10000000-0000-4000-8000-000000000011'::uuid, 'cb@rec.test'),
-    ('10000000-0000-4000-8000-000000000012'::uuid, 'p@rec.test'),
-    ('10000000-0000-4000-8000-000000000013'::uuid, 'n@rec.test')
-  ) as v (id, email);
+    ('50000000-0000-4000-8000-000000000001'::uuid, 'adm@rec.test', now(),
+      jsonb_build_object('role', 'ADMIN', 'titular', true, 'organizacion_id', current_setting('t.org')::bigint)),
+    ('50000000-0000-4000-8000-000000000002'::uuid, 'edu@rec.test', now(), '{}'::jsonb),
+    ('50000000-0000-4000-8000-000000000003'::uuid, 'fam@rec.test', now(), '{"origen":"hogar"}'::jsonb),
+    ('50000000-0000-4000-8000-000000000004'::uuid, 'med@rec.test', null::timestamptz, '{"origen":"hogar"}'::jsonb)
+  ) as v (id, email, confirmado, app);
+insert into educadores (nombre, correo, usuario_id, organizacion_id)
+values ('Edu', 'edu@rec.test', '50000000-0000-4000-8000-000000000002', current_setting('t.org')::bigint);
 
-update perfiles set superadmin = true where email in ('s1@rec.test', 's2@rec.test', 'sa@rec.test');
+-- ── El enlace del titular ya no existe ────────────────────────────────────────
+select hasnt_function('public', 'recuperacion_autorizar', array['text'], 'nadie genera ya un enlace de recuperación para otro: ni el titular ni soporte');
+select hasnt_function('public', 'educador_cuenta_para_codigo', array['text'], 'y recuperar la clave ya no es solo para educadores');
 
-insert into organizacion_administradores (organizacion_id, perfil_id, titular)
-select o.id, p.id, v.titular
-  from (values
-    ('Rec A', 'ta@rec.test', true), ('Rec C', 'ta@rec.test', true), ('Rec B', 'tb@rec.test', true),
-    ('Rec A', 'aa@rec.test', false), ('Rec A', 'sa@rec.test', false), ('Rec C', 'ac@rec.test', false),
-    ('Rec A', 'x@rec.test', false)
-  ) as v (org, email, titular)
-  join organizaciones o on o.nombre = v.org
-  join perfiles p on p.email = v.email;
-
-insert into organizacion_colaboradores (organizacion_id, perfil_id, activo)
-select o.id, p.id, v.activo
-  from (values
-    ('Rec A', 'ca@rec.test', true), ('Rec A', 'ci@rec.test', false),
-    ('Rec A', 'ac@rec.test', true), ('Rec B', 'x@rec.test', true),
-    ('Rec B', 'cb@rec.test', true), ('Rec A', 'p@rec.test', true)
-  ) as v (org, email, activo)
-  join organizaciones o on o.nombre = v.org
-  join perfiles p on p.email = v.email;
-
-insert into invitaciones (role, email, estado, expira_en, organizacion_id)
-select 'ADMIN', 'p@rec.test', 'PENDIENTE', now() + interval '7 days', id from organizaciones where nombre = 'Rec B';
-
--- ── Titular ───────────────────────────────────────────────────────────────────
-select pruebas.como('10000000-0000-4000-8000-000000000004');
-select is(recuperacion_autorizar('ca@rec.test'), 'ca@rec.test', 'titular: genera el enlace de una colaboradora de su organización');
-select is(recuperacion_autorizar('aa@rec.test'), 'aa@rec.test', 'titular: y de otro administrador');
-select is(recuperacion_autorizar('ci@rec.test'), 'ci@rec.test', 'titular: también de una colaboradora inactiva');
-select is(recuperacion_autorizar('ac@rec.test'), 'ac@rec.test', 'titular: y de alguien que está en dos organizaciones suyas');
-select is(recuperacion_autorizar('  CA@Rec.Test '), 'ca@rec.test', 'titular: el correo no distingue mayúsculas ni espacios');
-select throws_ok($$ select recuperacion_autorizar('x@rec.test') $$, '42501',
-  'Esa cuenta también tiene acceso a otra organización: el enlace lo genera soporte',
-  'titular: no, si la cuenta también está en otra organización');
-select throws_ok($$ select recuperacion_autorizar('p@rec.test') $$, '42501',
-  'Esa cuenta también tiene acceso a otra organización: el enlace lo genera soporte',
-  'titular: no, si tiene una invitación pendiente de otra');
-select throws_ok($$ select recuperacion_autorizar('cb@rec.test') $$, '42501', 'Esa cuenta no está en tu organización',
-  'titular: no, para una cuenta ajena');
-select throws_ok($$ select recuperacion_autorizar('n@rec.test') $$, '42501', 'Esa cuenta no está en tu organización',
-  'titular: no, para una cuenta sin acceso a nada');
-select throws_ok($$ select recuperacion_autorizar('nadie@rec.test') $$, '42501', 'Esa cuenta no está en tu organización',
-  'titular: una cuenta que no existe responde igual que una ajena');
-select throws_ok($$ select recuperacion_autorizar('sa@rec.test') $$, '42501',
-  'Esa cuenta es de soporte: el enlace lo genera otro superadmin', 'titular: no, para un superadmin de su organización');
-select throws_ok($$ select recuperacion_autorizar('ta@rec.test') $$, 'P0001', 'Tu contraseña se cambia desde tu perfil',
-  'titular: no, para sí mismo');
-
-reset role;
-update invitaciones set expira_en = now() - interval '1 day' where email = 'p@rec.test';
-select pruebas.como('10000000-0000-4000-8000-000000000004');
-select is(recuperacion_autorizar('p@rec.test'), 'p@rec.test', 'titular: una invitación vencida ya no cuenta');
-
--- ── Administrador que no es titular y colaboradora ────────────────────────────
-select pruebas.como('10000000-0000-4000-8000-000000000006');
-select throws_ok($$ select recuperacion_autorizar('ca@rec.test') $$, '42501',
-  'Este enlace lo genera el titular de la organización o soporte', 'admin no titular: no genera enlaces');
-select pruebas.como('10000000-0000-4000-8000-000000000007');
-select throws_ok($$ select recuperacion_autorizar('ci@rec.test') $$, '42501',
-  'Este enlace lo genera el titular de la organización o soporte', 'colaboradora: tampoco');
-
--- ── Superadmin (soporte) ──────────────────────────────────────────────────────
-select pruebas.como('10000000-0000-4000-8000-000000000001');
-select is(recuperacion_autorizar('x@rec.test'), 'x@rec.test', 'superadmin: genera el de alguien en dos organizaciones');
-select is(recuperacion_autorizar('cb@rec.test'), 'cb@rec.test', 'superadmin: y el de una colaboradora que no ve en Admin');
-select is(recuperacion_autorizar('ta@rec.test'), 'ta@rec.test', 'superadmin: y el de un titular');
-select is(recuperacion_autorizar('s2@rec.test'), 's2@rec.test', 'superadmin: y el de otro superadmin');
-select throws_ok($$ select recuperacion_autorizar('s1@rec.test') $$, 'P0001', 'Tu contraseña se cambia desde tu perfil',
-  'superadmin: no, para sí mismo');
-select throws_ok($$ select recuperacion_autorizar('nadie@rec.test') $$, 'P0001', 'No hay ninguna cuenta de Admin con ese correo',
-  'superadmin: avisa si el correo no tiene cuenta');
-
--- ── anon ──────────────────────────────────────────────────────────────────────
+-- ── Pedir el enlace es solo de la Edge Function ───────────────────────────────
 select pruebas.como_anon();
-select throws_ok($$ select recuperacion_autorizar('ca@rec.test') $$, '42501', null, 'anon: no puede llamarla');
+select throws_ok($$ select clave_enlace_nuevo('adm@rec.test') $$, '42501', null, 'anon no pregunta por un correo: solo la Edge Function');
+select throws_ok($$ select enlace_puede_salir('adm@rec.test') $$, '42501', null, 'ni cuenta envíos');
+select pruebas.como('50000000-0000-4000-8000-000000000001');
+select throws_ok($$ select clave_enlace_nuevo('edu@rec.test') $$, '42501', null, 'con cuenta tampoco: ni el titular averigua quién tiene cuenta');
+
+-- ── A quién le sale: a cualquier cuenta, sea de Admin, de un educador o de una familia ──
+select pruebas.como_servicio();
+select is(clave_enlace_nuevo('adm@rec.test'), '{"existe": true, "espera": false}'::jsonb, 'a quien administra una organización');
+select is(clave_enlace_nuevo(' EDU@Rec.Test '), '{"existe": true, "espera": false}'::jsonb, 'a una educadora (el correo no distingue mayúsculas ni espacios)');
+select is(clave_enlace_nuevo('fam@rec.test'), '{"existe": true, "espera": false}'::jsonb, 'y a una familia: es la misma clave en las tres apps');
+select is(clave_enlace_nuevo('nadie@rec.test'), '{"existe": false, "espera": false}'::jsonb, 'a un correo sin cuenta no se le manda nada');
+select is(clave_enlace_nuevo('med@rec.test'), '{"existe": false, "espera": false}'::jsonb,
+  'ni a quien dejó su cuenta del hogar a medio crear: su enlace es el de crearla');
+reset role;
+select is((select count(*)::int from enlaces_de_correo where correo in ('nadie@rec.test', 'med@rec.test')), 0,
+  'y a esos correos no se les cuenta ningún envío');
+
+-- ── Cuándo: un minuto entre dos y 5 por hora, sin bloquear la cuenta ──────────
+select pruebas.como_servicio();
+select is(clave_enlace_nuevo('adm@rec.test'), '{"existe": true, "espera": true}'::jsonb, 'otro antes de un minuto no sale');
+reset role;
+update enlaces_de_correo set ultimo = now() - interval '2 minutes' where correo = 'adm@rec.test';
+select pruebas.como_servicio();
+select is(clave_enlace_nuevo('adm@rec.test')->>'espera', 'false', 'pasado el minuto, sí');
+reset role;
+update enlaces_de_correo set ultimo = now() - interval '2 minutes', enviados = 5 where correo = 'adm@rec.test';
+select pruebas.como_servicio();
+select is(clave_enlace_nuevo('adm@rec.test')->>'espera', 'true', 'pero no más de 5 por hora a un correo');
+reset role;
+update enlaces_de_correo set desde = now() - interval '61 minutes' where correo = 'adm@rec.test';
+select pruebas.como_servicio();
+select is(clave_enlace_nuevo('adm@rec.test')->>'espera', 'false', 'pasada la hora, vuelve a salir');
+reset role;
+select is((select enviados from enlaces_de_correo where correo = 'adm@rec.test'), 1, 'y la cuenta de envíos empieza otra vez');
+
+-- ── El mismo conteo para el enlace de la cuenta del hogar ─────────────────────
+select pruebas.como_servicio();
+select is(hogar_enlace_nuevo('fam@rec.test')->>'error', 'espera', 'quien acaba de pedir uno para su clave no recibe otro desde el hogar');
+select is(hogar_enlace_nuevo('med@rec.test'), '{"ok": true, "existe": true, "tiene_pin": false}'::jsonb,
+  'la cuenta a medio crear sí recibe el suyo, el de crearla');
+select is(hogar_enlace_nuevo('med@rec.test')->>'error', 'espera', 'y otro antes de un minuto, no');
+select is(hogar_enlace_nuevo('no-es-correo')->>'error', 'correo', 'un correo mal escrito no cuenta');
+
+-- ── Que le pidan enlaces no le cierra la cuenta a nadie ───────────────────────
+select pruebas.como('50000000-0000-4000-8000-000000000002');
+select is(educador_sesion()->>'correo', 'edu@rec.test', 'la educadora sigue entrando con su clave de siempre');
+select pruebas.como('50000000-0000-4000-8000-000000000003');
+select is(jsonb_array_length(hogar_perfiles()), 0, 'y la familia también');
 
 select * from finish();
 rollback;

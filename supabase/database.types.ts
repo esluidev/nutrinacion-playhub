@@ -6,20 +6,7 @@ export type Database = {
   
   "public": {
           Tables: {
-            "codigos_de_correo": {
-                  Row: {
-                    "correo": string,"desde": string,"enviados": number,"ultimo": string
-                  }
-                  Insert: {
-                    "correo": string,"desde": string,"enviados": number,"ultimo": string
-                  }
-                  Update: {
-                    "correo"?: string,"desde"?: string,"enviados"?: number,"ultimo"?: string
-                  }
-                  Relationships: [
-                    
-                  ]
-                },"comunidades": {
+            "comunidades": {
                   Row: {
                     "created_at": string,"id": number,"nombre": string,"organizacion_id": number
                   }
@@ -125,6 +112,19 @@ isOneToOne: false
       referencedRelation: "paises"
       referencedColumns: ["codigo"]
     }
+                  ]
+                },"enlaces_de_correo": {
+                  Row: {
+                    "correo": string,"desde": string,"enviados": number,"ultimo": string
+                  }
+                  Insert: {
+                    "correo": string,"desde": string,"enviados": number,"ultimo": string
+                  }
+                  Update: {
+                    "correo"?: string,"desde"?: string,"enviados"?: number,"ultimo"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"grupos_audiencia": {
                   Row: {
@@ -667,7 +667,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "conexion_aprobar":
+            "clave_enlace_nuevo":
+{ Args: { "p_correo": string }; Returns: Json
+                           },
+"conexion_aprobar":
 { Args: { "p_codigo": string,"p_dispositivos"?: (string)[],"p_llave": string }; Returns: Json
                            },
 "conexion_codigo_nuevo":
@@ -731,9 +734,6 @@ isOneToOne: false
       } },
 "educador_crear_acceso":
 { Args: { "p_educador_id": number }; Returns: Json
-                           },
-"educador_cuenta_para_codigo":
-{ Args: { "p_correo": string }; Returns: Json
                            },
 "educador_de_acceso":
 { Args: { "p_token": string }; Returns: {
@@ -807,6 +807,9 @@ isOneToOne: false
 "enfoques_de_categoria":
 { Args: { "p_categoria": Database["public"]['Enums']["categoria_storyboard"],"p_enfoques": (Database["public"]['Enums']["enfoque_salud"])[] }; Returns: boolean
                            },
+"enlace_puede_salir":
+{ Args: { "p_correo": string }; Returns: boolean
+                           },
 "es_superadmin":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
@@ -819,11 +822,11 @@ isOneToOne: false
 "hogar_catalogo":
 { Args: { "p_pais": string }; Returns: Json
                            },
-"hogar_codigo_nuevo":
-{ Args: { "p_correo": string }; Returns: Json
-                           },
 "hogar_eliminar_cuenta":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"hogar_enlace_nuevo":
+{ Args: { "p_correo": string }; Returns: Json
                            },
 "hogar_guardar_perfiles":
 { Args: { "p_perfiles": Json }; Returns: Json
@@ -891,9 +894,6 @@ isOneToOne: false
                            },
 "publicar_storyboard_hogar":
 { Args: { "p_clave": string,"p_hogar": boolean }; Returns: undefined
-                           },
-"recuperacion_autorizar":
-{ Args: { "p_email": string }; Returns: string
                            },
 "reporte_talleres":
 { Args: { "p_comunidad_id"?: number,"p_desde": string,"p_grupo_audiencia_id"?: number,"p_hasta": string,"p_lugar_id"?: number,"p_organizacion_id": number,"p_programa_id"?: number }; Returns: Json

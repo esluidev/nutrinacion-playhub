@@ -17,7 +17,7 @@ Qué se ejecuta en producción, qué es solo para local y con qué usuarios se p
 | `0007_catalogo_desde_player.sql` | Registrar y publicar storyboards desde Player |
 | `0008_storage.sql` | Bucket de audios de narración |
 | `0009_tareas.sql` | Tarea horaria que finaliza los workshops vencidos (pg_cron) |
-| `0010_recuperacion.sql` | Quién genera el enlace para recuperar el acceso a Admin |
+| `0010_recuperacion.sql` | Quién generaba el enlace para recuperar el acceso a Admin (se quitó en `0021`) |
 | `0011_correo_invitaciones.sql` | El estado del correo de cada invitación (cuándo salió o por qué no) |
 | `0012_baja_de_educadores.sql` | La baja de un educador es lógica y de los administradores: sin borrado por la API; la baja lo saca de sus grupos |
 | `0013_enlace_de_acceso_educadores.sql` | El acceso del educador a Educators es un enlace, como las invitaciones (sin código de activación) |
@@ -27,13 +27,14 @@ Qué se ejecuta en producción, qué es solo para local y con qué usuarios se p
 | `0017_telefonos_del_administrador.sql` | Teléfono móvil y de oficina en el perfil; el titular edita los perfiles de sus administradores; Platform los ve |
 | `0018_cuenta_del_hogar.sql` | La cuenta opcional del adulto en la app del hogar: correo y PIN (el correo se confirma con un código), sus sesiones y los perfiles de sus niños |
 | `0019_cuentas_de_educadores.sql` | El educador tiene una cuenta de Supabase Auth (correo y PIN de 6 dígitos) y entra a cada organización por invitación; sin PIN ni sesiones propias y sin bloqueo por intentos |
-| `0020_cuenta_del_hogar_en_auth.sql` | La cuenta del adulto en la app del hogar es una cuenta de Supabase Auth (correo, código que llega al correo y PIN); sin PIN ni sesiones propias y sin bloqueo. La base solo guarda sus perfiles |
+| `0020_cuenta_del_hogar_en_auth.sql` | La cuenta del adulto en la app del hogar es una cuenta de Supabase Auth (correo, un enlace que llega al correo y su clave); sin PIN ni sesiones propias y sin bloqueo. La base solo guarda sus perfiles |
+| `0021_olvide_mi_clave.sql` | «Olvidé mi clave» con un enlace al correo en las tres apps públicas (y el de crear la cuenta del hogar, que era un código); se quita el enlace de recuperación que generaban el titular y soporte |
 
 Se aplican en un **proyecto nuevo y vacío**:
 
 ```bash
 supabase link --project-ref <ref-del-proyecto-nuevo>
-supabase db push --dry-run   # debe listar 0001 a 0020
+supabase db push --dry-run   # debe listar 0001 a 0021
 supabase db push
 ```
 
@@ -46,17 +47,18 @@ supabase db push
 
 ### Después de las migraciones
 
-1. **Edge Functions:** `supabase functions deploy canjear-invitacion enlace-recuperacion enviar-invitacion enviar-acceso-educador crear-cuenta-educador enviar-codigo-pin enviar-codigo-hogar`.
+1. **Edge Functions:** `supabase functions deploy canjear-invitacion enviar-invitacion enviar-acceso-educador crear-cuenta-educador enviar-enlace-clave enviar-enlace-hogar`. Si siguen desplegadas `enlace-recuperacion`, `enviar-codigo-pin`, `enviar-codigo-clave` o `enviar-codigo-hogar`, se borran.
    - `enviar-acceso-educador` manda la invitación del educador (0013, 0019); usa los mismos secretos que `enviar-invitacion`.
    - `crear-cuenta-educador` crea la cuenta del educador que acepta su invitación sin tener una, con el PIN que eligió (0019). No manda correo.
-   - `enviar-codigo-pin` manda el código de 6 dígitos para elegir un PIN nuevo (0019), con los mismos secretos.
-   - `enviar-codigo-hogar` manda el código de 6 dígitos de la cuenta del hogar (0020) y, si el correo no tiene cuenta, la crea sin confirmar; con los mismos secretos.
+   - `enviar-enlace-clave` manda el enlace de «Olvidé mi clave» (0021) de Admin y de Educators, a `/clave` de la app que lo pide, con los mismos secretos.
+   - `enviar-enlace-hogar` manda el enlace de la cuenta del hogar (0020, 0021), a `/cuenta/clave`, y, si el correo no tiene cuenta, la crea sin confirmar; con los mismos secretos.
+   - Las dos arman el enlace con la dirección de la app que está en `configuraciones` (`admin_url`, `educators_url`, `home_url`): sin ellas, el correo no sale.
    - `enviar-invitacion` manda las invitaciones por correo ([decisión 012](../docs/decisions/012-invitaciones-por-correo.md)) y necesita `supabase secrets set RESEND_API_KEY=<key>`. El remitente es `hello@nutrinacion.com`: verifica `nutrinacion.com` en Resend o fija otro con `supabase secrets set RESEND_FROM=…`.
    - Las otras dos no necesitan secretos.
 2. **Auth:**
-   - *URL Configuration → Site URL* = la URL de Admin. La recuperación no necesita *Redirect URLs*: el enlace va directo a `/restablecer` de Admin.
-   - *Email → Email OTP Expiration* = `86400`: lo que dura el enlace de recuperación (24 h), como en `config.toml`.
-   - *Email → Minimum password length* = `6` y ningún carácter obligatorio, como en `config.toml`: el PIN de 6 dígitos de un educador es la contraseña de su cuenta (0019). El código para un PIN nuevo dura lo mismo que el enlace de recuperación.
+   - *URL Configuration → Site URL* = la URL de Admin. La recuperación no usa los enlaces de Supabase ni *Redirect URLs*: el enlace lo arma la Edge Function con la dirección de la app y la app lo canjea (`verifyOtp` con `token_hash`).
+   - *Email → Email OTP Expiration* = `900`: lo que dura el enlace de «Olvidé mi clave» y el de crear la cuenta del hogar (15 minutos), como en `config.toml`.
+   - *Email → Minimum password length* = `6` y ningún carácter obligatorio, como en `config.toml`: la clave de una cuenta puede ser un PIN de 6 dígitos (0019, 0021).
    - Los límites de intentos son los de Supabase Auth (*Rate Limits*), por conexión; no hay bloqueo de cuentas ([decisión 014](../docs/decisions/014-educadores-con-cuenta-y-por-invitacion.md)).
 3. **Configuración:** las direcciones de las apps vienen con las de desarrollo (`localhost`); en producción se cambian aquí y nada más, sin recompilar ninguna app: `update configuraciones set valor = 'https://<admin>' where clave = 'admin_url';`, y lo mismo con `player_url` y `educators_url`. Con ellas, Admin y Educators abren el runner, el QR del taller lleva a Player, Player deja que Admin y Educators lo incrusten, y los correos de invitación y de acceso llevan sus enlaces. Se leen sin cuenta: nunca pongas un secreto en `configuraciones`.
 4. **El primer superadmin:**
@@ -81,7 +83,7 @@ Después, los pasos de [Después de las migraciones](#después-de-las-migracione
 
 1. **Edge Functions:** `supabase start` ya las sirve. Una función nueva o un cambio de `config.toml` se toman al reiniciar con `supabase stop && supabase start`, que conserva los datos.
    - **Correo de las invitaciones:** pega tu key de Resend en `supabase/.env` (`RESEND_API_KEY=`, fuera de Git; plantilla en `supabase/.env.example`) y reinicia. Sin dominio verificado, pon también `RESEND_FROM=onboarding@resend.dev`: Resend solo enviará al correo de tu cuenta. Sin key, la invitación se crea igual y Admin avisa de que el correo no salió; el enlace se copia.
-2. **Auth:** `config.toml` ya tiene la URL de Admin (`localhost:3000`) y el enlace de recuperación de 24 h.
+2. **Auth:** `config.toml` ya tiene la URL de Admin (`localhost:3000`), la contraseña mínima de 6 y el enlace de 15 minutos.
 3. **Configuración:** las direcciones de las apps (`configuraciones`) ya vienen con las de este equipo (`localhost:3000`, `3001` y `3002`). No hay que tocar nada.
 4. **El primer superadmin:** en Studio, *Authentication → Add user* con correo, contraseña y *Auto Confirm User*; después, `update perfiles set superadmin = true where email = '<correo>';`.
 5. **pg_cron:** ya está activo en local.
