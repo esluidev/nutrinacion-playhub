@@ -150,10 +150,10 @@ select is(disponible_para_organizacion(current_setting('t.sb_soda')::bigint, cur
 -- ── Países e idiomas en uso ───────────────────────────────────────────────────
 -- Centro programa el agua en inglés, con María, y lo publica.
 select pruebas.como('40000000-0000-4000-8000-000000000002');
-insert into workshops (titulo, fecha, hora_inicio, idioma_contenido, storyboard_id, organizacion_id, lugar_id, grupo_audiencia_id)
-values ('Agua en inglés', current_date + 3, '09:00', 'en', current_setting('t.sb_agua')::bigint, current_setting('t.centro')::bigint,
+insert into workshops (titulo, fecha_inicio, fecha_fin, hora_inicio, idioma_contenido, storyboard_id, organizacion_id, lugar_id, grupo_audiencia_id)
+values ('Agua en inglés', current_date + 3, current_date + 3, '09:00', 'en', current_setting('t.sb_agua')::bigint, current_setting('t.centro')::bigint,
         current_setting('t.sede')::bigint, (select id from grupos_audiencia where nombre = 'Cat 1.º A'));
-insert into workshop_educadores (workshop_id, educador_id)
+insert into workshop_asignaciones (workshop_id, educador_id)
 values ((select id from workshops where titulo = 'Agua en inglés'), current_setting('t.maria')::bigint);
 update workshops set estado = 'PUBLICADO' where titulo = 'Agua en inglés';
 
@@ -169,8 +169,8 @@ select throws_ok(format($$ select publicar_storyboard(%L, 'REGISTRADO', '{SV}') 
 select lives_ok(format($$ select publicar_storyboard(%L, 'ARCHIVADO', '{SV}') $$, current_setting('t.clave')), 'se archiva');
 select pruebas.como('40000000-0000-4000-8000-000000000002');
 select throws_ok(
-  $$ insert into workshops (fecha, hora_inicio, idioma_contenido, storyboard_id, organizacion_id)
-     values (current_date + 9, '09:00', 'es', current_setting('t.sb_agua')::bigint, current_setting('t.centro')::bigint) $$,
+  $$ insert into workshops (fecha_inicio, fecha_fin, hora_inicio, idioma_contenido, storyboard_id, organizacion_id)
+     values (current_date + 9,current_date + 9, '09:00', 'es', current_setting('t.sb_agua')::bigint, current_setting('t.centro')::bigint) $$,
   'P0001', null, 'y ya no se programa');
 select is((select estado::text from workshops where titulo = 'Agua en inglés'), 'PUBLICADO', 'lo ya programado se conserva');
 
@@ -190,7 +190,7 @@ select lives_ok(format($$ insert into jornadas (nombre, lugar_id, fecha_inicio, 
 select throws_ok(format($$ insert into jornadas (nombre, lugar_id, fecha_inicio, fecha_fin, organizacion_id) values ('Ajena', %s, current_date, current_date, %s) $$,
                         current_setting('t.colegio_norte'), current_setting('t.norte')), '42501', null, 'pero no de otra organización');
 select throws_ok(
-  format($$ insert into workshops (fecha, idioma_contenido, storyboard_id, organizacion_id, jornada_id) values (current_date, 'es', %s, %s, %s) $$,
+  format($$ insert into workshops (fecha_inicio, fecha_fin, idioma_contenido, storyboard_id, organizacion_id, jornada_id) values (current_date,current_date, 'es', %s, %s, %s) $$,
          current_setting('t.sb_huevo'), current_setting('t.centro'), current_setting('t.jornada_norte')),
   'P0001', null, 'un workshop no puede ir en la jornada de otra organización');
 
@@ -201,11 +201,11 @@ select lives_ok(format($$ update jornadas set lugar_id = %s where id = %s $$, cu
 
 -- Un workshop dentro de una jornada cae en sus días.
 select throws_ok(
-  format($$ insert into workshops (fecha, idioma_contenido, storyboard_id, organizacion_id, jornada_id) values (current_date + 20, 'es', %s, %s, %s) $$,
+  format($$ insert into workshops (fecha_inicio, fecha_fin, idioma_contenido, storyboard_id, organizacion_id, jornada_id) values (current_date + 20,current_date + 20, 'es', %s, %s, %s) $$,
          current_setting('t.sb_huevo'), current_setting('t.centro'), current_setting('t.jornada')),
   'P0001', null, 'un workshop con fecha fuera de los días de su jornada se rechaza');
 select lives_ok(
-  format($$ insert into workshops (titulo, fecha, idioma_contenido, storyboard_id, organizacion_id, jornada_id) values ('Cat dentro', current_date + 11, 'es', %s, %s, %s) $$,
+  format($$ insert into workshops (titulo, fecha_inicio, fecha_fin, idioma_contenido, storyboard_id, organizacion_id, jornada_id) values ('Cat dentro', current_date + 11, current_date + 11, 'es', %s, %s, %s) $$,
          current_setting('t.sb_huevo'), current_setting('t.centro'), current_setting('t.jornada')),
   'uno dentro de sus días, sí');
 select lives_ok(
@@ -216,7 +216,7 @@ select throws_ok(format($$ update jornadas set fecha_inicio = current_date + 12,
   'P0001', null, 'la jornada no cambia de días si deja fuera a un workshop suyo');
 select lives_ok(format($$ update jornadas set fecha_inicio = current_date + 10, fecha_fin = current_date + 14 where id = %s $$, current_setting('t.jornada')),
   'si todos siguen dentro, sí');
-select throws_ok($$ update workshops set fecha = current_date + 15 where titulo = 'Cat dentro' $$,
+select throws_ok($$ update workshops set fecha_inicio = current_date + 15, fecha_fin = current_date + 15 where titulo = 'Cat dentro' $$,
   'P0001', null, 'ni el workshop se mueve a un día fuera de su jornada');
 update workshops set estado = 'ARCHIVADO' where titulo = 'Cat dentro';
 select lives_ok(format($$ update jornadas set fecha_inicio = current_date + 12, fecha_fin = current_date + 14 where id = %s $$, current_setting('t.jornada')),
@@ -226,8 +226,8 @@ select lives_ok(format($$ update jornadas set fecha_inicio = current_date + 12, 
 insert into jornadas (nombre, lugar_id, fecha_inicio, fecha_fin, organizacion_id)
 values ('Cat Efímera', current_setting('t.patio')::bigint, current_date + 30, current_date + 31, current_setting('t.centro')::bigint);
 select set_config('t.efimera', (select id from jornadas where nombre = 'Cat Efímera')::text, true);
-insert into workshops (titulo, fecha, idioma_contenido, storyboard_id, organizacion_id, jornada_id)
-select t, current_date + 30, 'es', current_setting('t.sb_huevo')::bigint, current_setting('t.centro')::bigint, current_setting('t.efimera')::bigint
+insert into workshops (titulo, fecha_inicio, fecha_fin, idioma_contenido, storyboard_id, organizacion_id, jornada_id)
+select t, current_date + 30, current_date + 30, 'es', current_setting('t.sb_huevo')::bigint, current_setting('t.centro')::bigint, current_setting('t.efimera')::bigint
   from unnest(array['Cat Efímera 1', 'Cat Efímera 2']) t;
 delete from workshops where titulo = 'Cat Efímera 1';
 select is((select count(*)::int from jornadas where id = current_setting('t.efimera')::bigint), 1,

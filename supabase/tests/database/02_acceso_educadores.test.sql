@@ -84,26 +84,35 @@ values ('Acceso Jornada', (select id from lugares where nombre = 'Acceso Sede ce
         current_setting('t.centro')::bigint);
 select set_config('t.jornada', (select id from jornadas where nombre = 'Acceso Jornada')::text, true);
 
--- Un workshop publicado (devuelve su id); con feedback, queda finalizado.
+-- Un workshop publicado (devuelve su id); con feedback, queda finalizado. Cada uno del mismo educador, una hora más
+-- tarde: nadie tiene dos asignaciones que se crucen (tarea 028).
 create function pruebas.workshop(p_dias int, p_org bigint, p_educador bigint, p_jornada bigint default null, p_feedback boolean default false)
 returns bigint language plpgsql as $$
 declare v_w bigint; v_a bigint;
 begin
-  insert into workshops (fecha, hora_inicio, hora_fin, espacio, idioma_contenido, storyboard_id, organizacion_id, jornada_id,
+  insert into workshops (fecha_inicio, fecha_fin, hora_inicio, hora_fin, espacio, idioma_contenido, storyboard_id, organizacion_id, jornada_id,
                          lugar_id, grupo_audiencia_id)
-  values (current_date + p_dias, '09:00', '09:30', 'Aula', 'es', current_setting('t.sb')::bigint, p_org, p_jornada,
+  values (current_date + p_dias, current_date + p_dias,
+          time '07:00' + make_interval(hours => (select count(*) from workshop_asignaciones where educador_id = p_educador)::int),
+          time '07:30' + make_interval(hours => (select count(*) from workshop_asignaciones where educador_id = p_educador)::int),
+          'Aula', 'es', current_setting('t.sb')::bigint, p_org, p_jornada,
           (select id from lugares where organizacion_id = p_org), (select id from grupos_audiencia where organizacion_id = p_org and not abierto))
   returning id into v_w;
-  insert into workshop_educadores (workshop_id, educador_id) values (v_w, p_educador) returning id into v_a;
+  insert into workshop_asignaciones (workshop_id, educador_id) values (v_w, p_educador) returning id into v_a;
   update workshops set estado = 'PUBLICADO' where id = v_w;
   if p_feedback then
-    update workshop_educadores set iniciado_en = now() - interval '1 day', estado = 'EN_CURSO' where id = v_a;
-    insert into workshop_feedback (workshop_educador_id, calificacion, asistentes_reales, asistentes_ninas, asistentes_ninos,
+    update workshop_asignaciones set iniciado_en = now() - interval '1 day', estado = 'EN_CURSO' where id = v_a;
+    insert into workshop_feedback (workshop_asignacion_id, calificacion, asistentes_reales, asistentes_ninas, asistentes_ninos,
                                    participacion_grupo, claridad_contenido)
     values (v_a, 5, 20, 11, 9, 'ALTA', 'CLARA');
   end if;
   return v_w;
 end $$;
+
+-- La asignación (única) de un taller: lo que Educators recibe y manda.
+create function pruebas.asig(p_clave text) returns bigint language sql security definer as $$
+  select id from workshop_asignaciones where workshop_id = current_setting(p_clave)::bigint order by id limit 1
+$$;
 
 -- María: dos ya dados con su feedback, uno pasado sin cerrar, dos hoy, uno por venir, uno
 -- cancelado y un borrador (que no ve). Pedro: uno hoy en Norte.
@@ -116,8 +125,8 @@ select pruebas.workshop(0, current_setting('t.centro')::bigint, current_setting(
 select pruebas.workshop(4, current_setting('t.centro')::bigint, current_setting('t.maria')::bigint, current_setting('t.jornada')::bigint);
 select set_config('t.cancelado', pruebas.workshop(5, current_setting('t.centro')::bigint, current_setting('t.maria')::bigint)::text, true);
 update workshops set estado = 'CANCELADO', motivo_cancelacion = 'Feriado escolar' where id = current_setting('t.cancelado')::bigint;
-insert into workshops (fecha, idioma_contenido, storyboard_id, organizacion_id)
-values (current_date + 20, 'es', current_setting('t.sb')::bigint, current_setting('t.centro')::bigint);
+insert into workshops (fecha_inicio, fecha_fin, idioma_contenido, storyboard_id, organizacion_id)
+values (current_date + 20,current_date + 20, 'es', current_setting('t.sb')::bigint, current_setting('t.centro')::bigint);
 select set_config('t.taller_pedro', pruebas.workshop(0, current_setting('t.norte')::bigint, current_setting('t.pedro')::bigint)::text, true);
 -- El título que escribió la organización (0016); los demás no tienen.
 update workshops set titulo = 'El huevo en el desayuno' where id = current_setting('t.hoy')::bigint;
@@ -181,23 +190,23 @@ select is(
   4, 'y de qué jornada, si es parte de una');
 select is(
   (select t->'jornada'->>'nombre' || ' ' || (t->'jornada'->>'fecha_inicio') from jsonb_array_elements(educador_workshops()) t
-    where t->>'id' = current_setting('t.hoy')),
+    where t->>'taller' = current_setting('t.hoy')),
   'Acceso Jornada ' || (current_date - 3)::text, 'con su nombre y sus fechas');
 select is(
   (select t->>'titulo' from jsonb_array_elements(educador_workshops()) t
-    where t->>'id' = current_setting('t.hoy')),
+    where t->>'taller' = current_setting('t.hoy')),
   'El huevo en el desayuno', 'trae el título que le puso la organización');
 select is(
   (select t->'storyboard'->>'clave' from jsonb_array_elements(educador_workshops()) t
-    where t->>'id' = current_setting('t.hoy')),
+    where t->>'taller' = current_setting('t.hoy')),
   'b0000000-0000-4000-8000-000000000001', 'y la clave de su storyboard, con la que se abre el runner');
 select is(
   (select concat_ws(' | ', t->'jornada'->>'ubicacion', t->>'lugar', t->>'grupo', t->>'grupoAbierto')
-     from jsonb_array_elements(educador_workshops()) t where t->>'id' = current_setting('t.hoy')),
+     from jsonb_array_elements(educador_workshops()) t where t->>'taller' = current_setting('t.hoy')),
   'Acceso Sede central | Aula | Acceso 2.º B | false', 'dentro de una jornada: el lugar de la jornada, el espacio del taller y el grupo (tarea 021)');
 select is(
   (select t->>'lugar' from jsonb_array_elements(educador_workshops()) t
-    where t->>'id' = current_setting('t.ayer')),
+    where t->>'taller' = current_setting('t.ayer')),
   'Acceso Sede central · Aula', 'suelto: el lugar y su espacio');
 select is(
   (select count(*)::int from jsonb_array_elements(educador_workshops()) t where t->'titulo' = 'null'),
@@ -215,73 +224,73 @@ select is(
 select is(jsonb_array_length(educador_workshops(current_date, current_date)), 2,
   'filtra por rango de fechas');
 
-select is((select count(*)::int from jsonb_object_keys(educador_guia(current_setting('t.hoy')::bigint))), 4,
+select is((select count(*)::int from jsonb_object_keys(educador_guia(pruebas.asig('t.hoy')))), 4,
   'la guía trae sus 4 escenas');
-select is(educador_guia(current_setting('t.hoy')::bigint)->'bienvenida'->>'verb', 'Situar',
+select is(educador_guia(pruebas.asig('t.hoy'))->'bienvenida'->>'verb', 'Situar',
   'con las claves del contrato del runner');
-select is(educador_guia(current_setting('t.hoy')::bigint)->'descubrimiento'->>'order', '3',
+select is(educador_guia(pruebas.asig('t.hoy'))->'descubrimiento'->>'order', '3',
   'y el orden de cada escena, para mostrarla en la ficha (0015)');
-select is(educador_guia(current_setting('t.hoy')::bigint)->'origen'->>'title', 'origen',
+select is(educador_guia(pruebas.asig('t.hoy'))->'origen'->>'title', 'origen',
   'y su título en el idioma del taller');
 select throws_ok(
-  format('select educador_guia(%s)', current_setting('t.taller_pedro')),
+  format('select educador_guia(%s)', pruebas.asig('t.taller_pedro')),
   '42501', null, 'no puede leer la guía de un workshop que no es suyo');
 select throws_ok(
-  format('select educador_iniciar(%s)', current_setting('t.cancelado')),
+  format('select educador_iniciar(%s)', pruebas.asig('t.cancelado')),
   '42501', null, 'no puede empezar un workshop cancelado');
 
 -- ── Ejecución y feedback ──────────────────────────────────────────────────────
-select lives_ok(format('select educador_iniciar(%s)', current_setting('t.hoy')),
+select lives_ok(format('select educador_iniciar(%s)', pruebas.asig('t.hoy')),
   'el runner dijo «listo»: empieza');
-select is((select count(*)::int from workshop_educadores), 0, 'la cuenta de un educador no lee asignaciones directamente: todo va por las funciones');
+select is((select count(*)::int from workshop_asignaciones), 0, 'la cuenta de un educador no lee asignaciones directamente: todo va por las funciones');
 reset role;
-select is((select estado::text from workshop_educadores we where we.workshop_id = current_setting('t.hoy')::bigint
+select is((select estado::text from workshop_asignaciones we where we.workshop_id = current_setting('t.hoy')::bigint
               and we.educador_id = current_setting('t.maria')::bigint), 'EN_CURSO', 'la asignación queda en curso');
 select pruebas.como('30000000-0000-4000-8000-000000000011');
 select is(
-  educador_guardar_feedback(current_setting('t.hoy')::bigint,
+  educador_guardar_feedback(pruebas.asig('t.hoy'),
     '{"calificacion": 4, "asistentes": 22, "ninas": 12, "participacion": "alta", "claridad": "clara", "costo": "", "faltoMaterial": "Láminas"}'),
   '{"calificacion": 4, "asistentes": 22, "ninas": 12, "ninos": 10, "participacion": "alta", "claridad": "clara", "costo": "", "faltoMaterial": "Láminas", "dispositivos": null}'::jsonb,
   'guarda el feedback del grupo; con las niñas, los niños son el resto');
 reset role;
-select is((select estado::text from workshop_educadores we where we.workshop_id = current_setting('t.hoy')::bigint
+select is((select estado::text from workshop_asignaciones we where we.workshop_id = current_setting('t.hoy')::bigint
               and we.educador_id = current_setting('t.maria')::bigint), 'COMPLETADO', 'con el feedback, la asignación queda completada');
 select is((select estado::text from workshops where id = current_setting('t.hoy')::bigint), 'FINALIZADO',
   'y el workshop, finalizado (era su única educadora)');
 select pruebas.como('30000000-0000-4000-8000-000000000011');
 select throws_ok(
-  format('select educador_guardar_feedback(%s, %L)', current_setting('t.hoy'),
+  format('select educador_guardar_feedback(%s, %L)', pruebas.asig('t.hoy'),
          '{"calificacion": 9, "asistentes": 22, "ninas": 12, "participacion": "alta", "claridad": "clara"}'),
   '23514', null, 'puede corregir el feedback ya finalizado, pero con una calificación de 1 a 5');
 select is(
-  educador_guardar_feedback(current_setting('t.hoy')::bigint,
+  educador_guardar_feedback(pruebas.asig('t.hoy'),
     '{"calificacion": 4, "asistentes": 22, "participacion": "alta", "claridad": "clara"}')->>'ninas',
   null, 'en un grupo cerrado, las niñas y los niños son opcionales: basta el total');
 select is(
-  educador_guardar_feedback(current_setting('t.hoy')::bigint,
+  educador_guardar_feedback(pruebas.asig('t.hoy'),
     '{"calificacion": 4, "asistentes": 22, "ninos": 10, "participacion": "alta", "claridad": "clara"}')->>'ninas',
   '12', 'y con los niños, las niñas son el resto');
 select throws_ok(
-  format('select educador_guardar_feedback(%s, %L)', current_setting('t.hoy'),
+  format('select educador_guardar_feedback(%s, %L)', pruebas.asig('t.hoy'),
          '{"calificacion": 4, "asistentes": 22, "ninas": 12, "ninos": 9, "participacion": "alta", "claridad": "clara"}'),
   '23514', null, 'ni con niñas y niños que no suman el total');
 reset role;
 update grupos_audiencia set abierto = true where nombre = 'Acceso 2.º B';
 select pruebas.como('30000000-0000-4000-8000-000000000011');
 select is(
-  educador_guardar_feedback(current_setting('t.hoy')::bigint,
+  educador_guardar_feedback(pruebas.asig('t.hoy'),
     '{"calificacion": 4, "asistentes": 150, "participacion": "alta", "claridad": "clara", "dispositivos": 9}')->>'asistentes',
   '150', 'en un grupo abierto basta el total');
 select is((select (t->'cierre'->>'dispositivos')::int from jsonb_array_elements(educador_workshops()) t
-            where t->>'id' = current_setting('t.hoy')), 9,
+            where t->>'taller' = current_setting('t.hoy')), 9,
   'el educador anota en el cierre cuántos dispositivos se unieron');
 select throws_ok(
-  format('select educador_guardar_feedback(%s, %L)', current_setting('t.hoy'),
+  format('select educador_guardar_feedback(%s, %L)', pruebas.asig('t.hoy'),
          '{"calificacion": 4, "asistentes": 150, "participacion": "alta", "claridad": "clara", "dispositivos": -1}'),
   '23514', null, 'nunca un número negativo');
 reset role;
 update grupos_audiencia set abierto = false where nombre = 'Acceso 2.º B';
-select is((select dispositivos_unidos from workshop_educadores where workshop_id = current_setting('t.hoy')::bigint), 9,
+select is((select dispositivos_unidos from workshop_asignaciones where workshop_id = current_setting('t.hoy')::bigint), 9,
   'y quedan con la ejecución');
 select pruebas.como('30000000-0000-4000-8000-000000000011');
 
@@ -293,7 +302,7 @@ select set_config('t.maria_norte', (select id from educadores where correo = 'ma
 select set_config('t.inv_norte', educador_crear_acceso(current_setting('t.maria_norte')::bigint)->>'token', true);
 select is(length(current_setting('t.inv_norte')), 48, 'quien opera Norte crea la invitación de su educadora');
 reset role;
-insert into workshop_educadores (workshop_id, educador_id) values (current_setting('t.taller_pedro')::bigint, current_setting('t.maria_norte')::bigint);
+insert into workshop_asignaciones (workshop_id, educador_id) values (current_setting('t.taller_pedro')::bigint, current_setting('t.maria_norte')::bigint);
 
 select pruebas.como_anon();
 select is(educador_acceso(current_setting('t.inv_norte'))->>'tiene_cuenta', 'true', 'la invitación sabe que ese correo ya tiene cuenta: pedirá entrar');
@@ -305,7 +314,7 @@ select throws_ok($$ select educador_sesion() $$, '28000', null, 'y sigue sin ser
 select pruebas.como('30000000-0000-4000-8000-000000000011');
 select is(jsonb_array_length(educador_sesion()->'organizaciones'), 1, 'mientras María no acepte, su cuenta sigue solo en Centro');
 select is(
-  (select count(*)::int from jsonb_array_elements(educador_workshops()) t where t->>'id' = current_setting('t.taller_pedro')),
+  (select count(*)::int from jsonb_array_elements(educador_workshops()) t where t->>'taller' = current_setting('t.taller_pedro')),
   0, 'y no ve el taller de Norte que le asignaron');
 select is(educador_aceptar_acceso(current_setting('t.inv_norte'))->>'ok', 'true', 'María entra con su cuenta y acepta');
 select is(jsonb_array_length(educador_sesion()->'organizaciones'), 2, 'desde entonces su cuenta tiene sus dos organizaciones');

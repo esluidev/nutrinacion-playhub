@@ -48,37 +48,40 @@ insert into grupos_audiencia (nombre, organizacion_id) values ('Cx 2.º B', curr
 insert into educadores (nombre, apellido, correo, usuario_id, organizacion_id)
 values ('Ana', 'Ruiz', 'ana@cx.test', '70000000-0000-4000-8000-000000000011', current_setting('t.centro')::bigint);
 
--- Dos talleres publicados hoy con Ana.
-create function pruebas.taller() returns bigint language plpgsql as $$
+-- Dos talleres publicados hoy con Ana, a las 9 y a las 10 (nadie tiene dos que se crucen: tarea 028).
+create function pruebas.taller(p_hora time) returns bigint language plpgsql as $$
 declare v_w bigint;
 begin
-  insert into workshops (fecha, hora_inicio, hora_fin, espacio, idioma_contenido, storyboard_id, organizacion_id, lugar_id, grupo_audiencia_id, titulo)
-  values (current_date, '09:00', '09:30', 'Aula', 'es', (select id from storyboards where slug = 'cx-huevo'),
+  insert into workshops (fecha_inicio, fecha_fin, hora_inicio, hora_fin, espacio, idioma_contenido, storyboard_id, organizacion_id, lugar_id, grupo_audiencia_id, titulo)
+  values (current_date, current_date, p_hora, p_hora + interval '30 minutes', 'Aula', 'es', (select id from storyboards where slug = 'cx-huevo'),
           current_setting('t.centro')::bigint, (select id from lugares where nombre = 'Cx Escuela'),
           (select id from grupos_audiencia where nombre = 'Cx 2.º B'), 'El huevo en el recreo')
   returning id into v_w;
-  insert into workshop_educadores (workshop_id, educador_id) values (v_w, (select id from educadores where correo = 'ana@cx.test'));
+  insert into workshop_asignaciones (workshop_id, educador_id) values (v_w, (select id from educadores where correo = 'ana@cx.test'));
   update workshops set estado = 'PUBLICADO' where id = v_w;
   return v_w;
 end $$;
-select set_config('t.w1', pruebas.taller()::text, true);
-select set_config('t.w2', pruebas.taller()::text, true);
+select set_config('t.w1', pruebas.taller('09:00')::text, true);
+select set_config('t.w2', pruebas.taller('10:00')::text, true);
+-- La conexión es de la asignación de Ana en cada taller.
+select set_config('t.a1', (select id from workshop_asignaciones where workshop_id = current_setting('t.w1')::bigint)::text, true);
+select set_config('t.a2', (select id from workshop_asignaciones where workshop_id = current_setting('t.w2')::bigint)::text, true);
 
 -- Ana, con su sesión: las funciones `educador_*` saben quién es por ella.
 select pruebas.como('70000000-0000-4000-8000-000000000011');
 
 -- ── Educators abre la conexión al iniciar ─────────────────────────────────────
-select set_config('t.c1', educador_iniciar(current_setting('t.w1')::bigint)::text, true);
+select set_config('t.c1', educador_iniciar(current_setting('t.a1')::bigint)::text, true);
 select set_config('t.codigo', current_setting('t.c1')::jsonb->>'codigo', true);
 select set_config('t.llave_vieja', current_setting('t.c1')::jsonb->>'llave', true);
 select matches(current_setting('t.codigo'), '^[A-HJKMNP-Z2-9]{6}$', 'al iniciar, el taller abre su conexión con un código de 6, sin letras que se confundan');
-select set_config('t.c1b', educador_iniciar(current_setting('t.w1')::bigint)::text, true);
+select set_config('t.c1b', educador_iniciar(current_setting('t.a1')::bigint)::text, true);
 select set_config('t.llave', current_setting('t.c1b')::jsonb->>'llave', true);
 select is(current_setting('t.c1b')::jsonb->>'codigo', current_setting('t.codigo'), 'si la pantalla se recarga, sigue el mismo código');
 select isnt(current_setting('t.llave'), current_setting('t.llave_vieja'), 'con una llave nueva');
 select throws_ok(format('select conexion_participantes(%L, %L)', current_setting('t.codigo'), current_setting('t.llave_vieja')),
   '28000', null, 'y la anterior ya no vale');
-select isnt(educador_iniciar(current_setting('t.w2')::bigint)->>'codigo', current_setting('t.codigo'),
+select isnt(educador_iniciar(current_setting('t.a2')::bigint)->>'codigo', current_setting('t.codigo'),
   'otro taller en curso tiene otro código');
 
 -- ── El dispositivo se une con el código ───────────────────────────────────────
@@ -173,10 +176,10 @@ select is((select count(*)::int from workshop_conexion_participantes), 3, 'el de
 
 -- ── Al terminar se cierra ─────────────────────────────────────────────────────
 select pruebas.como('70000000-0000-4000-8000-000000000011');
-select educador_terminar(current_setting('t.w1')::bigint);
+select educador_terminar(current_setting('t.a1')::bigint);
 select is(participante_buscar(current_setting('t.codigo')), null, 'al terminar el taller, el código deja de valer');
 select is((select (t->>'dispositivosUnidos')::int from jsonb_array_elements(educador_workshops()) t
-            where t->>'id' = current_setting('t.w1')), 1,
+            where t->>'id' = current_setting('t.a1')), 1,
   'y quedan para el reporte los dispositivos conectados al terminar (no el quitado ni el rechazado)');
 reset role;
 select is((select conectado_desde from workshop_conexion_participantes where dispositivo = 'd0000000-0000-4000-8000-000000000001'), null,
@@ -189,7 +192,7 @@ select ok((reporte_talleres(current_setting('t.centro')::bigint, current_date - 
 -- finaliza) también cierra su conexión.
 reset role;
 update workshops set estado = 'FINALIZADO' where id = current_setting('t.w2')::bigint;
-select is((select count(*)::int from workshop_conexiones where workshop_id = current_setting('t.w2')::bigint and cerrada_en is null), 0,
+select is((select count(*)::int from workshop_conexiones where workshop_asignacion_id = current_setting('t.a2')::bigint and cerrada_en is null), 0,
   'al finalizarse un taller sin terminarlo, su conexión se cierra');
 
 select * from finish();

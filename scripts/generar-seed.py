@@ -224,14 +224,14 @@ w(',\n'.join(filas) + '\n')
 w('''    ) as v (ref, dia, inicio, fin, lugar, grupo, asistentes, en_jornada, motivo, feedback)
   loop
     -- Nace en borrador; con su educadora asignada, se publica.
-    insert into workshops (fecha, hora_inicio, hora_fin, espacio, asistentes_estimados, idioma_contenido, modalidad, notas,
+    insert into workshops (fecha_inicio, fecha_fin, hora_inicio, hora_fin, espacio, asistentes_estimados, idioma_contenido, modalidad, notas,
                            storyboard_id, jornada_id, lugar_id, grupo_audiencia_id, programa_id, organizacion_id)
-    values (current_date + t.dia, t.inicio, t.fin, t.lugar, t.asistentes, 'es', 'PRESENCIAL', 'Datos de prueba ' || t.ref,
+    values (current_date + t.dia, current_date + t.dia, t.inicio, t.fin, t.lugar, t.asistentes, 'es', 'PRESENCIAL', 'Datos de prueba ' || t.ref,
             v_storyboard, case when t.en_jornada then v_jornada end, v_lugar,
             (select id from grupos_audiencia where nombre = t.grupo and organizacion_id = v_org), v_programa, v_org)
     returning id into v_workshop;
 
-    insert into workshop_educadores (workshop_id, educador_id) values (v_workshop, v_educador)
+    insert into workshop_asignaciones (workshop_id, educador_id) values (v_workshop, v_educador)
     returning id into v_asignacion;
     update workshops set estado = 'PUBLICADO' where id = v_workshop;
 
@@ -242,13 +242,13 @@ w('''    ) as v (ref, dia, inicio, fin, lugar, grupo, asistentes, en_jornada, mo
 
     -- Los que ya se dieron: su ejecución y su feedback (el workshop queda finalizado).
     if t.feedback is not null then
-      update workshop_educadores
+      update workshop_asignaciones
          set iniciado_en = ((current_date + t.dia) + t.inicio) at time zone 'America/Guatemala',
              terminado_en = ((current_date + t.dia) + t.fin) at time zone 'America/Guatemala',
              estado = 'EN_CURSO'
        where id = v_asignacion;
       -- Niñas y niños: los del cierre del fixture o, si no los trae, la mitad redondeada hacia arriba.
-      insert into workshop_feedback (workshop_educador_id, calificacion, asistentes_reales, asistentes_ninas, asistentes_ninos,
+      insert into workshop_feedback (workshop_asignacion_id, calificacion, asistentes_reales, asistentes_ninas, asistentes_ninos,
                                      participacion_grupo, claridad_contenido, dificultades_grupo, material_faltante)
       values (v_asignacion, (t.feedback->>'calificacion')::int, (t.feedback->>'asistentes')::int,
               coalesce((t.feedback->>'ninas')::int, ceil((t.feedback->>'asistentes')::int / 2.0)::int),
@@ -259,35 +259,35 @@ w('''    ) as v (ref, dia, inicio, fin, lugar, grupo, asistentes, en_jornada, mo
   end loop;
 
   -- Un borrador: María no lo ve hasta que se publique.
-  insert into workshops (fecha, hora_inicio, hora_fin, espacio, idioma_contenido, notas, storyboard_id, lugar_id,
+  insert into workshops (fecha_inicio, fecha_fin, hora_inicio, hora_fin, espacio, idioma_contenido, notas, storyboard_id, lugar_id,
                          grupo_audiencia_id, organizacion_id)
-  values (current_date + 20, '09:00', '09:30', 'Aula 1B', 'es', 'Datos de prueba: borrador', v_storyboard, v_lugar,
+  values (current_date + 20, current_date + 20, '09:00', '09:30', 'Aula 1B', 'es', 'Datos de prueba: borrador', v_storyboard, v_lugar,
           (select id from grupos_audiencia where nombre = '1.º B' and organizacion_id = v_org), v_org)
   returning id into v_workshop;
-  insert into workshop_educadores (workshop_id, educador_id) values (v_workshop, v_educador);
+  insert into workshop_asignaciones (workshop_id, educador_id) values (v_workshop, v_educador);
 
-  -- Uno asignado al grupo entero (María y Lucía), dentro de la jornada.
-  insert into workshops (fecha, hora_inicio, hora_fin, espacio, asistentes_estimados, idioma_contenido, notas,
-                         storyboard_id, jornada_id, grupo_audiencia_id, organizacion_id)
-  values (current_date + 2, '14:00', '14:30', 'Salón principal', 20, 'es', 'Datos de prueba: equipo de la mañana',
-          v_storyboard, v_jornada, (select id from grupos_audiencia where nombre = '3.º B' and organizacion_id = v_org), v_org)
+  -- Uno encargado al grupo (María y Lucía) dentro de la jornada (tarea 028): el lugar es el de la jornada y la audiencia
+  -- la fija el taller; el día, la hora y el aula los agenda cada una en Educators.
+  insert into workshops (fecha_inicio, fecha_fin, idioma_contenido, notas, storyboard_id, jornada_id, grupo_audiencia_id,
+                         educador_grupo_id, organizacion_id)
+  select greatest(current_date + 1, j.fecha_inicio), j.fecha_fin, 'es', 'Datos de prueba: equipo de la mañana', v_storyboard,
+         v_jornada, (select id from grupos_audiencia where nombre = '3.º B' and organizacion_id = v_org), v_grupo, v_org
+    from jornadas j where j.id = v_jornada
   returning id into v_workshop;
-  insert into workshop_educadores (workshop_id, educador_id, educador_grupo_id)
-  select v_workshop, m.educador_id, v_grupo from educador_grupo_miembros m where m.educador_grupo_id = v_grupo;
   update workshops set estado = 'PUBLICADO' where id = v_workshop;
 end $$;
 
 -- Un workshop de Pedro en Colegio Norte, hoy, con el mismo estándar.
 with w as (
-  insert into workshops (fecha, hora_inicio, hora_fin, espacio, asistentes_estimados, idioma_contenido, notas, storyboard_id,
+  insert into workshops (fecha_inicio, fecha_fin, hora_inicio, hora_fin, espacio, asistentes_estimados, idioma_contenido, notas, storyboard_id,
                          lugar_id, grupo_audiencia_id, organizacion_id)
-  values (current_date, '08:00', '08:30', 'Aula Norte', 18, 'es', 'Datos de prueba: Norte',
+  values (current_date, current_date, '08:00', '08:30', 'Aula Norte', 18, 'es', 'Datos de prueba: Norte',
           (select id from storyboards where slug = 'el-huevo'), (select id from lugares where nombre = 'Colegio Norte'),
           (select g.id from grupos_audiencia g join organizaciones o on o.id = g.organizacion_id where g.nombre = '2.º A' and o.nombre = 'Colegio Norte'),
           (select id from organizaciones where nombre = 'Colegio Norte'))
   returning id
 )
-insert into workshop_educadores (workshop_id, educador_id)
+insert into workshop_asignaciones (workshop_id, educador_id)
 select w.id, e.id from w, educadores e where e.correo = 'pedro@ejemplo.test';
 update workshops set estado = 'PUBLICADO' where notas = 'Datos de prueba: Norte';
 

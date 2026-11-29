@@ -102,12 +102,12 @@ create function pruebas.workshop(p_notas text, p_dias int, p_sb bigint, p_org bi
 returns bigint language plpgsql as $$
 declare v_w bigint;
 begin
-  insert into workshops (notas, fecha, hora_inicio, idioma_contenido, storyboard_id, organizacion_id, jornada_id,
+  insert into workshops (notas, fecha_inicio, fecha_fin, hora_inicio, idioma_contenido, storyboard_id, organizacion_id, jornada_id,
                          lugar_id, grupo_audiencia_id)
-  values (p_notas, current_date + p_dias, '09:00', 'es', p_sb, p_org, p_jornada,
+  values (p_notas, current_date + p_dias, current_date + p_dias, '09:00', 'es', p_sb, p_org, p_jornada,
           (select id from lugares where organizacion_id = p_org), (select id from grupos_audiencia where organizacion_id = p_org and not abierto))
   returning id into v_w;
-  insert into workshop_educadores (workshop_id, educador_id) values (v_w, p_educador);
+  insert into workshop_asignaciones (workshop_id, educador_id) values (v_w, p_educador);
   update workshops set estado = 'PUBLICADO' where id = v_w;
   return v_w;
 end $$;
@@ -115,12 +115,12 @@ select set_config('t.w1', pruebas.workshop('RLS Centro próximo', 1, current_set
                                            current_setting('t.maria')::bigint, (select id from jornadas where nombre = 'RLS Jornada'))::text, true);
 select set_config('t.w2', pruebas.workshop('RLS Centro dado', -2, current_setting('t.sb_huevo')::bigint, current_setting('t.centro')::bigint,
                                            current_setting('t.maria')::bigint)::text, true);
-insert into workshop_feedback (workshop_educador_id, calificacion, asistentes_reales, asistentes_ninas, asistentes_ninos,
+insert into workshop_feedback (workshop_asignacion_id, calificacion, asistentes_reales, asistentes_ninas, asistentes_ninos,
                                participacion_grupo, claridad_contenido)
-select id, 4, 20, 11, 9, 'ALTA', 'CLARA' from workshop_educadores where workshop_id = current_setting('t.w2')::bigint;
-select set_config('t.asignacion', (select id from workshop_educadores where workshop_id = current_setting('t.w1')::bigint)::text, true);
-insert into workshops (notas, fecha, idioma_contenido, storyboard_id, organizacion_id)
-values ('RLS Centro borrador', current_date + 20, 'es', current_setting('t.sb_huevo')::bigint, current_setting('t.centro')::bigint);
+select id, 4, 20, 11, 9, 'ALTA', 'CLARA' from workshop_asignaciones where workshop_id = current_setting('t.w2')::bigint;
+select set_config('t.asignacion', (select id from workshop_asignaciones where workshop_id = current_setting('t.w1')::bigint)::text, true);
+insert into workshops (notas, fecha_inicio, fecha_fin, idioma_contenido, storyboard_id, organizacion_id)
+values ('RLS Centro borrador', current_date + 20, current_date + 20, 'es', current_setting('t.sb_huevo')::bigint, current_setting('t.centro')::bigint);
 select set_config('t.w4', pruebas.workshop('RLS Norte hoy', 0, current_setting('t.sb_pan')::bigint, current_setting('t.norte')::bigint,
                                            current_setting('t.pedro')::bigint)::text, true);
 
@@ -149,8 +149,8 @@ select is((select count(*)::int from organizacion_colaboradores where organizaci
   'superadmin: no ve a los colaboradores de una organización ajena');
 select is((select count(*)::int from (select id from educadores where correo like '%@rls.test') e), 0, 'superadmin: ni sus educadores');
 select is((select count(*)::int from workshops where notas like 'RLS %'), 0, 'superadmin: ni sus talleres');
-select is((select count(*)::int from workshop_feedback where workshop_educador_id in (
-            select id from workshop_educadores where organizacion_id = current_setting('t.centro')::bigint)), 0, 'superadmin: ni su feedback');
+select is((select count(*)::int from workshop_feedback where workshop_asignacion_id in (
+            select id from workshop_asignaciones where organizacion_id = current_setting('t.centro')::bigint)), 0, 'superadmin: ni su feedback');
 select is((select count(*)::int from jornadas where nombre = 'RLS Jornada'), 0, 'superadmin: ni sus jornadas');
 select throws_ok(
   format($$ insert into educadores (nombre, correo, organizacion_id) values ('Intruso', 'intruso@rls.test', %s) $$, current_setting('t.centro')),
@@ -199,11 +199,11 @@ select throws_ok(
      values ('ADMIN', 'x@rls.test', current_setting('t.norte')::bigint) $$,
   '42501', null, 'admin: no puede invitar en una organización ajena');
 select throws_ok(
-  $$ insert into workshops (fecha, idioma_contenido, storyboard_id, organizacion_id)
-     values (current_date, 'es', current_setting('t.sb_pan')::bigint, current_setting('t.centro')::bigint) $$,
+  $$ insert into workshops (fecha_inicio, fecha_fin, idioma_contenido, storyboard_id, organizacion_id)
+     values (current_date,current_date, 'es', current_setting('t.sb_pan')::bigint, current_setting('t.centro')::bigint) $$,
   'P0001', null, 'admin: no puede programar el personalizado de otra organización');
 select throws_ok(
-  $$ insert into workshop_feedback (workshop_educador_id, calificacion, asistentes_reales, asistentes_ninas, asistentes_ninos,
+  $$ insert into workshop_feedback (workshop_asignacion_id, calificacion, asistentes_reales, asistentes_ninas, asistentes_ninos,
                                     participacion_grupo, claridad_contenido)
      values (current_setting('t.asignacion')::bigint, 5, 10, 5, 5, 'ALTA', 'CLARA') $$,
   '42501', null, 'admin: el feedback solo lo escribe el educador');
@@ -252,7 +252,7 @@ select lives_ok(
   format($$ insert into educador_grupos (nombre, organizacion_id) values ('RLS Grupo', %s) $$, current_setting('t.centro')),
   'colaborador: crea grupos de educadores');
 select lives_ok(
-  format($$ insert into workshops (fecha, idioma_contenido, storyboard_id, organizacion_id) values (current_date + 3, 'es', %s, %s) $$,
+  format($$ insert into workshops (fecha_inicio, fecha_fin, idioma_contenido, storyboard_id, organizacion_id) values (current_date + 3,current_date + 3, 'es', %s, %s) $$,
          current_setting('t.sb_huevo'), current_setting('t.centro')),
   'colaborador: programa talleres');
 select throws_ok(

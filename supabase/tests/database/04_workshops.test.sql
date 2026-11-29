@@ -4,7 +4,7 @@
 -- transacción que se deshace.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(67);
+select plan(69);
 
 create schema pruebas;
 grant usage on schema pruebas to anon, authenticated;
@@ -77,13 +77,13 @@ select set_config('t.grupo_c', (select id from grupos_audiencia where nombre = '
 
 -- Un workshop nuevo de Centro, en borrador (devuelve su id), y asignarle a María.
 create function pruebas.nuevo(p_titulo text, p_dias int) returns bigint language sql as $$
-  insert into workshops (titulo, fecha, hora_inicio, idioma_contenido, storyboard_id, organizacion_id, lugar_id, grupo_audiencia_id)
-  values (p_titulo, current_date + p_dias, '09:00', 'es', current_setting('t.sb')::bigint, current_setting('t.centro')::bigint,
+  insert into workshops (titulo, fecha_inicio, fecha_fin, hora_inicio, idioma_contenido, storyboard_id, organizacion_id, lugar_id, grupo_audiencia_id)
+  values (p_titulo, current_date + p_dias, current_date + p_dias, '09:00', 'es', current_setting('t.sb')::bigint, current_setting('t.centro')::bigint,
           current_setting('t.lugar')::bigint, current_setting('t.grupo_b')::bigint)
   returning id
 $$;
 create function pruebas.asignar(p_workshop bigint) returns void language sql as $$
-  insert into workshop_educadores (workshop_id, educador_id) values (p_workshop, current_setting('t.maria')::bigint)
+  insert into workshop_asignaciones (workshop_id, educador_id) values (p_workshop, current_setting('t.maria')::bigint)
 $$;
 grant execute on all functions in schema pruebas to authenticated;
 
@@ -92,8 +92,8 @@ select pruebas.como('50000000-0000-4000-8000-000000000003');
 
 -- ── Nacer, revisar y publicar ─────────────────────────────────────────────────
 select throws_ok(
-  $$ insert into workshops (fecha, hora_inicio, idioma_contenido, estado, storyboard_id, organizacion_id)
-     values (current_date + 7, '09:00', 'es', 'PUBLICADO', current_setting('t.sb')::bigint, current_setting('t.centro')::bigint) $$,
+  $$ insert into workshops (fecha_inicio, fecha_fin, hora_inicio, idioma_contenido, estado, storyboard_id, organizacion_id)
+     values (current_date + 7, current_date + 7, '09:00', 'es', 'PUBLICADO', current_setting('t.sb')::bigint, current_setting('t.centro')::bigint) $$,
   'P0001', null, 'un workshop no nace publicado');
 select set_config('t.w', pruebas.nuevo('W 2.º B', 7)::text, true);
 select is((select estado::text from workshops where id = current_setting('t.w')::bigint), 'BORRADOR', 'nace en borrador');
@@ -108,21 +108,17 @@ select lives_ok(format($$ update workshops set estado = 'PUBLICADO' where id = %
 select isnt((select publicado_en from workshops where id = current_setting('t.w')::bigint), null, 'queda la fecha de publicación');
 select throws_ok(format($$ update workshops set estado = 'BORRADOR' where id = %s $$, current_setting('t.w')), 'P0001', null,
   'publicado no vuelve a borrador');
-select throws_ok(format($$ update workshops set hora_inicio = null where id = %s $$, current_setting('t.w')), 'P0001', null,
-  'publicado, no se queda sin hora');
+select throws_ok(format($$ update workshops set fecha_inicio = null, fecha_fin = null where id = %s $$, current_setting('t.w')), 'P0001', null,
+  'publicado, no se queda sin fecha (la hora, el lugar y la audiencia son de cada asignación: tarea 028)');
 select lives_ok(format($$ update workshops set espacio = 'Aula 4', grupo_audiencia_id = %s where id = %s $$, current_setting('t.grupo_c'), current_setting('t.w')),
   'sus datos se editan sin despublicarlo');
-select throws_ok(format($$ update workshops set grupo_audiencia_id = null where id = %s $$, current_setting('t.w')), 'P0001', null,
-  'publicado, no se queda sin grupo (tarea 021)');
-select throws_ok(format($$ update workshops set lugar_id = null where id = %s $$, current_setting('t.w')), 'P0001', null,
-  'ni sin lugar');
 
 -- ── Cambiar de educador en uno publicado ──────────────────────────────────────
-select throws_ok(format($$ delete from workshop_educadores where workshop_id = %s $$, current_setting('t.w')), 'P0001', null,
+select throws_ok(format($$ delete from workshop_asignaciones where workshop_id = %s $$, current_setting('t.w')), 'P0001', null,
   'publicado, no se queda sin educador');
-select lives_ok(format($$ insert into workshop_educadores (workshop_id, educador_id) values (%s, %s) $$, current_setting('t.w'), current_setting('t.lucia')),
+select lives_ok(format($$ insert into workshop_asignaciones (workshop_id, educador_id) values (%s, %s) $$, current_setting('t.w'), current_setting('t.lucia')),
   'se asigna a Lucía');
-select lives_ok(format($$ delete from workshop_educadores where workshop_id = %s and educador_id = %s $$, current_setting('t.w'), current_setting('t.maria')),
+select lives_ok(format($$ delete from workshop_asignaciones where workshop_id = %s and educador_id = %s $$, current_setting('t.w'), current_setting('t.maria')),
   'y entonces se quita a María');
 
 -- ── Cancelar y reprogramar ────────────────────────────────────────────────────
@@ -131,9 +127,9 @@ select pruebas.asignar(current_setting('t.w2')::bigint);
 update workshops set estado = 'PUBLICADO' where id = current_setting('t.w2')::bigint;
 select lives_ok(format($$ update workshops set estado = 'CANCELADO', motivo_cancelacion = 'Lluvia' where id = %s $$, current_setting('t.w2')),
   'uno publicado y sin empezar se cancela');
-select throws_ok(format($$ update workshops set estado = 'PUBLICADO', fecha = current_date - 1 where id = %s $$, current_setting('t.w2')),
+select throws_ok(format($$ update workshops set estado = 'PUBLICADO', fecha_inicio = current_date - 1, fecha_fin = current_date - 1 where id = %s $$, current_setting('t.w2')),
   'P0001', null, 'reprogramar a una fecha pasada no vale');
-select lives_ok(format($$ update workshops set estado = 'PUBLICADO', fecha = current_date + 10 where id = %s $$, current_setting('t.w2')),
+select lives_ok(format($$ update workshops set estado = 'PUBLICADO', fecha_inicio = current_date + 10, fecha_fin = current_date + 10 where id = %s $$, current_setting('t.w2')),
   'se reprograma a otra fecha');
 select is((select reprogramaciones || ' ' || coalesce(motivo_cancelacion, '-') from workshops where id = current_setting('t.w2')::bigint),
   '1 -', 'cuenta la reprogramación y limpia la cancelación');
@@ -144,7 +140,7 @@ select is((select string_agg(tipo || ' ' || fecha_anterior || ' ' || coalesce(fe
 select is((select count(*)::int from workshop_historial where workshop_id = current_setting('t.w2')::bigint
               and perfil_id = (select id from perfiles where email = 'a@ws.test')), 2,
   'y quién lo hizo');
-select lives_ok(format($$ update workshops set fecha = current_date + 11 where id = %s $$, current_setting('t.w2')),
+select lives_ok(format($$ update workshops set fecha_inicio = current_date + 11, fecha_fin = current_date + 11 where id = %s $$, current_setting('t.w2')),
   'mover un publicado a otra fecha');
 select is((select tipo::text || ' ' || fecha_anterior || ' ' || fecha_nueva from workshop_historial
             where workshop_id = current_setting('t.w2')::bigint order by id desc limit 1),
@@ -152,16 +148,22 @@ select is((select tipo::text || ' ' || fecha_anterior || ' ' || fecha_nueva from
 
 -- ── Empezar, finalizar y archivar ─────────────────────────────────────────────
 reset role;
-update workshop_educadores set iniciado_en = now(), estado = 'EN_CURSO' where workshop_id = current_setting('t.w')::bigint;
+update workshop_asignaciones set iniciado_en = now(), estado = 'EN_CURSO' where workshop_id = current_setting('t.w')::bigint;
 select pruebas.como('50000000-0000-4000-8000-000000000002');
 select throws_ok(format($$ update workshops set estado = 'CANCELADO' where id = %s $$, current_setting('t.w')), 'P0001', null,
   'lo que ya se empezó no se cancela');
 select throws_ok(format($$ update workshops set estado = 'ARCHIVADO' where id = %s $$, current_setting('t.w')), 'P0001', null,
   'ni se archiva mientras está publicado');
 
--- La tarea horaria finaliza lo publicado que ya pasó (también uno de hace tres días que nadie empezó).
+-- La tarea horaria finaliza lo publicado que ya pasó (también uno de hace tres días que nadie empezó). Que pasaron dos
+-- días se simula con los triggers apagados: lo empezado ya no cambia de fecha (tarea 028).
 reset role;
-update workshops set fecha = current_date - 2 where id in (current_setting('t.w')::bigint, current_setting('t.w2')::bigint);
+select throws_ok(format($$ update workshops set fecha_inicio = current_date - 2, fecha_fin = current_date - 2 where id = %s $$, current_setting('t.w')),
+  'P0001', null, 'lo que ya se empezó no cambia de fecha');
+set local session_replication_role = replica;
+update workshops set fecha_inicio = current_date - 2, fecha_fin = current_date - 2 where id in (current_setting('t.w')::bigint, current_setting('t.w2')::bigint);
+update workshop_asignaciones set fecha = current_date - 2 where workshop_id in (current_setting('t.w')::bigint, current_setting('t.w2')::bigint);
+set local session_replication_role = origin;
 select set_config('t.w5', pruebas.nuevo('W pasado', -3)::text, true);
 select pruebas.asignar(current_setting('t.w5')::bigint);
 update workshops set estado = 'PUBLICADO' where id = current_setting('t.w5')::bigint;
@@ -169,12 +171,12 @@ select cmp_ok(finalizar_workshops_vencidos(), '>=', 3, 'la tarea horaria finaliz
 select is((select array_agg(estado::text order by id) from workshops where id in (current_setting('t.w')::bigint, current_setting('t.w2')::bigint, current_setting('t.w5')::bigint)),
   array['FINALIZADO', 'FINALIZADO', 'FINALIZADO'], 'los tres quedan finalizados');
 select pruebas.como('50000000-0000-4000-8000-000000000002');
-select throws_ok(format($$ update workshops set estado = 'PUBLICADO', fecha = current_date + 5 where id = %s $$, current_setting('t.w')),
+select throws_ok(format($$ update workshops set estado = 'PUBLICADO', fecha_inicio = current_date + 5, fecha_fin = current_date + 5 where id = %s $$, current_setting('t.w')),
   'P0001', null, 'lo que ya se dio (se empezó) no se reprograma: se crea uno nuevo');
-select lives_ok(format($$ update workshops set estado = 'PUBLICADO', fecha = current_date + 5 where id = %s $$, current_setting('t.w2')),
+select lives_ok(format($$ update workshops set estado = 'PUBLICADO', fecha_inicio = current_date + 5, fecha_fin = current_date + 5 where id = %s $$, current_setting('t.w2')),
   'lo que no se dio, sí');
 reset role;
-select throws_ok(format($$ update workshop_educadores set iniciado_en = now() where workshop_id = %s $$, current_setting('t.w5')),
+select throws_ok(format($$ update workshop_asignaciones set iniciado_en = now() where workshop_id = %s $$, current_setting('t.w5')),
   'P0001', null, 'un educador no empieza uno finalizado');
 select pruebas.como('50000000-0000-4000-8000-000000000002');
 select lives_ok(format($$ update workshops set estado = 'ARCHIVADO' where id = %s $$, current_setting('t.w')),
@@ -187,12 +189,12 @@ select lives_ok(format($$ update workshops set estado = 'ARCHIVADO' where id = %
 
 -- ── Qué se programa: los países de la organización y el idioma ────────────────
 select throws_ok(
-  $$ insert into workshops (fecha, hora_inicio, idioma_contenido, storyboard_id, organizacion_id)
-     values (current_date + 4, '09:00', 'en', current_setting('t.sb')::bigint, current_setting('t.centro')::bigint) $$,
+  $$ insert into workshops (fecha_inicio, fecha_fin, hora_inicio, idioma_contenido, storyboard_id, organizacion_id)
+     values (current_date + 4, current_date + 4, '09:00', 'en', current_setting('t.sb')::bigint, current_setting('t.centro')::bigint) $$,
   'P0001', null, 'no se programa en un idioma que el storyboard no tiene');
 select throws_ok(
-  $$ insert into workshops (fecha, hora_inicio, idioma_contenido, storyboard_id, organizacion_id)
-     values (current_date + 4, '09:00', 'es', current_setting('t.sb_mx')::bigint, current_setting('t.centro')::bigint) $$,
+  $$ insert into workshops (fecha_inicio, fecha_fin, hora_inicio, idioma_contenido, storyboard_id, organizacion_id)
+     values (current_date + 4, current_date + 4, '09:00', 'es', current_setting('t.sb_mx')::bigint, current_setting('t.centro')::bigint) $$,
   'P0001', null, 'ni un storyboard publicado solo en México para una organización que opera en Guatemala');
 select is(pruebas.afectadas(format($$ update organizaciones set paises = '{GT,MX}' where id = %s $$, current_setting('t.centro'))), 0,
   'los países de la organización los cambia el superadmin, no el admin');
@@ -205,28 +207,32 @@ select lives_ok(format($$ update organizaciones set paises = '{GT,MX}' where id 
   'el superadmin amplía la organización a México');
 select pruebas.como('50000000-0000-4000-8000-000000000002');
 select lives_ok(
-  $$ insert into workshops (titulo, fecha, hora_inicio, idioma_contenido, storyboard_id, organizacion_id)
-     values ('W México', current_date + 4, '09:00', 'es', current_setting('t.sb_mx')::bigint, current_setting('t.centro')::bigint) $$,
+  $$ insert into workshops (titulo, fecha_inicio, fecha_fin, hora_inicio, idioma_contenido, storyboard_id, organizacion_id)
+     values ('W México', current_date + 4, current_date + 4, '09:00', 'es', current_setting('t.sb_mx')::bigint, current_setting('t.centro')::bigint) $$,
   'y entonces el storyboard de México sí se programa');
 
 -- ── A quién se asigna ─────────────────────────────────────────────────────────
 select set_config('t.w4', pruebas.nuevo('W equipo', 6)::text, true);
-select throws_ok(format($$ insert into workshop_educadores (workshop_id, educador_id) values (%s, %s) $$, current_setting('t.w4'), current_setting('t.ines')),
+select throws_ok(format($$ insert into workshop_asignaciones (workshop_id, educador_id) values (%s, %s) $$, current_setting('t.w4'), current_setting('t.ines')),
   'P0001', null, 'no se asigna a un educador apartado (activo = false)');
-select throws_ok(format($$ insert into workshop_educadores (workshop_id, educador_id) values (%s, %s) $$, current_setting('t.w4'), current_setting('t.beto')),
+select throws_ok(format($$ insert into workshop_asignaciones (workshop_id, educador_id) values (%s, %s) $$, current_setting('t.w4'), current_setting('t.beto')),
   'P0001', null, 'ni a uno dado de baja');
-select throws_ok(format($$ insert into workshop_educadores (workshop_id, educador_id) values (%s, %s) $$, current_setting('t.w4'), current_setting('t.pedro')),
+select throws_ok(format($$ insert into workshop_asignaciones (workshop_id, educador_id) values (%s, %s) $$, current_setting('t.w4'), current_setting('t.pedro')),
   '23503', null, 'ni a uno de otra organización');
-select lives_ok(format($$ insert into workshop_educadores (workshop_id, educador_id, educador_grupo_id) values (%s, %s, %s) $$,
-                       current_setting('t.w4'), current_setting('t.maria'), current_setting('t.grupo')),
-  'se asigna a María recordando de qué grupo vino');
-select throws_ok(format($$ insert into workshop_educadores (workshop_id, educador_id, educador_grupo_id) values (%s, %s, %s) $$,
-                        current_setting('t.w4'), current_setting('t.lucia'), current_setting('t.grupo_norte')),
-  'P0001', null, 'pero no desde un grupo de otra organización');
+select lives_ok(format($$ update workshops set educador_grupo_id = %s where id = %s $$, current_setting('t.grupo'), current_setting('t.w4')),
+  'el taller se encarga al equipo (tarea 028)');
+select is((select count(*)::int from workshop_asignaciones where workshop_id = current_setting('t.w4')::bigint
+            and educador_id = current_setting('t.maria')::bigint), 1,
+  'María, del equipo, recibe su asignación');
+select throws_ok(format($$ update workshops set educador_grupo_id = %s where id = %s $$, current_setting('t.grupo_norte'), current_setting('t.w4')),
+  '23503', null, 'no se encarga a un grupo de otra organización');
 select throws_ok(format($$ insert into educador_grupo_miembros (educador_grupo_id, educador_id) values (%s, %s) $$, current_setting('t.grupo'), current_setting('t.pedro')),
   '23503', null, 'un grupo solo tiene educadores de su organización');
 select lives_ok(format($$ insert into educador_grupo_miembros (educador_grupo_id, educador_id) values (%s, %s) $$, current_setting('t.grupo'), current_setting('t.lucia')),
   'Lucía entra al equipo');
+select is((select count(*)::int from workshop_asignaciones where workshop_id = current_setting('t.w4')::bigint
+            and educador_id = current_setting('t.lucia')::bigint), 1,
+  'y recibe la suya en el taller del equipo');
 
 -- ── Dar de baja: lógica (0012); nadie borra educadores por la API, y la baja lo saca de sus grupos ─
 select throws_ok(format($$ delete from educadores where id = %s $$, current_setting('t.lucia')), '42501', null,
@@ -235,6 +241,9 @@ select lives_ok(format($$ update educadores set deleted_at = now() where id = %s
   'Lucía se da de baja');
 select is((select count(*)::int from educador_grupo_miembros where educador_id = current_setting('t.lucia')::bigint), 0,
   'la baja la saca de sus grupos');
+select is((select count(*)::int from workshop_asignaciones where workshop_id = current_setting('t.w4')::bigint
+            and educador_id = current_setting('t.lucia')::bigint), 0,
+  'y de lo que no ha empezado en los talleres de sus grupos');
 update workshops set estado = 'PUBLICADO' where id = current_setting('t.w4')::bigint;
 select throws_ok(format($$ update educadores set deleted_at = now() where id = %s $$, current_setting('t.maria')), 'P0001', null,
   'no se da de baja al único educador de un taller publicado (se reasigna antes)');
@@ -253,14 +262,14 @@ select set_config('t.solo', (select id from educadores where correo = 'solo@ws.t
 select set_config('t.w5', pruebas.nuevo('W futuro', 10)::text, true);
 select set_config('t.w6', pruebas.nuevo('W dado', 2)::text, true);
 select set_config('t.w7', pruebas.nuevo('W de uno', 12)::text, true);
-insert into workshop_educadores (workshop_id, educador_id) values
+insert into workshop_asignaciones (workshop_id, educador_id) values
   (current_setting('t.w5')::bigint, current_setting('t.nuevo')::bigint),
   (current_setting('t.w5')::bigint, current_setting('t.dio')::bigint),
   (current_setting('t.w6')::bigint, current_setting('t.dio')::bigint),
   (current_setting('t.w7')::bigint, current_setting('t.solo')::bigint);
 update workshops set estado = 'PUBLICADO'
  where id in (current_setting('t.w5')::bigint, current_setting('t.w6')::bigint, current_setting('t.w7')::bigint);
-update workshop_educadores set estado = 'EN_CURSO', iniciado_en = now()
+update workshop_asignaciones set estado = 'EN_CURSO', iniciado_en = now()
  where workshop_id = current_setting('t.w6')::bigint and educador_id = current_setting('t.dio')::bigint;
 insert into educador_grupo_miembros (educador_grupo_id, educador_id) values (current_setting('t.grupo')::bigint, current_setting('t.nuevo')::bigint);
 
@@ -281,7 +290,7 @@ select throws_ok(format('select educador_eliminar(%s)', current_setting('t.solo'
   'ni al único educador de un taller publicado (se reasigna antes)');
 reset role;
 select is((select count(*)::int from educadores where id = current_setting('t.nuevo')::bigint), 0, 'Nuevo ya no está en la base');
-select is((select array_agg(educador_id) from workshop_educadores where workshop_id = current_setting('t.w5')::bigint),
+select is((select array_agg(educador_id) from workshop_asignaciones where workshop_id = current_setting('t.w5')::bigint),
   array[current_setting('t.dio')::bigint], 'su taller futuro se queda con Dio');
 select is((select count(*)::int from educador_grupo_miembros where educador_grupo_id = current_setting('t.grupo')::bigint
             and educador_id = current_setting('t.nuevo')::bigint), 0, 'y salió de su grupo');

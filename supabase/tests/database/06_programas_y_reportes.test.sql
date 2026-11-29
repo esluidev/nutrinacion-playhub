@@ -86,13 +86,17 @@ create function pruebas.taller(p_dias int, p_lugar bigint, p_grupo bigint, p_pro
 returns bigint language plpgsql as $$
 declare v_w bigint; v_e bigint;
 begin
-  insert into workshops (fecha, hora_inicio, idioma_contenido, storyboard_id, organizacion_id, lugar_id, grupo_audiencia_id,
+  insert into workshops (fecha_inicio, fecha_fin, hora_inicio, idioma_contenido, storyboard_id, organizacion_id, lugar_id, grupo_audiencia_id,
                          programa_id, jornada_id)
-  values (current_date + p_dias, '09:00', 'es', current_setting('t.sb')::bigint, current_setting('t.centro')::bigint,
+  values (current_date + p_dias, current_date + p_dias,
+          -- Cada taller nuevo, 40 minutos más tarde: nadie tiene dos asignaciones que se crucen (tarea 028).
+          time '06:00' + make_interval(mins => 40 * (select count(*) from workshop_asignaciones
+                                                      where educador_id = coalesce(p_educadores[1], current_setting('t.ana')::bigint))::int),
+          'es', current_setting('t.sb')::bigint, current_setting('t.centro')::bigint,
           p_lugar, p_grupo, p_programa, p_jornada)
   returning id into v_w;
   foreach v_e in array coalesce(p_educadores, array[current_setting('t.ana')::bigint]) loop
-    insert into workshop_educadores (workshop_id, educador_id) values (v_w, v_e);
+    insert into workshop_asignaciones (workshop_id, educador_id) values (v_w, v_e);
   end loop;
   update workshops set estado = 'PUBLICADO' where id = v_w;
   return v_w;
@@ -102,16 +106,16 @@ create function pruebas.dar(p_taller bigint, p_total int, p_ninas int, p_ninos i
 returns void language plpgsql as $$
 declare v_a bigint;
 begin
-  update workshop_educadores set iniciado_en = now() - interval '40 minutes', dispositivos_unidos = p_dispositivos
+  update workshop_asignaciones set iniciado_en = now() - interval '40 minutes', dispositivos_unidos = p_dispositivos
    where workshop_id = p_taller and educador_id = coalesce(p_educador, current_setting('t.ana')::bigint)
   returning id into v_a;
-  insert into workshop_feedback (workshop_educador_id, calificacion, asistentes_reales, asistentes_ninas, asistentes_ninos,
+  insert into workshop_feedback (workshop_asignacion_id, calificacion, asistentes_reales, asistentes_ninas, asistentes_ninos,
                                  participacion_grupo, claridad_contenido)
   values (v_a, 4, p_total, p_ninas, p_ninos, 'ALTA', 'CLARA');
 end $$;
 
 -- El programa: 1.º A en la Escuela 2 (dos dados y uno cancelado); Parvulario 6 en la Escuela 2 y
--- en la Escuela San Isidro (este con dos educadores); la feria de público general dentro de la
+-- en la Escuela San Isidro (este con dos educadores: dos asignaciones, cada una con su cierre, tarea 028); la feria de público general dentro de la
 -- jornada, que pide otro lugar y ningún programa. Fuera del programa, 1.º A en el Centro de salud.
 select pruebas.dar(pruebas.taller(-50, current_setting('t.e2')::bigint, current_setting('t.g1a')::bigint, current_setting('t.prog')::bigint), 26, 13, 13);
 select pruebas.dar(pruebas.taller(-43, current_setting('t.e2')::bigint, current_setting('t.g1a')::bigint, current_setting('t.prog')::bigint),
@@ -170,11 +174,11 @@ select throws_ok(format($$ update grupos_audiencia set publico_general = true wh
 
 -- ── Piezas de otra organización ───────────────────────────────────────────────
 reset role;
-select throws_ok(format($$ insert into workshops (fecha, idioma_contenido, storyboard_id, organizacion_id, lugar_id)
-                           values (current_date, 'es', %s, %s, %s) $$, current_setting('t.sb'), current_setting('t.centro'), current_setting('t.salon_norte')),
+select throws_ok(format($$ insert into workshops (fecha_inicio, fecha_fin, idioma_contenido, storyboard_id, organizacion_id, lugar_id)
+                           values (current_date,current_date, 'es', %s, %s, %s) $$, current_setting('t.sb'), current_setting('t.centro'), current_setting('t.salon_norte')),
   '23503', null, 'un taller no usa el lugar de otra organización');
-select throws_ok(format($$ insert into workshops (fecha, idioma_contenido, storyboard_id, organizacion_id, grupo_audiencia_id)
-                           values (current_date, 'es', %s, %s, %s) $$, current_setting('t.sb'), current_setting('t.centro'), current_setting('t.gnorte')),
+select throws_ok(format($$ insert into workshops (fecha_inicio, fecha_fin, idioma_contenido, storyboard_id, organizacion_id, grupo_audiencia_id)
+                           values (current_date,current_date, 'es', %s, %s, %s) $$, current_setting('t.sb'), current_setting('t.centro'), current_setting('t.gnorte')),
   '23503', null, 'ni su grupo');
 
 -- ── La jornada ────────────────────────────────────────────────────────────────
@@ -186,14 +190,15 @@ select pruebas.como('60000000-0000-4000-8000-000000000003');
 select set_config('t.r', reporte_talleres(current_setting('t.centro')::bigint, current_date - 90, current_date + 30,
                                           p_programa_id => current_setting('t.prog')::bigint)::text, true);
 select is((select r->'resumen'->>'previstos' || '/' || (r->'resumen'->>'realizados') || '/' || (r->'resumen'->>'cancelados')
-             from (select current_setting('t.r')::jsonb as r) x), '6/5/1', 'reporte del programa: previstos, realizados y cancelados');
+             from (select current_setting('t.r')::jsonb as r) x), '7/6/1',
+  'reporte del programa: previstos, realizados y cancelados, una fila por asignación');
 select is((select r->'resumen'->>'asistencias' || '/' || (r->'resumen'->>'asistencias_abiertos') from (select current_setting('t.r')::jsonb as r) x),
-  '243/150', 'asistencias, y las del público general aparte');
+  '264/150', 'asistencias (cada asignación suma su cierre), y las del público general aparte');
 select is((select r->'alcance'->>'total' || '/' || (r->'alcance'->>'ninas') || '/' || (r->'alcance'->>'ninos') from (select current_setting('t.r')::jsonb as r) x),
   '68/35/33', 'alcance por par grupo-lugar: Parvulario 6 suma sus dos lugares y el público general no cuenta');
 select is((select p->>'ninas' || '/' || (p->>'ninos') from jsonb_array_elements(current_setting('t.r')::jsonb->'pares') p
             where (p->>'grupo_audiencia_id')::bigint = current_setting('t.gp6')::bigint and (p->>'lugar_id')::bigint = current_setting('t.esi')::bigint),
-  '12/10', 'con dos cierres cuenta el de más asistentes');
+  '12/10', 'con dos asignaciones en el mismo par, el alcance toma el máximo');
 select is((select p->>'recibidas' || ' de ' || (p->>'previstas') from jsonb_array_elements(current_setting('t.r')::jsonb->'pares') p
             where (p->>'grupo_audiencia_id')::bigint = current_setting('t.g1a')::bigint and (p->>'lugar_id')::bigint = current_setting('t.e2')::bigint),
   '2 de 3', 'la dosis: el cancelado cuenta como previsto y no recibido');
