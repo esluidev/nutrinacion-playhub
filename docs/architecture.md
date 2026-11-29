@@ -46,7 +46,7 @@ Las apps no comparten estado. El runner se incrusta con el contrato de [runner.m
 ## Flujo de punta a punta
 
 1. El equipo construye un storyboard y sus escenas en Player.
-2. Un superadmin lo registra en la base desde Player: la metadata de su JSON (`clave`, slug, categoría, edición, enfoques, idiomas…) y sus escenas. Player avisa cuando el build cambia y hay que actualizarlo.
+2. Un superadmin lo registra en la base desde Player: la metadata de su JSON (`clave`, slug, categoría, edición, etiquetas, idiomas…) y sus escenas. Player avisa cuando el build cambia y hay que actualizarlo.
 3. En Player se escribe su guía (la cabecera y cada escena, en cada idioma) y se publica en sus países. Admin/Platform solo lo muestra.
 4. Una organización programa un taller con un storyboard publicado en alguno de sus países (o personalizado para ella), suelto o dentro de una jornada.
 5. Educators muestra el taller en Mis talleres del educador; desde su ventana, «Iniciar taller» abre el runner incrustado en modo educador (Educators le da la guía) y «Ver guía» su preparación.
@@ -65,7 +65,7 @@ Los seis pasos funcionan con Supabase local.
 ## Límites de datos
 
 - `organizacion`: la unidad de operación ([decisión 011](decisions/011-organizacion-como-unidad-de-operacion.md)): países donde opera, licencia, administradores, colaboradores, educadores, jornadas y talleres.
-- Build de Player: la verdad del juego, en sus JSON (`clave`, slug, título, taxonomía y enfoques, idiomas, escenas, narración, consignas, contenido ejecutable, efectos, Rive y SVG).
+- Build de Player: la verdad del juego, en sus JSON (`clave`, slug, título, taxonomía y etiquetas, idiomas, escenas, narración, consignas, contenido ejecutable, efectos, Rive y SVG).
 - Bucket de Supabase (previsto, tarea 013): las voces de narración, que es lo que pesa.
 - Supabase: la copia de la metadata del JSON para filtrar y buscar y la publicación (las registra Player), la guía, la operación y las relaciones. Nada del contenido del juego ni de personas (participantes).
 - La `clave` UUID une build y catálogo.

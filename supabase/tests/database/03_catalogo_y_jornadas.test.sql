@@ -66,7 +66,7 @@ select set_config('t.clave', 'c0000000-0000-4000-8000-0000000000aa', true);
 select set_config('t.meta', '{
   "clave": "c0000000-0000-4000-8000-0000000000aa", "slug": "cat-agua", "version_build": "0.1.0",
   "titulo": {"es": "El agua"}, "categoria": "ALIMENTACION", "subcategoria": "HIDRATACION", "edicion": "KIDS",
-  "enfoques_salud": ["OBESIDAD"], "idiomas": ["es"], "idioma_principal": "es", "duracion_min": 25,
+  "etiquetas": ["OBESIDAD"], "idiomas": ["es"], "idioma_principal": "es", "duracion_min": 25,
   "portada": "portadas/alimentacion/cat-agua.svg", "numero_escenas_hogar": 1,
   "escenas": [{"orden": 1, "carpeta": "bienvenida", "titulo": {"es": "Bienvenida"}},
               {"orden": 2, "carpeta": "origen", "titulo": {"es": "Origen"}}]}', true);
@@ -92,8 +92,8 @@ select throws_ok(format('select sincronizar_storyboard(%L)', (current_setting('t
   '22P02', null, 'una subcategoría mal escrita no se registra');
 select throws_ok(format('select sincronizar_storyboard(%L)', (current_setting('t.meta')::jsonb) || '{"subcategoria": "HIGIENE"}'),
   '23514', null, 'ni una de otra categoría');
-select throws_ok(format('select sincronizar_storyboard(%L)', (current_setting('t.meta')::jsonb) || '{"enfoques_salud": ["ASMA"]}'),
-  '23514', null, 'ni un enfoque de otra categoría');
+select throws_ok(format('select sincronizar_storyboard(%L)', (current_setting('t.meta')::jsonb) || '{"etiquetas": ["ASMA"]}'),
+  '23514', null, 'ni una etiqueta de otra categoría');
 select throws_ok(format('select sincronizar_storyboard(%L)', (current_setting('t.meta')::jsonb) || '{"idiomas": ["es", "fr"]}'),
   '22P02', null, 'ni un idioma que las apps no tienen');
 

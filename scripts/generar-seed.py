@@ -32,7 +32,7 @@ def loc(value):
 
 
 def arr(values):
-    # Sin tipo: la columna decide (enfoque_salud[], idioma[]).
+    # Sin tipo: la columna decide (etiqueta_storyboard[], idioma[]).
     return "'{" + ','.join(values) + "}'"
 
 
@@ -116,10 +116,10 @@ update perfiles set telefono_movil = '+52 55 5555 2001' where email = 'admin@nor
 -- ── Catálogo: el huevo, con la metadata de su JSON, publicado en Guatemala ─────
 ''')
 
-w(f'''insert into storyboards (clave, slug, version_build, titulo, categoria, subcategoria, edicion, enfoques_salud,
+w(f'''insert into storyboards (clave, slug, version_build, titulo, categoria, subcategoria, edicion, etiquetas,
                          idiomas, idioma_principal, duracion_min, numero_escenas, numero_escenas_hogar, estado_publicacion, paises_disponibles)
 values ({lit(sb['key'])}, {lit(sb['slug'])}, {lit(sb.get('version', ''))}, {lit(json.dumps(sb['title'], ensure_ascii=False))},
-        {lit(sb['category'])}, {lit(sb['subcategory'])}, {lit(sb['audience'])}, {arr(sb.get('healthFocus', []))},
+        {lit(sb['category'])}, {lit(sb['subcategory'])}, {lit(sb['audience'])}, {arr(sb.get('tags', []))},
         {arr(sb['languages'])}, {lit(sb.get('defaultLanguage', 'es'))}, {sb['estimatedDuration']}, {len(sb['scenes'])}, {escenas_hogar}, 'PUBLICADO', '{{GT}}');
 
 -- La guía nace con el storyboard (trigger): se completa su cabecera y sus escenas.
@@ -143,7 +143,7 @@ for orden, escena in enumerate(sb['scenes'], start=1):
 w('\nunion all\n'.join(filas) + ';\n\n')
 
 w('''-- Uno recién registrado, sin JSON en el build: no lo ve ninguna organización ni se programa.
-insert into storyboards (clave, slug, titulo, categoria, subcategoria, edicion, enfoques_salud, idiomas, duracion_min,
+insert into storyboards (clave, slug, titulo, categoria, subcategoria, edicion, etiquetas, idiomas, duracion_min,
                          estado_publicacion, paises_disponibles)
 values ('9c4d2a7b-1e3f-4b6a-8c5d-0f1e2d3c4b5a', 'la-soda', '{"es":"La soda"}', 'CUIDADO_PERSONAL', 'PREVENCION', 'PREADOLESCENTES',
         '{DIABETES,OBESIDAD}', '{es}', 30, 'REGISTRADO', '{}');

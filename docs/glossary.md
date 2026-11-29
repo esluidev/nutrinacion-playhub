@@ -16,7 +16,7 @@ Cómo se nombra cada concepto en la base de datos, en el JSON del storyboard y e
 | Categoría | `storyboards.categoria` (`categoria_storyboard`) | `category` | Categoría | Alimentación, actividad física, cuidado personal o salud emocional. En rutas y carpetas, el eje (`/play/alimentacion/...`). No se llaman “pilares” |
 | Subcategoría | `storyboards.subcategoria` (`subcategoria_storyboard`) | `subcategory` | Subcategoría | De la lista de su categoría (nutrientes, prevención…) |
 | Edición | `storyboards.edicion` (`edicion_storyboard`) | `audience` | Edición | Infantil, preadolescencia o adolescencia. Un storyboard es una edición |
-| Enfoque de salud | `enfoque_salud` en storyboards | `healthFocus` | Enfoque | Las etiquetas (diabetes, obesidad…): búsquedas y filtros |
+| Etiqueta | `storyboards.etiquetas` (`etiqueta_storyboard`) | `tags` | Etiquetas | De la lista de su categoría (nutrición, aves, diabetes…): búsquedas, filtros y jornadas. Antes, «enfoques de salud» (0024) |
 | Idioma | `idioma` | `languages`, `defaultLanguage` | Idioma | `es`, `en`. El del contenido es del workshop; el de la app, de cada usuario |
 | Escena | `guia_escenas.carpeta` | `scenes[].folder` | Escena | Cada escena es un juego y vive en el build; la base solo guarda su guía |
 | Guía | `guias`, `guia_escenas` | — | Guía | La guía del educador: cabecera y una por escena, por idioma. Se escribe en Player |

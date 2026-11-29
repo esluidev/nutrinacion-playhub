@@ -68,10 +68,10 @@ update perfiles set telefono_movil = '+502 5555 1001', telefono_oficina = '+502 
 update perfiles set telefono_movil = '+52 55 5555 2001' where email = 'admin@norte.test';
 
 -- ── Catálogo: el huevo, con la metadata de su JSON, publicado en Guatemala ─────
-insert into storyboards (clave, slug, version_build, titulo, categoria, subcategoria, edicion, enfoques_salud,
+insert into storyboards (clave, slug, version_build, titulo, categoria, subcategoria, edicion, etiquetas,
                          idiomas, idioma_principal, duracion_min, numero_escenas, numero_escenas_hogar, estado_publicacion, paises_disponibles)
 values ('6f375f8d-0467-4dd2-958a-91d6d6d1c060', 'el-huevo', '0.1.0', '{"es": "El huevo"}',
-        'ALIMENTACION', 'NUTRIENTES', 'KIDS', '{DESNUTRICION}',
+        'ALIMENTACION', 'GENERAL', 'KIDS', '{NUTRICION,AVES}',
         '{es}', 'es', 30, 9, 5, 'PUBLICADO', '{GT}');
 
 -- La guía nace con el storyboard (trigger): se completa su cabecera y sus escenas.
@@ -102,7 +102,7 @@ union all
 select g.id, 9, 'despedida', '{"es": "Despedida"}'::jsonb, null::jsonb, null::jsonb, null::jsonb, null::jsonb, null::jsonb, null::jsonb, null::jsonb, null::jsonb, null::jsonb, null::jsonb, null::jsonb, null::jsonb from guias g join storyboards s on s.id = g.storyboard_id where s.slug = 'el-huevo';
 
 -- Uno recién registrado, sin JSON en el build: no lo ve ninguna organización ni se programa.
-insert into storyboards (clave, slug, titulo, categoria, subcategoria, edicion, enfoques_salud, idiomas, duracion_min,
+insert into storyboards (clave, slug, titulo, categoria, subcategoria, edicion, etiquetas, idiomas, duracion_min,
                          estado_publicacion, paises_disponibles)
 values ('9c4d2a7b-1e3f-4b6a-8c5d-0f1e2d3c4b5a', 'la-soda', '{"es":"La soda"}', 'CUIDADO_PERSONAL', 'PREVENCION', 'PREADOLESCENTES',
         '{DIABETES,OBESIDAD}', '{es}', 30, 'REGISTRADO', '{}');
