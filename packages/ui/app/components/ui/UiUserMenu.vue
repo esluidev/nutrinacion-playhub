@@ -1,6 +1,6 @@
 <template>
   <!-- Menú de la cuenta, igual en Admin, Player, Educators y la app del hogar: botón de contorno con el avatar, el
-       nombre y un dato (correo u organización); al abrirlo, la identidad, las opciones de la app y
+       nombre y un dato (correo u organización; en Educators y con alguien jugando en el hogar, solo el nombre); al abrirlo, la identidad, las opciones de la app y
        «Cerrar sesión» en coral (en el hogar, sin cuenta, no lo hay y el avatar es el animal del niño). -->
   <div ref="root" class="relative">
     <!-- En el teléfono solo queda el avatar: el mismo aire a los dos lados para que quede centrado. -->
@@ -14,9 +14,9 @@
     >
       <UiAvatar :name="name" :src="avatar" :tone="avatarTone" />
       <span class="hidden text-left sm:block">
-        <!-- Sin un dato debajo (la app del hogar), el nombre lleva la letra de los botones de al lado. -->
-        <span :class="['block leading-tight', detail ? 'text-caption font-bold text-ink' : 'ui-user-menu-nombre']">{{ shortName ?? name }}</span>
-        <span v-if="detail" class="block max-w-36 truncate text-micro font-semibold leading-tight text-muted">{{ detail }}</span>
+        <!-- Sin un dato debajo (la app del hogar, Educators), el nombre lleva la letra de los botones de al lado. -->
+        <span :class="['block leading-tight', datoEnBoton ? 'text-caption font-bold text-ink' : 'ui-user-menu-nombre']">{{ shortName ?? name }}</span>
+        <span v-if="datoEnBoton" class="block max-w-36 truncate text-micro font-semibold leading-tight text-muted">{{ detail }}</span>
       </span>
       <UiIcon name="chevron-down" :class="['hidden size-3.5 text-muted transition-transform sm:block', open && 'rotate-180']" />
     </UiButton>
@@ -79,12 +79,15 @@ export interface UiUserMenuItem {
   to?: string
 }
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   name: string
   // Nombre corto en el botón; el completo va en el menú.
   shortName?: string
-  // Dato bajo el nombre: correo en Admin y Player, organización en Educators.
+  // Dato bajo el nombre: el correo (o la organización).
   detail?: string
+  // El dato solo dentro del menú, y en el botón solo el nombre, con la letra de los botones de al lado (Educators,
+  // con «Inicio» junto al menú como en la app del hogar).
+  detailInMenuOnly?: boolean
   items?: UiUserMenuItem[]
   signOutLabel?: string
   menuLabel?: string
@@ -101,6 +104,8 @@ withDefaults(defineProps<{
 })
 
 const emit = defineEmits<{ select: [key: string], signOut: [] }>()
+
+const datoEnBoton = computed(() => Boolean(props.detail) && !props.detailInMenuOnly)
 
 const NuxtLink = resolveComponent('NuxtLink')
 const open = ref(false)
