@@ -13,8 +13,8 @@ Cómo se nombra cada concepto en la base de datos, en el JSON del storyboard y e
 | Storyboard | `storyboards` | `storyboard.json` (`key` = `clave`) | Storyboard | Secuencia fija de escenas de un taller. Estándar (`organizacion_id` nulo) o personalizado de una organización |
 | Estado del storyboard | `estado_publicacion` | — | Registrado, En revisión, Publicado, Archivado | Como un artículo; lo cambia Player al publicar |
 | Países del storyboard | `storyboards.paises_disponibles` | — | Países | Los elige Player del catálogo `paises` (tropicalización); publicar exige al menos uno |
-| Categoría | `storyboards.categoria` (`categoria_storyboard`) | `type` | Categoría | Alimentación, actividad física, cuidado personal o salud emocional. En rutas y carpetas, el eje (`/play/alimentacion/...`). No se llaman “pilares” |
-| Subcategoría | `storyboards.subcategoria` (`subcategoria_storyboard`) | `category` | Subcategoría | De la lista de su categoría (nutrientes, prevención…) |
+| Categoría | `storyboards.categoria` (`categoria_storyboard`) | `category` | Categoría | Alimentación, actividad física, cuidado personal o salud emocional. En rutas y carpetas, el eje (`/play/alimentacion/...`). No se llaman “pilares” |
+| Subcategoría | `storyboards.subcategoria` (`subcategoria_storyboard`) | `subcategory` | Subcategoría | De la lista de su categoría (nutrientes, prevención…) |
 | Edición | `storyboards.edicion` (`edicion_storyboard`) | `audience` | Edición | Infantil, preadolescencia o adolescencia. Un storyboard es una edición |
 | Enfoque de salud | `enfoque_salud` en storyboards | `healthFocus` | Enfoque | Las etiquetas (diabetes, obesidad…): búsquedas y filtros |
 | Idioma | `idioma` | `languages`, `defaultLanguage` | Idioma | `es`, `en`. El del contenido es del workshop; el de la app, de cada usuario |

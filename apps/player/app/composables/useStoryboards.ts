@@ -1,4 +1,4 @@
-import { STORYBOARDS, tipoDeType } from '~/runner/content'
+import { STORYBOARDS, tipoDeCategoria } from '~/runner/content'
 import { tr } from '~/types/i18n'
 import type { StoryboardBuild, StoryboardJson, TipoStoryboard } from '~/types/storyboard'
 
@@ -24,8 +24,8 @@ function toBuild(def: StoryboardJson): StoryboardBuild {
     id: def.slug,
     clave: def.key,
     title: tr(def.title, 'es'),
-    tipo: tipoDeType(def.type),
-    categoria: def.category ?? undefined,
+    tipo: tipoDeCategoria(def.category),
+    subcategoria: def.subcategory ?? undefined,
     audience: def.audience,
     healthFocus: def.healthFocus ?? [],
     languages: [...(def.languages ?? [def.defaultLanguage ?? 'es'])],

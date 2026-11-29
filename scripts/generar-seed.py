@@ -113,7 +113,7 @@ update perfiles set telefono_movil = '+52 55 5555 2001' where email = 'admin@nor
 w(f'''insert into storyboards (clave, slug, version_build, titulo, categoria, subcategoria, edicion, enfoques_salud,
                          idiomas, idioma_principal, duracion_min, numero_escenas, estado_publicacion, paises_disponibles)
 values ({lit(sb['key'])}, {lit(sb['slug'])}, {lit(sb.get('version', ''))}, {lit(json.dumps(sb['title'], ensure_ascii=False))},
-        {lit(sb['type'])}, {lit(sb['category'])}, {lit(sb['audience'])}, {arr(sb.get('healthFocus', []))},
+        {lit(sb['category'])}, {lit(sb['subcategory'])}, {lit(sb['audience'])}, {arr(sb.get('healthFocus', []))},
         {arr(sb['languages'])}, {lit(sb.get('defaultLanguage', 'es'))}, {sb['estimatedDuration']}, {len(sb['scenes'])}, 'PUBLICADO', '{{GT}}');
 
 -- La guía nace con el storyboard (trigger): se completa su cabecera y sus escenas.

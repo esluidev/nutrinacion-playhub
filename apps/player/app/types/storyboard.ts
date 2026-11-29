@@ -14,10 +14,10 @@ export interface StoryboardJson {
   slug: string
   version?: string
   title: I18nText
-  /** ALIMENTACION · ACTIVIDAD_FISICA · CUIDADO_PERSONAL · SALUD_EMOCIONAL */
-  type: string
-  /** Subcategoría de la guía como código (NUTRIENTES, PREVENCION…). */
-  category?: string
+  /** La categoría: ALIMENTACION · ACTIVIDAD_FISICA · CUIDADO_PERSONAL · SALUD_EMOCIONAL. */
+  category: string
+  /** La subcategoría, de la lista de su categoría, como código (NUTRIENTES, PREVENCION…). */
+  subcategory?: string
   /** KIDS · PREADOLESCENTES · ADOLESCENTES: la edición. */
   audience: string
   /** Enfoques de salud (las «etiquetas» de la guía): DIABETES, OBESIDAD… Sirven para jornadas y búsquedas. */
@@ -43,7 +43,7 @@ export interface StoryboardBuild {
   clave: string
   title: string
   tipo: TipoStoryboard
-  categoria?: string
+  subcategoria?: string
   audience: string
   healthFocus: string[]
   languages: string[]

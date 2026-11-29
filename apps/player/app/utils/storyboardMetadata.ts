@@ -24,8 +24,8 @@ export interface StoryboardMetadata {
   slug: string                    // `slug`
   version_build: string | null    // `version`
   titulo: Localized               // `title`
-  categoria: string               // `type`: ALIMENTACION…
-  subcategoria: string | null     // `category`: NUTRIENTES…
+  categoria: string               // `category`: ALIMENTACION…
+  subcategoria: string | null     // `subcategory`: NUTRIENTES…
   edicion: string                 // `audience`: KIDS…
   enfoques_salud: string[]        // `healthFocus`: DIABETES…
   idiomas: string[]               // `languages`
@@ -70,8 +70,8 @@ export function construirMetadata(def: StoryboardJson): StoryboardMetadata {
     slug: def.slug,
     version_build: def.version ?? null,
     titulo: aLocalized(def.title, idiomas, porDefecto),
-    categoria: aCodigo(def.type),
-    subcategoria: def.category ? aCodigo(def.category) : null,
+    categoria: aCodigo(def.category),
+    subcategoria: def.subcategory ? aCodigo(def.subcategory) : null,
     edicion: aCodigo(def.audience),
     enfoques_salud: (def.healthFocus ?? []).map(aCodigo),
     idiomas,
@@ -79,7 +79,7 @@ export function construirMetadata(def: StoryboardJson): StoryboardMetadata {
     duracion_min: def.estimatedDuration ?? null,
     // Con `cover`, su `portada.svg`, que Player sirve en /portadas/<eje>/<storyboard>.svg (nuxt.config); el eje es la
     // categoría en minúsculas y con guiones, como su carpeta.
-    portada: def.cover ? `portadas/${aCodigo(def.type).toLowerCase().replace(/_/g, '-')}/${def.slug}.svg` : null,
+    portada: def.cover ? `portadas/${aCodigo(def.category).toLowerCase().replace(/_/g, '-')}/${def.slug}.svg` : null,
     escenas: def.scenes.map((escena, i) => ({
       orden: i + 1,
       carpeta: escena.folder,

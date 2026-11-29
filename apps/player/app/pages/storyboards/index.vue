@@ -151,7 +151,7 @@
 import { uiAreaAttrs, uiAreaOf } from '@playhub/ui/app/utils/ui-tones'
 import type { EstadoBase, FilaBase, Publicacion } from '~/composables/useCatalogoBase'
 import { TIPO_LABELS } from '~/composables/useStoryboards'
-import { portadaDe, tipoDeType } from '~/runner/content'
+import { portadaDe, tipoDeCategoria } from '~/runner/content'
 import { tr } from '~/types/i18n'
 import type { StoryboardBuild, TipoStoryboard } from '~/types/storyboard'
 import { OPCIONES_FILTRO_ESTADO, OPCIONES_FILTRO_HOGAR, nombreIdioma, pasaFiltroEstado, pasaFiltroHogar, tonoGuia } from '~/utils/catalogoResumen'
@@ -211,7 +211,7 @@ const columnasFuera = [
 ]
 
 // El código de la base (ALIMENTACION) con la etiqueta del build (Alimentación).
-const etiquetaCategoria = (codigo: string) => TIPO_LABELS[tipoDeType(codigo)] ?? codigo
+const etiquetaCategoria = (codigo: string) => TIPO_LABELS[tipoDeCategoria(codigo)] ?? codigo
 
 // ── Archivar lo que no tiene JSON en este build ──────────────────────────────
 const archivando = ref<FilaBase | null>(null)

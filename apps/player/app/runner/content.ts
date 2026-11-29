@@ -51,7 +51,8 @@ export function portadaDe(tipo: string, slug: string): string | undefined {
 /** Las grabaciones de sonido que hay en la librería, por nombre. */
 export const LIBRARY_SFX = [...SFX.keys()]
 
-export const tipoDeType = (type: string) => type.toLowerCase().replace(/_/g, '-') as TipoStoryboard
+/** El eje (la carpeta y el slug de ruta) de una categoría: ALIMENTACION → alimentacion. */
+export const tipoDeCategoria = (categoria: string) => categoria.toLowerCase().replace(/_/g, '-') as TipoStoryboard
 
 /** Todos los `storyboard.json` del build, con su eje. */
 export const STORYBOARDS = Object.entries(storyboardModules).map(([path, json]) => ({

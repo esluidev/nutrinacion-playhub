@@ -11,8 +11,8 @@ function def(parcial: Partial<StoryboardJson> = {}): StoryboardJson {
     key: '739230af-d56d-4bc4-a39a-8245157ac928',
     slug: 'los-frijoles',
     title: { es: 'Los Frijoles', en: 'Beans' },
-    type: 'ALIMENTACION',
-    category: 'PREVENCION',
+    category: 'ALIMENTACION',
+    subcategory: 'PREVENCION',
     audience: 'KIDS',
     healthFocus: ['desnutricion'],
     languages: ['es', 'en'],
@@ -45,7 +45,7 @@ describe('construirMetadata — caso feliz', () => {
 
   it('con `cover`, la portada que sirve Player, por su eje y su storyboard', () => {
     expect(construirMetadata({ ...def(), cover: true }).portada).toBe('portadas/alimentacion/los-frijoles.svg')
-    expect(construirMetadata({ ...def(), type: 'ACTIVIDAD_FISICA', cover: true }).portada).toBe('portadas/actividad-fisica/los-frijoles.svg')
+    expect(construirMetadata({ ...def(), category: 'ACTIVIDAD_FISICA', cover: true }).portada).toBe('portadas/actividad-fisica/los-frijoles.svg')
   })
 
   it('numera las escenas desde 1 y en el orden del build', () => {
@@ -123,8 +123,8 @@ describe('construirMetadata — bordes', () => {
     expect(meta.idiomas).toEqual(['es'])
   })
 
-  it('subcategoria es null cuando el build no declara categoría (la columna es nullable)', () => {
-    const meta = construirMetadata(def({ category: undefined }))
+  it('subcategoria es null cuando el build no declara subcategoría (la columna es nullable)', () => {
+    const meta = construirMetadata(def({ subcategory: undefined }))
     expect(meta.subcategoria).toBeNull()
   })
 
@@ -133,7 +133,7 @@ describe('construirMetadata — bordes', () => {
   })
 
   it('normaliza los códigos a MAYUSCULA_GUION_BAJO como los catálogos', () => {
-    const meta = construirMetadata(def({ type: 'actividad-fisica', audience: 'kids' }))
+    const meta = construirMetadata(def({ category: 'actividad-fisica', audience: 'kids' }))
     expect(meta.categoria).toBe('ACTIVIDAD_FISICA')
     expect(meta.edicion).toBe('KIDS')
   })
