@@ -179,7 +179,7 @@ const datosDelBuild = computed(() => {
     { label: t('platform.sbs.colType'), valor: t('catalogo.categoria.' + sb.value.categoria) },
     { label: t('platform.sbs.fCategory'), valor: sb.value.subcategoria ? t('catalogo.subcategoria.' + sb.value.subcategoria) : '—' },
     { label: t('platform.sbs.fAudience'), valor: t('catalogo.edicion.' + sb.value.edicion) },
-    { label: t('platform.sbs.fHealthFocus'), valor: sb.value.enfoques_salud.map(e => t('catalogo.enfoque.' + e)).join(' · ') || '—' },
+    { label: t('platform.sbs.fTags'), valor: sb.value.etiquetas.map(e => t('catalogo.etiqueta.' + e)).join(' · ') || '—' },
     { label: t('platform.sbs.fScenes'), valor: String(sb.value.numero_escenas) },
     { label: t('platform.sbs.fLanguages'), valor: (sb.value.idiomas ?? []).map(nombreIdioma).join(' · ') },
     { label: t('platform.sbs.fBuildVersion'), valor: sb.value.version_build ?? '—' },

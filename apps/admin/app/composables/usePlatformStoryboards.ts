@@ -21,7 +21,7 @@ export interface StoryboardFila {
   categoria: string
   subcategoria: string | null
   edicion: string
-  enfoques_salud: string[]
+  etiquetas: string[]
   idiomas: string[]
   duracion_min: number | null
   numero_escenas: number
@@ -64,7 +64,7 @@ export interface StoryboardDetalle extends StoryboardFila {
 }
 
 const SELECT_FILA = `
-  id, clave, slug, version_build, titulo, categoria, subcategoria, edicion, enfoques_salud, idiomas,
+  id, clave, slug, version_build, titulo, categoria, subcategoria, edicion, etiquetas, idiomas,
   duracion_min, numero_escenas, estado_publicacion, paises_disponibles, organizacion_id, publicado_hogar,
   organizaciones ( id, nombre )
 `

@@ -14,13 +14,13 @@ export const messages: Record<Locale, Record<string, unknown>> = {
       categoria: { ALIMENTACION: 'Alimentación', ACTIVIDAD_FISICA: 'Actividad física', CUIDADO_PERSONAL: 'Cuidado personal', SALUD_EMOCIONAL: 'Salud emocional' },
       edicion: { KIDS: 'Infantil · 4–8', PREADOLESCENTES: 'Preadolescencia · 9–12', ADOLESCENTES: 'Adolescencia · 13–17' },
       subcategoria: {
-        NUTRIENTES: 'Nutrientes', HIDRATACION: 'Hidratación', CRECIMIENTO: 'Crecimiento', ENERGIA: 'Energía', DIGESTION: 'Digestión',
+        GENERAL: 'General', NUTRIENTES: 'Nutrientes', HIDRATACION: 'Hidratación', CRECIMIENTO: 'Crecimiento', ENERGIA: 'Energía', DIGESTION: 'Digestión',
         PREVENCION: 'Prevención', PROCESADOS: 'Procesados', TEMPORADA: 'Temporada', FUERZA: 'Fuerza', COORDINACION: 'Coordinación',
         HIGIENE: 'Higiene', RUTINAS: 'Rutinas', PIEL: 'Piel', DESCANSO: 'Descanso', ACEPTACION: 'Aceptación', CREENCIAS: 'Creencias',
         MEDICINA: 'Medicina', HABITOS: 'Hábitos',
       },
-      enfoque: {
-        DIABETES: 'Diabetes', OBESIDAD: 'Obesidad', DESNUTRICION: 'Desnutrición', ANEMIA: 'Anemia', CELIAQUIA: 'Celiaquía',
+      etiqueta: {
+        NUTRICION: 'Nutrición', AVES: 'Aves', DIABETES: 'Diabetes', OBESIDAD: 'Obesidad', DESNUTRICION: 'Desnutrición', ANEMIA: 'Anemia', CELIAQUIA: 'Celiaquía',
         ALERGIAS: 'Alergias', HIPERTENSION: 'Hipertensión', CARIES: 'Caries', SEDENTARISMO: 'Sedentarismo', ASMA: 'Asma',
         PIE_DIABETICO: 'Pie diabético', INFECCIONES: 'Infecciones', AUTOESTIMA: 'Autoestima',
       },
@@ -674,7 +674,7 @@ export const messages: Record<Locale, Record<string, unknown>> = {
         fObjective: 'Objetivo',
         fPublic: 'Público',
         fAdaptedTo: 'Adaptado a',
-        fHealthFocus: 'Enfoques de salud',
+        fTags: 'Etiquetas',
         fDuration: 'Duración (min)',
         fCountries: 'Países',
         fScenes: 'Escenas',
@@ -1514,13 +1514,13 @@ export const messages: Record<Locale, Record<string, unknown>> = {
       categoria: { ALIMENTACION: 'Food', ACTIVIDAD_FISICA: 'Physical activity', CUIDADO_PERSONAL: 'Personal care', SALUD_EMOCIONAL: 'Emotional health' },
       edicion: { KIDS: 'Kids · 4–8', PREADOLESCENTES: 'Preteens · 9–12', ADOLESCENTES: 'Teens · 13–17' },
       subcategoria: {
-        NUTRIENTES: 'Nutrients', HIDRATACION: 'Hydration', CRECIMIENTO: 'Growth', ENERGIA: 'Energy', DIGESTION: 'Digestion',
+        GENERAL: 'General', NUTRIENTES: 'Nutrients', HIDRATACION: 'Hydration', CRECIMIENTO: 'Growth', ENERGIA: 'Energy', DIGESTION: 'Digestion',
         PREVENCION: 'Prevention', PROCESADOS: 'Processed foods', TEMPORADA: 'Seasonal', FUERZA: 'Strength', COORDINACION: 'Coordination',
         HIGIENE: 'Hygiene', RUTINAS: 'Routines', PIEL: 'Skin', DESCANSO: 'Rest', ACEPTACION: 'Acceptance', CREENCIAS: 'Beliefs',
         MEDICINA: 'Medicine', HABITOS: 'Habits',
       },
-      enfoque: {
-        DIABETES: 'Diabetes', OBESIDAD: 'Obesity', DESNUTRICION: 'Undernutrition', ANEMIA: 'Anemia', CELIAQUIA: 'Celiac disease',
+      etiqueta: {
+        NUTRICION: 'Nutrition', AVES: 'Birds', DIABETES: 'Diabetes', OBESIDAD: 'Obesity', DESNUTRICION: 'Undernutrition', ANEMIA: 'Anemia', CELIAQUIA: 'Celiac disease',
         ALERGIAS: 'Allergies', HIPERTENSION: 'Hypertension', CARIES: 'Tooth decay', SEDENTARISMO: 'Sedentary lifestyle', ASMA: 'Asthma',
         PIE_DIABETICO: 'Diabetic foot', INFECCIONES: 'Infections', AUTOESTIMA: 'Self-esteem',
       },
@@ -2159,7 +2159,7 @@ export const messages: Record<Locale, Record<string, unknown>> = {
         fObjective: 'Objective',
         fPublic: 'Audience',
         fAdaptedTo: 'Adapted to',
-        fHealthFocus: 'Health focuses',
+        fTags: 'Tags',
         fDuration: 'Duration (min)',
         fCountries: 'Countries',
         fScenes: 'Scenes',
