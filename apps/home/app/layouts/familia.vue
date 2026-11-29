@@ -40,7 +40,7 @@ const menu = computed(() => [
     ? [{ key: 'cuenta', label: t('menu.miCuenta'), icon: 'user' as const, to: '/cuenta' }]
     : [
         { key: 'entrar', label: t('menu.entrar'), icon: 'user' as const, to: '/cuenta' },
-        { key: 'crear', label: t('menu.crearCuenta'), icon: 'user-plus' as const, to: '/cuenta/codigo' },
+        { key: 'crear', label: t('menu.crearCuenta'), icon: 'user-plus' as const, to: '/cuenta/enlace' },
       ]),
   { key: 'ajustes', label: t('menu.ajustes'), icon: 'globe' as const, to: '/ajustes' },
   ...(puedeInstalar.value ? [{ key: 'instalar', label: t('ajustes.instalar'), icon: 'download' as const }] : []),

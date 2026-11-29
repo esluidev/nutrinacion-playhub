@@ -1,10 +1,14 @@
 import { combinar, porGuardar, sinEstos } from '~/utils/cuenta'
 import type { PerfilDeCuenta } from '~/utils/cuenta'
 import type { Perfil } from '~/utils/perfiles'
+import { secretValid } from '@playhub/ui/app/utils/secret'
+import type { SecretKind } from '@playhub/ui/app/utils/secret'
 
 // La cuenta del adulto (0020, tarea 025; Luis, 2026-11-27 y 2026-11-28): opcional, una cuenta de Supabase Auth con su
-// correo y, de contraseña, un PIN de 6 dígitos. La crea él mismo: el correo se confirma con un código que llega por
-// correo (`enviar-codigo-hogar`) y con ese código elige su PIN; el mismo camino sirve para elegir uno nuevo. Sin
+// correo y una sola clave, que puede ser un PIN de 6 dígitos o una contraseña (0021; es la misma cuenta que la de un
+// educador o un administrador con ese correo). La crea él mismo: a su correo llega un enlace (`enviar-enlace-hogar`, 15
+// minutos; un enlace y no un código que se copia: Luis, 2026-11-28) que abre `/cuenta/clave`, donde elige su clave; el
+// enlace confirma que el correo es suyo, y el mismo camino sirve para elegir otra clave. Sin
 // bloqueo por intentos: si Supabase Auth limita los intentos seguidos, se avisa de esperar un momento. Con la cuenta,
 // los perfiles, lo que terminó cada uno y dónde iba se guardan también en ella y bajan a cada dispositivo donde se
 // entre (utils/cuenta.ts). La sesión la guarda el cliente de Supabase; aquí solo se recuerda de quién es, para saberlo
@@ -13,11 +17,10 @@ const CUENTA = 'playhub-hogar-cuenta'
 
 export interface Cuenta { correo: string }
 
-/** Lo que puede salir mal al pedir el código, confirmarlo o entrar. */
-export type ErrorDeCuenta = 'correo' | 'espera' | 'envio' | 'credenciales' | 'intentos' | 'pin_invalido' | 'red'
+/** Lo que puede salir mal al pedir el enlace, al elegir la clave con él o al entrar. */
+export type ErrorDeCuenta = 'correo' | 'espera' | 'envio' | 'enlace' | 'credenciales' | 'intentos' | 'pin_invalido' | 'red'
 
 const SEIS = /^\d{6}$/
-const sinEspacios = (valor: string) => valor.replace(/[\s-]/g, '')
 
 function leerCuenta(): Cuenta | null {
   if (!import.meta.client) return null
@@ -54,6 +57,10 @@ export function useCuenta() {
   const preguntando = useState<boolean>('hogar-cuenta-preguntando', () => false)
   const { locale } = useT()
   const hogar = useHogar()
+  // Con qué se entró la última vez en este dispositivo (PIN o contraseña): lo nombran el selector y los botones.
+  const tipoRecordado = useSecretKind('pin')
+  // El enlace vale una vez: canjeado, si guardar la clave falla, el reintento usa la sesión que ya abrió.
+  const canjeado = useState<string | null>('hogar-enlace-canjeado', () => null)
 
   function olvidar() {
     cuenta.value = null
@@ -75,12 +82,12 @@ export function useCuenta() {
     catch { /* sin conexión */ }
   }
 
-  /** Manda el código al correo: para crear la cuenta o para elegir un PIN nuevo. */
-  async function pedirCodigo(correo: string): Promise<ErrorDeCuenta | null> {
+  /** Manda el enlace al correo: para crear la cuenta o para elegir otra clave. */
+  async function pedirEnlace(correo: string): Promise<ErrorDeCuenta | null> {
     const limpio = correo.trim().toLowerCase()
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(limpio)) return 'correo'
     try {
-      const { data, error } = await useSupabaseClient().functions.invoke('enviar-codigo-hogar', { body: { correo: limpio, idioma: locale.value } })
+      const { data, error } = await useSupabaseClient().functions.invoke('enviar-enlace-hogar', { body: { correo: limpio, idioma: locale.value } })
       if (error) return 'red'
       return data?.ok ? null : (data?.error as ErrorDeCuenta | undefined) ?? 'envio'
     }
@@ -88,29 +95,40 @@ export function useCuenta() {
   }
 
   /**
-   * Con el código del correo elige su PIN y entra (crear la cuenta o un PIN nuevo). El código confirma el correo y
-   * vale una vez. Elegir el mismo PIN que ya tenía no es un error.
+   * Con el enlace del correo (`token`) elige su clave (un PIN o una contraseña, `kind`) y entra: crear la cuenta o
+   * elegir otra clave. El enlace confirma el correo y vale una vez; vencido o ya usado es `enlace`. Elegir la misma
+   * clave que ya tenía no es un error.
    */
-  async function confirmar(correo: string, codigo: string, pin: string): Promise<ErrorDeCuenta | null> {
-    if (!SEIS.test(sinEspacios(codigo))) return 'credenciales'
-    if (!SEIS.test(sinEspacios(pin))) return 'pin_invalido'
+  async function guardarClave(token: string, clave: string, kind: SecretKind = 'pin'): Promise<ErrorDeCuenta | null> {
+    if (!token) return 'enlace'
+    if (!secretValid(kind, clave)) return 'pin_invalido'
     try {
       const auth = useSupabaseClient().auth
-      const { data, error } = await auth.verifyOtp({ email: correo.trim().toLowerCase(), token: sinEspacios(codigo), type: 'recovery' })
-      if (error) return falloDeAuth(error)
-      const { error: errPin } = await auth.updateUser({ password: sinEspacios(pin) })
-      if (errPin && errPin.code !== 'same_password') return falloDeAuth(errPin) === 'red' ? 'red' : 'envio'
-      recordar(data.user?.email ?? correo.trim())
+      if (canjeado.value !== token) {
+        const { error } = await auth.verifyOtp({ token_hash: token, type: 'recovery' })
+        if (error) {
+          const fallo = falloDeAuth(error)
+          return fallo === 'credenciales' ? 'enlace' : fallo
+        }
+        canjeado.value = token
+      }
+      const { data, error: errClave } = await auth.updateUser({ password: clave })
+      if (errClave && errClave.code !== 'same_password') return falloDeAuth(errClave) === 'red' ? 'red' : 'envio'
+      const correo = data.user?.email ?? (await auth.getUser()).data.user?.email
+      tipoRecordado.value = kind
+      recordar(correo)
       return null
     }
     catch { return 'red' }
   }
 
-  async function entrar(correo: string, pin: string): Promise<ErrorDeCuenta | null> {
-    if (!correo.trim() || !SEIS.test(sinEspacios(pin))) return 'credenciales'
+  /** Entra con su correo y su clave: su PIN de 6 dígitos o su contraseña (`kind`, lo que marca el selector). */
+  async function entrar(correo: string, clave: string, kind: SecretKind = 'pin'): Promise<ErrorDeCuenta | null> {
+    if (!correo.trim() || (kind === 'pin' ? !SEIS.test(clave) : !clave)) return 'credenciales'
     try {
-      const { data, error } = await useSupabaseClient().auth.signInWithPassword({ email: correo.trim().toLowerCase(), password: sinEspacios(pin) })
+      const { data, error } = await useSupabaseClient().auth.signInWithPassword({ email: correo.trim().toLowerCase(), password: clave })
       if (error) return falloDeAuth(error)
+      tipoRecordado.value = kind
       recordar(data.user?.email ?? correo.trim())
       return null
     }
@@ -195,18 +213,20 @@ export function useCuenta() {
     return !error
   }
 
-  return { cuenta, comprobar, olvidar, pedirCodigo, confirmar, entrar, sincronizar, alEntrar, resolver, salir, eliminar }
+  return { cuenta, comprobar, olvidar, pedirEnlace, guardarClave, entrar, sincronizar, alEntrar, resolver, salir, eliminar }
 }
 
-/** El aviso de un error de la cuenta; `credenciales` dice otra cosa al escribir el código que al entrar con el PIN. */
-export function avisoDeCuenta(error: ErrorDeCuenta | null, t: (clave: string) => string, alConfirmar = false) {
+/** El aviso de un error de la cuenta; lo de la clave nombra la que se está escribiendo: el PIN o la contraseña. */
+export function avisoDeCuenta(error: ErrorDeCuenta | null, t: (clave: string) => string, kind: SecretKind = 'pin') {
+  const conPin = kind === 'pin'
   const claves: Record<ErrorDeCuenta, [string, 'danger' | 'warning']> = {
     correo: ['cuenta.errorCorreo', 'danger'],
     espera: ['cuenta.errorEspera', 'warning'],
     envio: ['cuenta.errorEnvio', 'danger'],
-    credenciales: [alConfirmar ? 'cuenta.errorCodigo' : 'cuenta.errorCredenciales', 'danger'],
+    enlace: ['cuenta.enlaceVencido', 'danger'],
+    credenciales: [conPin ? 'cuenta.errorCredenciales' : 'cuenta.errorCredencialesContrasena', 'danger'],
     intentos: ['cuenta.errorIntentos', 'warning'],
-    pin_invalido: ['cuenta.errorPin', 'danger'],
+    pin_invalido: [conPin ? 'cuenta.errorPin' : 'cuenta.errorContrasena', 'danger'],
     red: ['cuenta.errorRed', 'warning'],
   }
   if (!error) return null

@@ -2,7 +2,7 @@
   <!-- Unirse a un taller escribiendo el código (tarea 025): `play.nutrinacion.com/code`, la dirección que sale bajo el
        QR en la pantalla del educador. No hace falta perfil ni haber configurado nada. Con la barra de arriba y el
        formulario en su card. -->
-  <form class="ui-panel ui-panel-body mx-auto w-full max-w-md" novalidate @submit.prevent="buscar">
+  <form class="ui-panel ui-panel-body mx-auto my-auto w-full max-w-md" novalidate @submit.prevent="buscar">
     <h1 class="ui-title">{{ t('code.titulo') }}</h1>
     <div class="mt-6 space-y-5">
       <UiInput v-model="escrito" :label="t('code.campo')" :error="error" size="lg" placeholder="K7M-2QX" autocomplete="off" class="campo-codigo" />

@@ -1,7 +1,7 @@
 <template>
   <!-- Editar el perfil de quien juega, desde su menú («Editar mi perfil»; Luis, 2026-11-27: dentro del perfil
        elegido): con su barra y el formulario en su card. Eliminarlo lleva a «¿Quién juega?». -->
-  <div class="ui-panel ui-panel-body mx-auto w-full max-w-md">
+  <div class="ui-panel ui-panel-body mx-auto my-auto w-full max-w-md">
     <PerfilForm v-if="perfil" :perfil="perfil" />
   </div>
 </template>

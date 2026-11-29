@@ -20,6 +20,21 @@ provideUiLabels(() => ({
   runner: t('kit.runner'),
   runnerFailed: t('kit.runnerFailed'),
   runnerFailedText: t('kit.runnerFailedText'),
+  pin: t('kit.pin'),
+  password: t('kit.password'),
+  secretKind: t('kit.secretKind'),
+  showSecret: t('kit.showSecret'),
+  hideSecret: t('kit.hideSecret'),
+  pinNew: t('kit.pinNew'),
+  pinRepeat: t('kit.pinRepeat'),
+  pinReady: t('kit.pinReady'),
+  pinInvalid: t('kit.pinInvalid'),
+  pinRepeatMissing: t('kit.pinRepeatMissing'),
+  pinMismatch: t('kit.pinMismatch'),
+  passwordHint: t('kit.passwordHint'),
+  passwordRepeat: t('kit.passwordRepeat'),
+  passwordInvalid: t('kit.passwordInvalid'),
+  passwordMismatch: t('kit.passwordMismatch'),
 }))
 
 // La versión nueva de la app instalada: el aviso con «Actualizar», nunca mientras se juega.
