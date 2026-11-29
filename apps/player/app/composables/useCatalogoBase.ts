@@ -83,7 +83,7 @@ interface FilaLeida {
   categoria: string
   subcategoria: string | null
   edicion: string
-  enfoques_salud: string[]
+  etiquetas: string[]
   idiomas: string[]
   idioma_principal: string
   duracion_min: number | null
@@ -118,7 +118,7 @@ export function useCatalogoBase() {
     const [storyboards, listaPaises, listaOrgs] = await Promise.all([
       supabase
         .from('storyboards')
-        .select(`id, clave, slug, version_build, titulo, categoria, subcategoria, edicion, enfoques_salud, idiomas,
+        .select(`id, clave, slug, version_build, titulo, categoria, subcategoria, edicion, etiquetas, idiomas,
                  idioma_principal, duracion_min, numero_escenas, numero_escenas_hogar, portada, estado_publicacion, paises_disponibles, organizacion_id,
                  publicado_hogar, updated_at, guias ( id, version, descripcion, objetivo, publico, adaptado_a,
                  guia_escenas ( id, orden, carpeta, titulo, ${SECCIONES_GUIA.join(', ')} ) )`)

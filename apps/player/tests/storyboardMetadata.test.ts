@@ -14,7 +14,7 @@ function def(parcial: Partial<StoryboardJson> = {}): StoryboardJson {
     category: 'ALIMENTACION',
     subcategory: 'PREVENCION',
     audience: 'KIDS',
-    healthFocus: ['desnutricion'],
+    tags: ['desnutricion'],
     languages: ['es', 'en'],
     estimatedDuration: 30,
     defaultLanguage: 'es',
@@ -36,7 +36,7 @@ describe('construirMetadata — caso feliz', () => {
     expect(meta.categoria).toBe('ALIMENTACION')
     expect(meta.subcategoria).toBe('PREVENCION')
     expect(meta.edicion).toBe('KIDS')
-    expect(meta.enfoques_salud).toEqual(['DESNUTRICION'])
+    expect(meta.etiquetas).toEqual(['DESNUTRICION'])
     expect(meta.idiomas).toEqual(['es', 'en'])
     expect(meta.idioma_principal).toBe('es')
     expect(meta.duracion_min).toBe(30)
@@ -128,8 +128,8 @@ describe('construirMetadata — bordes', () => {
     expect(meta.subcategoria).toBeNull()
   })
 
-  it('sin healthFocus, no hay enfoques de salud', () => {
-    expect(construirMetadata(def({ healthFocus: undefined })).enfoques_salud).toEqual([])
+  it('sin tags, no hay etiquetas', () => {
+    expect(construirMetadata(def({ tags: undefined })).etiquetas).toEqual([])
   })
 
   it('normaliza los códigos a MAYUSCULA_GUION_BAJO como los catálogos', () => {
@@ -157,18 +157,18 @@ describe('compararConBase — ¿lo registrado está al día con el JSON?', () =>
     expect(compararConBase(meta, base({ titulo: { en: 'Beans', es: 'Los Frijoles' } }))).toEqual({ estado: 'al_dia', cambios: [] })
   })
 
-  it('idiomas y enfoques se comparan como conjuntos', () => {
+  it('idiomas y etiquetas se comparan como conjuntos', () => {
     expect(compararConBase(meta, base({ idiomas: ['en', 'es'] })).estado).toBe('al_dia')
   })
 
   it('dice qué cambió, con las palabras del equipo', () => {
     const r = compararConBase(meta, base({
       idiomas: ['es'],
-      enfoques_salud: [],
+      etiquetas: [],
       escenas: [fila.escenas[0]!],
     }))
     expect(r.estado).toBe('desactualizado')
-    expect(r.cambios).toEqual(['enfoques de salud', 'idiomas', 'escenas'])
+    expect(r.cambios).toEqual(['etiquetas', 'idiomas', 'escenas'])
   })
 
   it('un título de escena cambiado también cuenta', () => {
@@ -192,13 +192,13 @@ describe('diferenciasConBase — qué cambió, con los dos valores', () => {
     const d = diferenciasConBase(meta, base({
       titulo: { es: 'Las Lentejas', en: 'Lentils' },
       duracion_min: null,
-      enfoques_salud: ['ANEMIA', 'DESNUTRICION'],
+      etiquetas: ['ANEMIA', 'DESNUTRICION'],
       version_build: '0.0.9',
     }))
-    expect(d.map(x => x.campo)).toEqual(['versión', 'título', 'enfoques de salud', 'duración'])
+    expect(d.map(x => x.campo)).toEqual(['versión', 'título', 'etiquetas', 'duración'])
     expect(d.find(x => x.campo === 'título')).toEqual({ campo: 'título', base: 'ES: Las Lentejas · EN: Lentils', json: 'ES: Los Frijoles · EN: Beans' })
     expect(d.find(x => x.campo === 'duración')).toEqual({ campo: 'duración', base: '—', json: '30 min' })
-    expect(d.find(x => x.campo === 'enfoques de salud')).toEqual({ campo: 'enfoques de salud', base: 'ANEMIA, DESNUTRICION', json: 'DESNUTRICION' })
+    expect(d.find(x => x.campo === 'etiquetas')).toEqual({ campo: 'etiquetas', base: 'ANEMIA, DESNUTRICION', json: 'DESNUTRICION' })
     // El build de prueba no declara `version`: en el JSON no hay nada que enseñar.
     expect(d.find(x => x.campo === 'versión')).toEqual({ campo: 'versión', base: '0.0.9', json: '—' })
   })
@@ -239,7 +239,7 @@ describe('diferenciasConBase — qué cambió, con los dos valores', () => {
 describe('validarMetadata', () => {
   const base = {
     clave: 'k', slug: 'el-agua', version_build: '0.1.0', titulo: { es: 'El agua' }, categoria: 'ALIMENTACION',
-    subcategoria: 'HIDRATACION', edicion: 'KIDS', enfoques_salud: ['OBESIDAD'], idiomas: ['es', 'en'],
+    subcategoria: 'HIDRATACION', edicion: 'KIDS', etiquetas: ['OBESIDAD'], idiomas: ['es', 'en'],
     idioma_principal: 'es', duracion_min: 25, portada: null, escenas: [],
   }
 
@@ -248,11 +248,11 @@ describe('validarMetadata', () => {
   })
 
   it('avisa de cada código fuera de su lista, con palabras del equipo', () => {
-    expect(validarMetadata({ ...base, categoria: 'DEPORTE', subcategoria: 'NUTRIENTE', enfoques_salud: ['DIABETIS'], idiomas: ['es', 'fr'] }))
+    expect(validarMetadata({ ...base, categoria: 'DEPORTE', subcategoria: 'NUTRIENTE', etiquetas: ['DIABETIS'], idiomas: ['es', 'fr'] }))
       .toEqual([
         'la categoría «DEPORTE» no existe',
         'la subcategoría «NUTRIENTE» no existe',
-        'el enfoque de salud «DIABETIS» no existe',
+        'la etiqueta «DIABETIS» no existe',
         'el idioma «fr» no está en las apps',
       ])
   })
@@ -282,8 +282,8 @@ describe('mensajeDeLaBase — lo que levanta la base al registrar y al publicar,
   it('reconoce las restricciones de la tabla y los enums', () => {
     expect(mensajeDeLaBase('duplicate key value violates unique constraint "storyboards_categoria_slug_key"'))
       .toBe('Ya hay otro storyboard con ese slug en el mismo eje: cambia el slug en el JSON.')
-    expect(mensajeDeLaBase('invalid input value for enum enfoque_salud: "DIABETIS"'))
-      .toBe('Algún código del JSON (categoría, subcategoría, edición, enfoque o idioma) no está en las listas de la base.')
+    expect(mensajeDeLaBase('invalid input value for enum etiqueta_storyboard: "DIABETIS"'))
+      .toBe('Algún código del JSON (categoría, subcategoría, edición, etiqueta o idioma) no está en las listas de la base.')
   })
 
   it('reconoce el borrado de un storyboard que ya se usó en un workshop', () => {

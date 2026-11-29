@@ -207,7 +207,7 @@
 // el hogar, que se cambian en PublicacionDialog) y sus datos.
 import { uiPublicationTone } from '@playhub/ui/app/utils/ui-tones'
 import { loadStoryboard, plantillasDe, portadaDe, storyboardPorClave } from '~/runner/content'
-import { ESTADO_CATALOGO, ESTADO_PUBLICACION, nombreEnfoque, nombreIdioma, nombrePlantilla, nombreSubcategoria, tonoGuia } from '~/utils/catalogoResumen'
+import { ESTADO_CATALOGO, ESTADO_PUBLICACION, nombreEtiqueta, nombreIdioma, nombrePlantilla, nombreSubcategoria, tonoGuia } from '~/utils/catalogoResumen'
 import { construirMetadata } from '~/utils/storyboardMetadata'
 
 const route = useRoute()
@@ -257,7 +257,7 @@ const datos = computed(() => {
   const meta = construirMetadata(loaded.json, plantillasDe(category, id))
   return [
     { label: 'Subcategoría', valor: meta.subcategoria ? nombreSubcategoria(meta.subcategoria) : '' },
-    { label: 'Enfoques de salud', valor: meta.enfoques_salud.map(nombreEnfoque).join(', ') },
+    { label: 'Etiquetas', valor: meta.etiquetas.map(nombreEtiqueta).join(', ') },
     { label: 'Idiomas', valor: meta.idiomas.map(nombreIdioma).join(', ') },
     { label: 'Versión', valor: meta.version_build ?? '' },
     { label: 'Carpeta', valor: `${category}/${id}`, mono: true },

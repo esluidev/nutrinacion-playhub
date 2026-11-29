@@ -29,7 +29,7 @@ export interface StoryboardMetadata {
   categoria: string               // `category`: ALIMENTACION…
   subcategoria: string | null     // `subcategory`: NUTRIENTES…
   edicion: string                 // `audience`: KIDS…
-  enfoques_salud: string[]        // `healthFocus`: DIABETES…
+  etiquetas: string[]             // `tags`: NUTRICION, AVES…
   idiomas: string[]               // `languages`
   idioma_principal: string        // `defaultLanguage`
   duracion_min: number | null     // `estimatedDuration`
@@ -77,7 +77,7 @@ export function construirMetadata(def: StoryboardJson, plantillas: Record<string
     categoria: aCodigo(def.category),
     subcategoria: def.subcategory ? aCodigo(def.subcategory) : null,
     edicion: aCodigo(def.audience),
-    enfoques_salud: (def.healthFocus ?? []).map(aCodigo),
+    etiquetas: (def.tags ?? []).map(aCodigo),
     idiomas,
     idioma_principal: porDefecto,
     duracion_min: def.estimatedDuration ?? null,
@@ -164,7 +164,7 @@ export function diferenciasConBase(meta: StoryboardMetadata, base: FilaCatalogo 
   campo('categoría', meta.categoria !== base.categoria, base.categoria, meta.categoria)
   campo('subcategoría', (meta.subcategoria ?? null) !== (base.subcategoria ?? null), textoPlano(base.subcategoria), textoPlano(meta.subcategoria))
   campo('edición', meta.edicion !== base.edicion, base.edicion, meta.edicion)
-  campo('enfoques de salud', !mismoConjunto(meta.enfoques_salud, base.enfoques_salud), textoLista(base.enfoques_salud), textoLista(meta.enfoques_salud))
+  campo('etiquetas', !mismoConjunto(meta.etiquetas, base.etiquetas), textoLista(base.etiquetas), textoLista(meta.etiquetas))
   campo('idiomas', !mismoConjunto(meta.idiomas, base.idiomas), textoLista(base.idiomas), textoLista(meta.idiomas))
   campo('idioma principal', meta.idioma_principal !== base.idioma_principal, base.idioma_principal, meta.idioma_principal)
   campo('duración', (meta.duracion_min ?? null) !== (base.duracion_min ?? null), textoPlano(base.duracion_min, ' min'), textoPlano(meta.duracion_min, ' min'))
@@ -198,7 +198,7 @@ export function compararConBase(meta: StoryboardMetadata, base: FilaCatalogo | n
 // ── Validación contra las listas cerradas de la base ──────────────────────────
 // Los códigos de la taxonomía y los idiomas son enums en la base (`npm run db:types` los exporta en
 // Constants): un código fuera de la lista no se registra. Aquí se avisa antes, con palabras del
-// equipo. Que la subcategoría y los enfoques sean de SU categoría lo comprueba la base (catalogo.md).
+// equipo. Que la subcategoría y las etiquetas sean de SU categoría lo comprueba la base (catalogo.md).
 const ENUMS = Constants.public.Enums
 
 export function validarMetadata(meta: StoryboardMetadata): string[] {
@@ -207,7 +207,7 @@ export function validarMetadata(meta: StoryboardMetadata): string[] {
   if (fuera(meta.categoria, ENUMS.categoria_storyboard)) errores.push(`la categoría «${meta.categoria}» no existe`)
   if (meta.subcategoria && fuera(meta.subcategoria, ENUMS.subcategoria_storyboard)) errores.push(`la subcategoría «${meta.subcategoria}» no existe`)
   if (fuera(meta.edicion, ENUMS.edicion_storyboard)) errores.push(`la edición «${meta.edicion}» no existe`)
-  for (const e of meta.enfoques_salud) if (fuera(e, ENUMS.enfoque_salud)) errores.push(`el enfoque de salud «${e}» no existe`)
+  for (const e of meta.etiquetas) if (fuera(e, ENUMS.etiqueta_storyboard)) errores.push(`la etiqueta «${e}» no existe`)
   for (const i of meta.idiomas) if (fuera(i, ENUMS.idioma)) errores.push(`el idioma «${i}» no está en las apps`)
   if (!meta.idiomas.includes(meta.idioma_principal)) errores.push(`el idioma principal «${meta.idioma_principal}» no está entre sus idiomas`)
   return errores
@@ -220,11 +220,11 @@ export function validarMetadata(meta: StoryboardMetadata): string[] {
  */
 export function mensajeDeLaBase(mensaje: string): string {
   if (mensaje.includes('storyboards_subcategoria')) return 'La subcategoría no es de la lista de su categoría (catalogo.md).'
-  if (mensaje.includes('storyboards_enfoques')) return 'Algún enfoque de salud no es de la lista de su categoría (catalogo.md).'
+  if (mensaje.includes('storyboards_etiquetas')) return 'Alguna etiqueta no es de la lista de su categoría (catalogo.md).'
   if (mensaje.includes('storyboards_idioma_principal')) return 'El idioma principal tiene que estar entre los idiomas del storyboard.'
   if (mensaje.includes('storyboards_categoria_slug_key')) return 'Ya hay otro storyboard con ese slug en el mismo eje: cambia el slug en el JSON.'
   if (mensaje.includes('duracion_min')) return 'La duración (estimatedDuration) tiene que ser mayor que cero.'
-  if (mensaje.includes('invalid input value for enum')) return 'Algún código del JSON (categoría, subcategoría, edición, enfoque o idioma) no está en las listas de la base.'
+  if (mensaje.includes('invalid input value for enum')) return 'Algún código del JSON (categoría, subcategoría, edición, etiqueta o idioma) no está en las listas de la base.'
   if (mensaje.includes('Solo el superadmin')) return 'Solo el superadmin puede hacerlo: vuelve a entrar con una cuenta del equipo.'
   if (mensaje.includes('no está registrado')) return 'Ese storyboard no está registrado en la base: regístralo primero.'
   if (mensaje.includes('elige al menos un país')) return 'Para publicarlo elige al menos un país.'

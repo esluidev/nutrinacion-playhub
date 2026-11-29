@@ -20,8 +20,8 @@ export interface StoryboardJson {
   subcategory?: string
   /** KIDS · PREADOLESCENTES · ADOLESCENTES: la edición. */
   audience: string
-  /** Enfoques de salud (las «etiquetas» de la guía): DIABETES, OBESIDAD… Sirven para jornadas y búsquedas. */
-  healthFocus?: string[]
+  /** Las etiquetas, de la lista de su categoría: NUTRICION, AVES… Sirven para jornadas y búsquedas. */
+  tags?: string[]
   languages?: string[]
   defaultLanguage?: string
   estimatedDuration?: number
@@ -45,7 +45,7 @@ export interface StoryboardBuild {
   tipo: TipoStoryboard
   subcategoria?: string
   audience: string
-  healthFocus: string[]
+  tags: string[]
   languages: string[]
   estimatedDuration?: number
   sceneCount: number

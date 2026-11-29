@@ -27,7 +27,7 @@ function toBuild(def: StoryboardJson): StoryboardBuild {
     tipo: tipoDeCategoria(def.category),
     subcategoria: def.subcategory ?? undefined,
     audience: def.audience,
-    healthFocus: def.healthFocus ?? [],
+    tags: def.tags ?? [],
     languages: [...(def.languages ?? [def.defaultLanguage ?? 'es'])],
     estimatedDuration: def.estimatedDuration,
     sceneCount: def.scenes.length,
