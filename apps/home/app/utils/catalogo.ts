@@ -15,7 +15,7 @@ export interface StoryboardHogar {
   categoria: string
   subcategoria: string | null
   edicion: Edicion
-  enfoques_salud: string[]
+  etiquetas: string[]
   idiomas: string[]
   idioma_principal: string
   duracion_min: number | null

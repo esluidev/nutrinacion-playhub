@@ -5,7 +5,7 @@ import type { CatalogoHogar, StoryboardHogar } from '../app/utils/catalogo'
 function storyboard(clave: string, extra: Partial<StoryboardHogar> = {}): StoryboardHogar {
   return {
     clave, eje: 'alimentacion', slug: clave, titulo: { es: clave }, categoria: 'ALIMENTACION', subcategoria: null,
-    edicion: 'KIDS', enfoques_salud: [], idiomas: ['es'], idioma_principal: 'es', duracion_min: 30, numero_escenas: 9, numero_escenas_hogar: 5,
+    edicion: 'KIDS', etiquetas: [], idiomas: ['es'], idioma_principal: 'es', duracion_min: 30, numero_escenas: 9, numero_escenas_hogar: 5,
     creado: '2026-11-01T00:00:00Z', portada: null, ...extra,
   }
 }
