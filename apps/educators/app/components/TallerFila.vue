@@ -6,11 +6,17 @@
        Ejecutar, Reportar). Un cancelado muestra el motivo en coral. -->
   <NuxtLink
     :to="`/workshops/${taller.id}`"
-    :data-tone="UI_SESSION_TONES[estado]"
+    :data-tone="TONOS_TALLER[estado]"
     class="flex items-center gap-4 px-6 py-4 transition-colors hover:bg-canvas"
   >
     <span class="ui-time w-20 self-start">
-      <template v-if="conFecha">
+      <!-- Por agendar: hasta cuándo puede darlo -->
+      <template v-if="taller.porAgendar && taller.plazo">
+        <span>{{ t('taller.hasta') }}</span>
+        <strong>{{ Number(taller.plazo.hasta.slice(8)) }}</strong>
+        <span>{{ mesCorto(taller.plazo.hasta, locale) }}</span>
+      </template>
+      <template v-else-if="conFecha">
         <span>{{ diaCorto(taller.fecha, locale) }}</span>
         <strong>{{ Number(taller.fecha.slice(8)) }}</strong>
         <span>{{ mesCorto(taller.fecha, locale) }}</span>
@@ -27,6 +33,11 @@
         <span v-if="conFecha" class="font-extrabold tabular-nums text-(--tone-strong)">{{ horario(taller) }} · </span>{{ contenido }}
       </p>
       <ul class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-caption font-bold text-muted">
+        <li v-if="taller.porAgendar && taller.plazo" class="flex min-w-0 items-center gap-1.5">
+          <UiIcon name="calendar" class="size-3.5 shrink-0 text-subtle" />
+          <span class="whitespace-nowrap">{{ rangoDeDias(taller.plazo.desde, taller.plazo.hasta, locale) }}</span>
+        </li>
+        <li v-if="taller.grupoEducadores" class="flex min-w-0 items-center gap-1.5"><UiIcon name="user-plus" class="size-3.5 shrink-0 text-subtle" />{{ taller.grupoEducadores }}</li>
         <li v-if="taller.grupo" class="flex min-w-0 items-center gap-1.5"><UiIcon name="users" class="size-3.5 shrink-0 text-subtle" />{{ taller.grupo }}</li>
         <li v-if="taller.lugar" class="flex min-w-0 items-center gap-1.5"><UiIcon name="map-pin" class="size-3.5 shrink-0 text-subtle" />{{ taller.lugar }}</li>
         <li v-if="taller.jornada" class="flex min-w-0 items-center gap-1.5">
@@ -44,9 +55,8 @@
 </template>
 
 <script setup lang="ts">
-import { UI_SESSION_TONES } from '@playhub/ui/app/utils/ui-tones'
 import { diaCorto, mesCorto, rangoDeDias } from '~/utils/fechas'
-import { escenasYDuracion, estadoDe, horario } from '~/utils/talleres'
+import { escenasYDuracion, estadoDe, horario, TONOS_TALLER } from '~/utils/talleres'
 import type { EstadoTaller, Taller } from '~/utils/talleres'
 
 // `obvio`: el estado que ya dice su lista, que no se repite. `conFecha`: la ficha dice el día y la hora pasa al texto.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import datos from '~/fixtures/talleres.json'
-import { accionesDe, cierreCompleto, conLosDeHoy, desgloseDe, escenasDeLaGuia, escenasYDuracion, codigoValido, correoValido, diaRelativo, estadoDe, grupoYAsistentes, horario, portada, puedeEjecutarse, puedeEnsayarse, puedeReportarse, tallerDesdeBase, tallerDesdeFixture, lugarDelTaller, obvioDelDia, talleresPorDia, urlDelTaller } from '~/utils/talleres'
+import { accionesDe, cierreCompleto, puedeAgendarse, conLosDeHoy, desgloseDe, escenasDeLaGuia, escenasYDuracion, codigoValido, correoValido, diaRelativo, estadoDe, grupoYAsistentes, horario, portada, puedeEjecutarse, puedeEnsayarse, puedeReportarse, tallerDesdeBase, tallerDesdeFixture, lugarDelTaller, obvioDelDia, talleresPorDia, urlDelTaller } from '~/utils/talleres'
 import type { Cierre, Taller, WorkshopBase, WorkshopFixture } from '~/utils/talleres'
 
 const HOY = new Date(2026, 9, 14, 9, 30) // 14 de octubre de 2026
@@ -416,5 +416,51 @@ describe('abrir el runner', () => {
 
   it('el ensayo, en modo rehearsal', () => {
     expect(urlDelTaller('http://localhost:3001', taller({}), true)).toBe('http://localhost:3001/play/6f375f8d-0467-4dd2-958a-91d6d6d1c060?mode=rehearsal&lang=es')
+  })
+})
+
+// ── Las asignaciones (0022, tarea 028) ──────────────────────────────────────────
+describe('un taller de un grupo, por agendar', () => {
+  const FIJA_AUDIENCIA = { fecha: false, hora: false, lugar: false, espacio: false, audiencia: true, asistentes: false }
+  const DEL_GRUPO: WorkshopBase = {
+    ...FINALIZADO, id: 41, taller: 7, fecha: null, horaInicio: null, horaFin: null, lugar: null, cierre: null,
+    estado: 'pendiente', iniciadoEn: null, terminadoEn: null, dispositivosUnidos: null,
+    estadoWorkshop: 'publicado', plazo: { desde: '2026-10-12', hasta: '2026-10-20' }, grupoEducadores: 'Parvularia 4',
+    porAgendar: true, fijado: FIJA_AUDIENCIA, lugarId: null, espacio: null, audienciaId: 3,
+  }
+
+  it('llega de la base con su taller, su plazo, su grupo y lo que fija el taller', () => {
+    const t = tallerDesdeBase(DEL_GRUPO)
+    expect(t.id).toBe('41')
+    expect(t.tallerId).toBe('7')
+    expect(t.fecha).toBe('')
+    expect(t.plazo).toEqual({ desde: '2026-10-12', hasta: '2026-10-20' })
+    expect(t.grupoEducadores).toBe('Parvularia 4')
+    expect(t.porAgendar).toBe(true)
+    expect(t.agenda).toEqual({ lugarId: null, espacio: '', audienciaId: 3 })
+  })
+
+  it('está por agendar: primero se agenda (y ya se puede ensayar)', () => {
+    const t = tallerDesdeBase(DEL_GRUPO)
+    expect(estadoDe(t, HOY)).toBe('por_agendar')
+    expect(accionesDe(t, HOY)).toEqual(['agendar', 'ensayar'])
+    expect(puedeReportarse(t, HOY)).toBe(false)
+  })
+
+  it('en la portada va aparte y no en otra lista; ni en la semana o el mes', () => {
+    const t = tallerDesdeBase(DEL_GRUPO)
+    const p = portada([t, taller({ id: 'h' })], HOY)
+    expect(p.porAgendar.map(x => x.id)).toEqual(['41'])
+    expect([...p.hoy, ...p.porReportar, ...p.proximos.flatMap(d => d.talleres), ...p.anteriores.flatMap(d => d.talleres)].map(x => x.id)).toEqual(['h'])
+    expect(Object.keys(talleresPorDia([t]))).toEqual([])
+  })
+
+  it('se agenda o se cambia mientras está publicado, sin empezar y con algo libre', () => {
+    const t = tallerDesdeBase(DEL_GRUPO)
+    expect(puedeAgendarse(t)).toBe(true)
+    expect(puedeAgendarse({ ...t, fijado: { ...FIJA_AUDIENCIA, fecha: true, hora: true, lugar: true } })).toBe(false)
+    expect(puedeAgendarse({ ...t, terminado: true })).toBe(false)
+    expect(puedeAgendarse({ ...t, estadoWorkshop: 'finalizado' })).toBe(false)
+    expect(puedeAgendarse(taller({}))).toBe(false)
   })
 })

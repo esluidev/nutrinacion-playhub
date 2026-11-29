@@ -5,7 +5,10 @@
        dónde, con quién, la jornada y cuánto dura, cada dato con su icono y su nombre. Si ya se reportó, lo que anotó, con
        «Editar». Y la guía, como un lector: en pantallas anchas, las escenas a la izquierda y la elegida a la derecha, con
        «Anterior» y «Siguiente»; en el teléfono y la tableta vertical, cada escena se abre debajo de sí misma. Sin el
-       tono del área en toda la página: el color queda para el estado y la hora. -->
+       tono del área en toda la página: el color queda para el estado y la hora. Un taller de su grupo (tarea 028) se
+       agenda aquí: por agendar, «Agendar» es su primer botón y, sin día todavía, dice su plazo; agendado y sin empezar,
+       la tarjeta de los datos lleva «Reagendar», «Agendar Otra» (el mismo taller en otro sitio) y, si tiene otra,
+       «Quitar». -->
   <div v-if="taller" class="flex flex-col gap-6">
     <header class="ui-page-header mb-0">
       <div class="min-w-0 flex-1 max-sm:basis-full">
@@ -13,8 +16,11 @@
           <h1 class="ui-heading min-w-0">{{ taller.titulo }}</h1>
           <EstadoBadge :estado="estado" class="shrink-0" />
         </div>
-        <p :data-tone="UI_SESSION_TONES[estado]" class="mt-1.5 text-body font-extrabold text-(--tone-strong)">
-          <span class="inline-block first-letter:uppercase">{{ fechaLarga(taller.fecha, locale) }}</span> · <span class="tabular-nums">{{ horario(taller) }}</span>
+        <p :data-tone="TONOS_TALLER[estado]" class="mt-1.5 text-body font-extrabold text-(--tone-strong)">
+          <template v-if="taller.fecha">
+            <span class="inline-block first-letter:uppercase">{{ fechaLarga(taller.fecha, locale) }}</span><template v-if="taller.horaInicio"> · <span class="tabular-nums">{{ horario(taller) }}</span></template>
+          </template>
+          <span v-else-if="taller.plazo">{{ t('taller.plazoDe', { dias: rangoDeDias(taller.plazo.desde, taller.plazo.hasta, locale) }) }}</span>
         </p>
       </div>
       <div v-if="accionesDe(taller).length" class="ui-page-header-actions max-sm:grid max-sm:w-full max-sm:auto-cols-fr max-sm:grid-flow-col">
@@ -34,7 +40,26 @@
           </div>
         </div>
       </dl>
+      <!-- Ya agendado y sin empezar: cambiarlo, agendar otro (el mismo taller en otro sitio) o quitar el que sobra -->
+      <div v-if="otrasAcciones.length" class="ui-panel-footer flex flex-wrap justify-end gap-3">
+        <UiButton v-if="otrasAcciones.includes('reagendar')" variant="outline" size="sm" icon="calendar" @click="agendando = true">{{ t('taller.reagendar') }}</UiButton>
+        <UiButton v-if="otrasAcciones.includes('otra')" variant="outline" size="sm" icon="plus" :loading="pidiendoOtra" @click="pedirOtra">{{ t('taller.agendarOtra') }}</UiButton>
+        <UiButton v-if="otrasAcciones.includes('quitar')" tone="neutral" size="sm" icon="trash" @click="quitando = true">{{ t('taller.quitar') }}</UiButton>
+      </div>
     </section>
+
+    <AgendarTaller :open="agendando" :taller="taller" @close="agendando = false" />
+    <UiConfirmDialog
+      :open="quitando"
+      :title="t('taller.quitarTitulo')"
+      :confirm-label="t('taller.quitar')"
+      symbol="trash"
+      :loading="quitandoAhora"
+      @update:open="(v) => quitando = v"
+      @confirm="confirmarQuitar"
+    >
+      <p>{{ t('taller.quitarTexto') }}</p>
+    </UiConfirmDialog>
 
     <!-- Cancelado: en coral, con el motivo y sin botones. -->
     <UiAlert v-if="estado === 'cancelado'" tone="coral" icon="ban" :title="t('taller.cancelado')">
@@ -126,15 +151,15 @@
 </template>
 
 <script setup lang="ts">
-import { UI_SESSION_TONES } from '@playhub/ui/app/utils/ui-tones'
 import type { UiIconName } from '@playhub/ui/app/utils/ui-icons'
 import { fechaLarga, rangoDeDias } from '~/utils/fechas'
-import { accionesDe, escenasDeLaGuia, escenasYDuracion, estadoDe, grupoYAsistentes, horario } from '~/utils/talleres'
+import { accionesDe, escenasDeLaGuia, escenasYDuracion, estadoDe, grupoYAsistentes, horario, puedeAgendarse, TONOS_TALLER } from '~/utils/talleres'
 import type { GuiaTaller } from '~/utils/talleres'
 
 const { t, locale } = useT()
 const route = useRoute()
-const { taller: buscar, cargando, guia } = useTalleres()
+const { taller: buscar, talleres, cargando, guia, agendarOtra, quitar } = useTalleres()
+const { toast } = useToast()
 const { educador } = useSesion()
 
 const taller = computed(() => buscar(String(route.params.id)))
@@ -151,6 +176,9 @@ const datos = computed<{ icono: UiIconName, label: string, texto: string }[]>(()
     escenasYDuracion(w, n => t('taller.escenas', { n }), n => t('taller.minutos', { n })),
   ].filter(Boolean).join(' · ')
   return [
+    // Un taller de un grupo: su plazo y su grupo (tarea 028).
+    { icono: 'calendar' as const, label: t('taller.plazo'), texto: w.plazo && w.plazo.desde !== w.plazo.hasta ? rangoDeDias(w.plazo.desde, w.plazo.hasta, locale.value) : '' },
+    { icono: 'user-plus' as const, label: t('taller.grupoEducadores'), texto: w.grupoEducadores ?? '' },
     { icono: 'map-pin' as const, label: t('taller.lugar'), texto: w.lugar },
     { icono: 'users' as const, label: t('taller.audiencia'), texto: grupoYAsistentes(w, n => t('taller.asistentes', { n })) },
     { icono: 'layers' as const, label: t('taller.jornada'), texto: w.jornada ? `${t('taller.jornadaNombre', { nombre: w.jornada.nombre })} · ${rangoDeDias(w.jornada.fechaInicio, w.jornada.fechaFin, locale.value)}` : '' },
@@ -160,6 +188,54 @@ const datos = computed<{ icono: UiIconName, label: string, texto: string }[]>(()
     { icono: 'building' as const, label: t('taller.organizacion'), texto: (educador.value?.organizaciones?.length ?? 0) > 1 ? w.organizacion.nombre : '' },
   ].filter(dato => dato.texto)
 })
+
+// ── Agendar (tarea 028) ───────────────────────────────────────────────────────
+const agendando = ref(false)
+// Sin empezar: reagendar y agendar otra (en un taller de su grupo, con el plazo abierto), ya agendado; y quitar, si
+// tiene otra en el mismo taller, también por agendar (la que pidió de más).
+const otrasAcciones = computed(() => {
+  const w = taller.value
+  if (!w || !puedeAgendarse(w)) return []
+  const acciones: ('reagendar' | 'otra' | 'quitar')[] = w.porAgendar ? [] : ['reagendar']
+  if (!w.porAgendar && w.grupoEducadores && w.plazo && w.plazo.hasta >= diaRelativo(0)) acciones.push('otra')
+  if (w.tallerId && talleres.value.some(x => x.tallerId === w.tallerId && x.id !== w.id)) acciones.push('quitar')
+  return acciones
+})
+const pidiendoOtra = ref(false)
+async function pedirOtra() {
+  if (!taller.value) return
+  pidiendoOtra.value = true
+  const { id, error } = await agendarOtra(taller.value.id)
+  pidiendoOtra.value = false
+  if (error) {
+    toast.error(error)
+    return
+  }
+  // La nueva, por agendar: se abre su ficha y su formulario.
+  if (id) await navigateTo(`/workshops/${id}?agendar=1`)
+}
+const quitando = ref(false)
+const quitandoAhora = ref(false)
+async function confirmarQuitar() {
+  if (!taller.value) return
+  quitandoAhora.value = true
+  const otra = talleres.value.find(x => x.tallerId === taller.value!.tallerId && x.id !== taller.value!.id)
+  const error = await quitar(taller.value.id)
+  quitandoAhora.value = false
+  quitando.value = false
+  if (error !== null) {
+    toast.error(error || t('agenda.error'))
+    return
+  }
+  await navigateTo(otra ? `/workshops/${otra.id}` : '/')
+}
+// «Agendar» (y «Agendar Otra», con la nueva) llega con `?agendar=1`: se abre el formulario y se quita de la URL.
+watch([taller, () => route.query.agendar], ([w, pedido]) => {
+  if (w && pedido) {
+    agendando.value = true
+    void navigateTo({ query: {} }, { replace: true })
+  }
+}, { immediate: true })
 
 // La guía se pide al abrir la ficha (y queda guardada para el runner).
 const guiaDelTaller = ref<GuiaTaller | null>(null)

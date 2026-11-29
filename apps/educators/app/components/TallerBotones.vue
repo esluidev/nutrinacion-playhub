@@ -2,7 +2,8 @@
   <!-- Los botones de un taller en su momento (`accionesDe`), con el verbo de lo que hacen: «Ensayar» antes de su día (el
        runner sin el grupo: no queda anotado), «Ejecutar» el día del taller (con el grupo: empieza de verdad, con los
        dispositivos y el reporte al final) y «Reportar» después. Con `principal`, el primero va en lima: la acción
-       principal de la vista; los demás, en contorno. Uno cancelado o ya reportado no tiene botones. -->
+       principal de la vista; los demás, en contorno. Uno cancelado o ya reportado no tiene botones. Uno por agendar (de
+       un grupo, tarea 028) empieza por «Agendar»: lleva a su ficha con el formulario abierto (`?agendar=1`). -->
   <UiButton
     v-for="(accion, i) in acciones"
     :key="accion"
@@ -20,10 +21,11 @@ import type { Accion, Taller } from '~/utils/talleres'
 const props = defineProps<{ taller: Taller, principal?: boolean }>()
 
 const { t } = useT()
-const ICONOS: Record<Accion, UiIconName> = { ejecutar: 'play', ensayar: 'clapperboard', reportar: 'clipboard' }
+const ICONOS: Record<Accion, UiIconName> = { agendar: 'calendar', ejecutar: 'play', ensayar: 'clapperboard', reportar: 'clipboard' }
 // El runner, con su modo en inglés como el del dispositivo (`?mode=device`): `live` para ejecutar, `rehearsal` para
 // ensayar; el reporte, aparte.
 const RUTAS: Record<Accion, (id: string) => string> = {
+  agendar: id => `/workshops/${id}?agendar=1`,
   ejecutar: id => `/workshops/${id}/play?mode=live`,
   ensayar: id => `/workshops/${id}/play?mode=rehearsal`,
   reportar: id => `/workshops/${id}/report`,

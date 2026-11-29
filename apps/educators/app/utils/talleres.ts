@@ -1,5 +1,7 @@
 import { runnerUrl } from '@playhub/ui/app/utils/runner-contract'
 import type { SceneGuide } from '@playhub/ui/app/utils/runner-contract'
+import { UI_SESSION_TONES } from '@playhub/ui/app/utils/ui-tones'
+import type { UiTone } from '@playhub/ui/app/utils/ui-tones'
 
 // Lógica pura de los talleres del educador (sin Nuxt): fechas, estados, lo que se hace en cada momento (ensayar,
 // ejecutar, reportar), la portada y el reporte del educador. Tiene tests en tests/talleres.test.ts.
@@ -37,14 +39,25 @@ export interface Jornada {
   fechaFin: string // el mismo día que el inicio si dura uno
 }
 
+// Cada taller del educador es una asignación suya (0022, tarea 028): `id` es la asignación y `tallerId`, el taller. Un
+// taller de un grupo tiene un plazo y cada uno agenda el suyo: su día, su hora, su lugar y su audiencia, salvo lo que el
+// taller fija (`fijado`). Mientras le falte algo, está `porAgendar` (sin `fecha` si no tiene día).
+export interface Fijado { fecha: boolean, hora: boolean, lugar: boolean, espacio: boolean, audiencia: boolean, asistentes: boolean }
+
 export interface Taller {
   id: string
+  tallerId?: string
+  plazo?: { desde: string, hasta: string }
+  grupoEducadores?: string   // el grupo al que la organización encargó el taller
+  porAgendar?: boolean
+  fijado?: Fijado
+  agenda?: { lugarId: number | null, espacio: string, audienciaId: number | null }  // lo que tiene, para agendar
   titulo: string // el que le puso la organización; si no tiene, el del storyboard
   // `clave`: su identidad (el `key` de su storyboard.json), la que abre el runner (/play/<clave>)
   storyboard: { clave: string, titulo: string, eje: string, slug: string, edicion: string, escenas: number, duracion: number | null }
   organizacion: { id: number, nombre: string }
   jornada: Jornada | null
-  fecha: string // YYYY-MM-DD
+  fecha: string // YYYY-MM-DD ('' si aún no lo agendó)
   horaInicio: string
   horaFin: string // '' si no tiene
   lugar: string // dónde: el lugar y su espacio («Sede central · Aula 3A»); '' si no tiene
@@ -77,12 +90,20 @@ export interface CierreBase {
 
 /** Un workshop tal como lo devuelve educador_workshops (supabase/migrations/0006; el título, 0016). */
 export interface WorkshopBase {
-  id: string | number
+  id: string | number            // la asignación (0022)
+  taller?: string | number       // el taller
+  plazo?: { desde: string | null, hasta: string | null }
+  grupoEducadores?: string | null
+  porAgendar?: boolean
+  fijado?: Fijado
+  lugarId?: number | null
+  espacio?: string | null
+  audienciaId?: number | null
   titulo?: string | null
   storyboard: { clave: string, titulo: string | null, eje: string, categoria?: string, slug: string, edicion: string, escenas: number, duracion: number | null }
   organizacion: { id: number, nombre: string }
   jornada: { id: number, nombre: string, ubicacion: string, fecha_inicio: string, fecha_fin: string } | null
-  fecha: string
+  fecha: string | null
   horaInicio: string | null
   horaFin: string | null
   lugar: string | null // dentro de una jornada, el espacio («Aula 3A»); suelto, el lugar y su espacio
@@ -100,7 +121,10 @@ export interface WorkshopBase {
   cierre: CierreBase | null
 }
 
-export type EstadoTaller = 'hoy' | 'proximo' | 'por_cerrar' | 'cerrado' | 'cancelado'
+export type EstadoTaller = 'hoy' | 'proximo' | 'por_cerrar' | 'cerrado' | 'cancelado' | 'por_agendar'
+
+/** El tono de cada estado, el mismo que en Admin y Player (UI_SESSION_TONES); por agendar, en coral: le falta algo. */
+export const TONOS_TALLER: Record<EstadoTaller, UiTone> = { ...UI_SESSION_TONES, por_agendar: 'coral' }
 
 const MODALIDADES: Modalidad[] = ['presencial', 'remoto', 'hibrido']
 const ESTADOS_WORKSHOP: EstadoWorkshop[] = ['publicado', 'finalizado', 'cancelado']
@@ -141,7 +165,7 @@ export function tallerDesdeBase(w: WorkshopBase): Taller {
     jornada: w.jornada
       ? { id: w.jornada.id, nombre: w.jornada.nombre, ubicacion: w.jornada.ubicacion, fechaInicio: w.jornada.fecha_inicio, fechaFin: w.jornada.fecha_fin }
       : null,
-    fecha: w.fecha,
+    fecha: w.fecha ?? '',
     horaInicio: w.horaInicio ?? '',
     horaFin: w.horaFin ?? '',
     lugar: lugarDelTaller(w.lugar, w.jornada),
@@ -155,6 +179,15 @@ export function tallerDesdeBase(w: WorkshopBase): Taller {
     ...(typeof w.dispositivosUnidos === 'number' ? { dispositivosUnidos: w.dispositivosUnidos } : {}),
     ...(w.terminadoEn ? { terminado: true } : {}),
     ...(w.cierre ? { cierre: cierreDesdeBase(w.cierre) } : {}),
+    // Lo de la asignación (0022): su taller, su plazo, su grupo, si le falta agendar y lo que fija el taller.
+    ...(w.taller !== undefined ? {
+      tallerId: String(w.taller),
+      agenda: { lugarId: w.lugarId ?? null, espacio: w.espacio?.trim() ?? '', audienciaId: w.audienciaId ?? null },
+    } : {}),
+    ...(w.plazo?.desde ? { plazo: { desde: w.plazo.desde, hasta: w.plazo.hasta ?? w.plazo.desde } } : {}),
+    ...(w.grupoEducadores ? { grupoEducadores: w.grupoEducadores } : {}),
+    ...(w.porAgendar ? { porAgendar: true } : {}),
+    ...(w.fijado ? { fijado: w.fijado } : {}),
   }
 }
 
@@ -185,10 +218,12 @@ export function tallerDesdeFixture(w: WorkshopFixture, hoy = new Date()): Taller
   })
 }
 
-/** Cancelado (lo decidió la organización); si no, cerrado (ya reportado), hoy, próximo o por cerrar (ya pasó y falta reportarlo). */
+/** Cancelado (lo decidió la organización); si no, cerrado (ya reportado), por agendar (le falta su día, su hora, su lugar
+ *  o su audiencia), hoy, próximo o por cerrar (ya pasó y falta reportarlo). */
 export function estadoDe(taller: Taller, hoy = new Date()): EstadoTaller {
   if (taller.estadoWorkshop === 'cancelado') return 'cancelado'
   if (taller.cierre) return 'cerrado'
+  if (taller.porAgendar) return 'por_agendar'
   const dia = isoDia(hoy)
   if (taller.fecha === dia) return 'hoy'
   return taller.fecha > dia ? 'proximo' : 'por_cerrar'
@@ -200,7 +235,7 @@ export function estadoDe(taller: Taller, hoy = new Date()): EstadoTaller {
  * conexión para los dispositivos y al terminar pide el reporte) y **reportar** (cómo fue: asistentes, participación,
  * claridad; con eso se arma el reporte de la organización en Admin).
  */
-export type Accion = 'ejecutar' | 'ensayar' | 'reportar'
+export type Accion = 'agendar' | 'ejecutar' | 'ensayar' | 'reportar'
 
 /**
  * Las acciones de un taller en su momento, la principal primero: antes de su día se ensaya; el día del taller se ejecuta
@@ -210,6 +245,8 @@ export type Accion = 'ejecutar' | 'ensayar' | 'reportar'
 export function accionesDe(taller: Taller, hoy = new Date()): Accion[] {
   const estado = estadoDe(taller, hoy)
   if (estado === 'cancelado' || estado === 'cerrado') return []
+  // Por agendar (un taller de un grupo, tarea 028): primero su día, su hora y su lugar; ensayar, ya se puede.
+  if (estado === 'por_agendar') return taller.estadoWorkshop === 'publicado' ? ['agendar', 'ensayar'] : ['ensayar']
   if (estado === 'proximo') return ['ensayar']
   if (estado === 'hoy') return taller.terminado ? ['reportar'] : ['ejecutar', 'ensayar']
   return ['reportar']
@@ -227,7 +264,17 @@ export function puedeEnsayarse(taller: Taller): boolean {
 
 /** Se reporta desde su día (y se corrige después); uno cancelado o que aún no llega, no. */
 export function puedeReportarse(taller: Taller, hoy = new Date()): boolean {
-  return taller.estadoWorkshop !== 'cancelado' && taller.fecha <= isoDia(hoy)
+  return taller.estadoWorkshop !== 'cancelado' && !taller.porAgendar && !!taller.fecha && taller.fecha <= isoDia(hoy)
+}
+
+/**
+ * Se agenda (o se cambia su día, su hora o su lugar) mientras el taller está publicado y no lo ha empezado, si el taller
+ * le deja algo por poner: no todo lo fija la organización. Un taller sin `fijado` (de antes) no se agenda.
+ */
+export function puedeAgendarse(taller: Taller): boolean {
+  const f = taller.fijado
+  if (!f || taller.estadoWorkshop !== 'publicado' || taller.cierre || taller.terminado) return false
+  return !(f.fecha && f.hora && f.lugar && f.audiencia)
 }
 
 /** «10:00 – 10:30», o solo el inicio si no tiene fin. */
@@ -269,9 +316,15 @@ function porDias(talleres: Taller[]): DiaAgenda[] {
  */
 export function portada(talleres: Taller[], hoy = new Date()) {
   const dia = isoDia(hoy)
-  const orden = [...talleres].sort((a, b) => `${a.fecha} ${a.horaInicio}`.localeCompare(`${b.fecha} ${b.horaInicio}`))
+  // Por agendar (tarea 028): aparte y primero, los de plazo más corto arriba. Los cancelados van en su día, si lo tienen.
+  const sinAgendar = (t: Taller) => estadoDe(t, hoy) === 'por_agendar'
+  const porAgendar = talleres.filter(sinAgendar)
+    .sort((a, b) => (a.plazo?.hasta ?? a.fecha).localeCompare(b.plazo?.hasta ?? b.fecha))
+  const orden = [...talleres].filter(t => !sinAgendar(t) && t.fecha)
+    .sort((a, b) => `${a.fecha} ${a.horaInicio}`.localeCompare(`${b.fecha} ${b.horaInicio}`))
   const pasados = orden.filter(t => t.fecha < dia)
   return {
+    porAgendar,
     hoy: orden.filter(t => t.fecha === dia),
     porReportar: pasados.filter(t => estadoDe(t, hoy) === 'por_cerrar').reverse(),
     proximos: porDias(orden.filter(t => t.fecha > dia)),
@@ -288,7 +341,7 @@ export function obvioDelDia(dia: string, hoy: string): EstadoTaller | undefined 
 /** Talleres por día ('YYYY-MM-DD'), ordenados por hora: las vistas Semana y Mes. */
 export function talleresPorDia(talleres: Taller[]): Record<string, Taller[]> {
   const mapa: Record<string, Taller[]> = {}
-  for (const t of [...talleres].sort((a, b) => a.horaInicio.localeCompare(b.horaInicio))) (mapa[t.fecha] ??= []).push(t)
+  for (const t of [...talleres].filter(t => t.fecha).sort((a, b) => a.horaInicio.localeCompare(b.horaInicio))) (mapa[t.fecha] ??= []).push(t)
   return mapa
 }
 

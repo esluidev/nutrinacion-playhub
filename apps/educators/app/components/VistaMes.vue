@@ -33,7 +33,7 @@
             <li
               v-for="(taller, n) in porDia[dia.iso] ?? []"
               :key="taller.id"
-              :data-tone="UI_SESSION_TONES[estadoDe(taller)]"
+              :data-tone="TONOS_TALLER[estadoDe(taller)]"
               :class="['flex min-w-0 items-center gap-1.5', n >= visibles(dia.iso) && 'md:hidden']"
             >
               <span class="size-2 shrink-0 rounded-full bg-(--tone-fill)" />
@@ -60,10 +60,9 @@
 </template>
 
 <script setup lang="ts">
-import { UI_SESSION_TONES } from '@playhub/ui/app/utils/ui-tones'
 import { cabeceraSemana, cuadriculaDelMes, diaDelMes } from '~/utils/calendario'
 import { fechaLarga } from '~/utils/fechas'
-import { estadoDe, isoDia, obvioDelDia } from '~/utils/talleres'
+import { estadoDe, isoDia, obvioDelDia, TONOS_TALLER } from '~/utils/talleres'
 import type { Taller } from '~/utils/talleres'
 
 const props = defineProps<{ porDia: Record<string, Taller[]> }>()

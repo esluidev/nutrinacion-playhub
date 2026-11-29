@@ -1,6 +1,7 @@
 <template>
   <!-- Mis talleres: lo que la organización le asignó (el educador no planea), en tres vistas que se eligen en la
-       cabecera. **Día**, la de entrada: arriba lo de hoy; después lo que falta reportar, los próximos día por día y
+       cabecera. **Día**, la de entrada: arriba lo que tiene por agendar (un taller de su grupo con un plazo: tarea 028,
+       hasta que ponga su día, su hora y su lugar), lo de hoy; después lo que falta reportar, los próximos día por día y
        los anteriores. **Semana** y **Mes** (VistaSemana, VistaMes): su agenda completa, para moverse por semanas o meses.
        Tocar un taller, en cualquier vista, abre su ficha: ahí están la guía y los botones de su momento (Ensayar antes
        de su día, Ejecutar el día del taller y Reportar después). En el mes, tocar un día muestra debajo sus talleres.
@@ -19,6 +20,17 @@
     <VistaSemana v-else-if="vista === 'semana'" :por-dia="porDia" />
     <VistaMes v-else-if="vista === 'mes'" :por-dia="porDia" />
     <div v-else class="space-y-6">
+      <!-- Por agendar: los talleres de su grupo a los que aún les falta su día, su hora o su lugar, el de plazo más corto
+           primero. Se agendan en su ficha. -->
+      <section v-if="lista.porAgendar.length" class="ui-panel overflow-hidden">
+        <div class="ui-panel-header">
+          <h2 class="ui-title flex items-center gap-2.5">{{ t('talleres.porAgendar') }}<span class="filter-count">{{ lista.porAgendar.length }}</span></h2>
+        </div>
+        <div class="divide-y divide-line">
+          <TallerFila v-for="taller in lista.porAgendar" :key="taller.id" :taller="taller" obvio="por_agendar" />
+        </div>
+      </section>
+
       <section class="ui-panel overflow-hidden">
         <div class="ui-panel-header">
           <h2 class="ui-title flex items-center gap-2.5">{{ t('talleres.hoy') }}<span v-if="lista.hoy.length" class="filter-count">{{ lista.hoy.length }}</span></h2>

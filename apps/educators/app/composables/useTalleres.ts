@@ -3,10 +3,12 @@ import { sesionNoValida, useSupabaseClient } from '~/utils/supabase'
 import { cierreDesdeBase, conLosDeHoy, diaRelativo, tallerDesdeBase, tallerDesdeFixture } from '~/utils/talleres'
 import type { Cierre, CierreBase, GuiaTaller, Taller, WorkshopBase, WorkshopFixture } from '~/utils/talleres'
 
-// Talleres del educador en todas sus organizaciones (educador_workshops), la guía de cada uno
-// (educador_guia, en el idioma del workshop), su ejecución (educador_iniciar y educador_terminar,
-// con los eventos del runner) y el feedback (educador_guardar_feedback). Las filas de la base pasan
-// a `Taller` con tallerDesdeBase (utils/talleres.ts, con tests).
+// Talleres del educador en todas sus organizaciones (educador_workshops): cada uno es una asignación suya (0022, tarea
+// 028), con la guía (educador_guia, en el idioma del workshop), su ejecución (educador_iniciar y educador_terminar,
+// con los eventos del runner), el feedback (educador_guardar_feedback) y, en un taller de un grupo, agendarla
+// (educador_agendar, con los lugares y las audiencias de educador_lugares_y_audiencias), pedir otra
+// (educador_agendar_otra) o quitar la que sobra (educador_quitar_asignacion). Las filas de la base pasan a `Taller`
+// con tallerDesdeBase (utils/talleres.ts, con tests).
 // En modo demo (sin Supabase) son los datos de fixtures/, con las fechas (también las de la
 // jornada) relativas a hoy; los cierres se guardan en este dispositivo y la guía sale de
 // fixtures/guia-<slug>.json.
@@ -102,7 +104,7 @@ export function useTalleres() {
     }
     else {
       if (!dentro.value) return false
-      const { data, error } = await useSupabaseClient().rpc('educador_guardar_feedback', { p_workshop_id: Number(id), p_feedback: { ...cierre } })
+      const { data, error } = await useSupabaseClient().rpc('educador_guardar_feedback', { p_asignacion_id: Number(id), p_feedback: { ...cierre } })
       if (sesionNoValida(error)) {
         await caducada()
         return false
@@ -120,7 +122,7 @@ export function useTalleres() {
     // En demo, un storyboard sin su fixture de guía no tiene guía (no es un error).
     if (demo) return Object.entries(guiasDemo).find(([ruta]) => ruta.endsWith(`/guia-${t.storyboard.slug}.json`))?.[1].escenas ?? {}
     if (!dentro.value) return null
-    const { data, error } = await useSupabaseClient().rpc('educador_guia', { p_workshop_id: Number(t.id) })
+    const { data, error } = await useSupabaseClient().rpc('educador_guia', { p_asignacion_id: Number(t.id) })
     if (sesionNoValida(error)) {
       await caducada()
       return null
@@ -136,7 +138,7 @@ export function useTalleres() {
    *  se le pasan al runner para que otros dispositivos se unan. Solo si el workshop está publicado; si no, null. */
   async function iniciar(id: string): Promise<{ codigo: string, llave: string } | null> {
     if (demo || !dentro.value || taller(id)?.estadoWorkshop !== 'publicado') return null
-    const { data, error } = await useSupabaseClient().rpc('educador_iniciar', { p_workshop_id: Number(id) })
+    const { data, error } = await useSupabaseClient().rpc('educador_iniciar', { p_asignacion_id: Number(id) })
     if (sesionNoValida(error)) await caducada()
     const conexion = data as unknown as { codigo?: string, llave?: string } | null
     return !error && conexion?.codigo && conexion.llave ? { codigo: conexion.codigo, llave: conexion.llave } : null
@@ -146,12 +148,89 @@ export function useTalleres() {
   async function terminar(id: string): Promise<boolean> {
     const t = taller(id)
     if (demo || !dentro.value || !t || t.estadoWorkshop === 'cancelado') return false
-    const { error } = await useSupabaseClient().rpc('educador_terminar', { p_workshop_id: Number(id) })
+    const { error } = await useSupabaseClient().rpc('educador_terminar', { p_asignacion_id: Number(id) })
     if (sesionNoValida(error)) await caducada()
     // Al terminar, la base cierra la conexión y deja cuántos dispositivos se unieron: el cierre los muestra.
     if (!error) await cargar()
     return !error
   }
 
-  return { talleres, cargando, error, cargar, actualizarHoy, taller, guardarCierre, guia, iniciar, terminar }
+  // ── Agendar (tarea 028) ─────────────────────────────────────────────────────
+  /** Los lugares y las audiencias activos de su organización, y el último lugar donde dio un taller (sale primero). */
+  async function opcionesDeAgenda(id: string): Promise<OpcionesDeAgenda | null> {
+    if (demo) return { lugares: [], audiencias: [], ultimoLugarId: null }
+    if (!dentro.value) return null
+    const { data, error } = await useSupabaseClient().rpc('educador_lugares_y_audiencias', { p_asignacion_id: Number(id) })
+    if (sesionNoValida(error)) {
+      await caducada()
+      return null
+    }
+    return error || !data ? null : data as unknown as OpcionesDeAgenda
+  }
+
+  /** Agenda (o cambia) su día, su hora, su lugar, su espacio, su audiencia y los esperados. Devuelve el error de la base
+   *  si no cabe (fuera del plazo, o ya tiene otro taller a esa hora), o null. */
+  async function agendar(id: string, datos: DatosDeAgenda): Promise<string | null> {
+    if (demo) {
+      talleres.value = talleres.value.map(t => (t.id === id
+        ? { ...t, fecha: datos.fecha || t.fecha, horaInicio: datos.horaInicio || t.horaInicio, porAgendar: false }
+        : t))
+      return null
+    }
+    if (!dentro.value) return ''
+    const { error } = await useSupabaseClient().rpc('educador_agendar', { p_asignacion_id: Number(id), p_datos: { ...datos } })
+    if (sesionNoValida(error)) {
+      await caducada()
+      return ''
+    }
+    if (error) return error.message
+    await cargar()
+    return null
+  }
+
+  /** Otra asignación suya en el mismo taller de su grupo (el mismo taller en dos sitios). Devuelve su id, o null. */
+  async function agendarOtra(id: string): Promise<{ id: string | null, error: string | null }> {
+    if (demo || !dentro.value) return { id: null, error: null }
+    const { data, error } = await useSupabaseClient().rpc('educador_agendar_otra', { p_asignacion_id: Number(id) })
+    if (sesionNoValida(error)) {
+      await caducada()
+      return { id: null, error: null }
+    }
+    if (error) return { id: null, error: error.message }
+    await cargar()
+    return { id: String(data), error: null }
+  }
+
+  /** Quita una asignación suya sin empezar, si tiene otra en el mismo taller. */
+  async function quitar(id: string): Promise<string | null> {
+    if (demo || !dentro.value) return null
+    const { error } = await useSupabaseClient().rpc('educador_quitar_asignacion', { p_asignacion_id: Number(id) })
+    if (sesionNoValida(error)) {
+      await caducada()
+      return ''
+    }
+    if (error) return error.message
+    await cargar()
+    return null
+  }
+
+  return {
+    talleres, cargando, error, cargar, actualizarHoy, taller, guardarCierre, guia, iniciar, terminar,
+    opcionesDeAgenda, agendar, agendarOtra, quitar,
+  }
+}
+
+export interface OpcionesDeAgenda {
+  lugares: { id: number, nombre: string, comunidad: string | null }[]
+  audiencias: { id: number, nombre: string, abierto: boolean }[]
+  ultimoLugarId: number | null
+}
+
+export interface DatosDeAgenda {
+  fecha: string
+  horaInicio: string
+  lugarId: number | null
+  espacio: string
+  audienciaId: number | null
+  asistentesEstimados: number | null
 }

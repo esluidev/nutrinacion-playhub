@@ -4,7 +4,7 @@
        están sus botones. El estado solo se escribe si pide algo o ya pasó (falta reportar, reportado, cancelado). -->
   <NuxtLink
     :to="`/workshops/${taller.id}`"
-    :data-tone="UI_SESSION_TONES[estado]"
+    :data-tone="TONOS_TALLER[estado]"
     class="ui-panel ui-panel-interactive relative block overflow-hidden rounded-control py-2.5 pl-4 pr-3"
   >
     <span class="absolute inset-y-0 left-0 w-1 bg-(--tone-fill)" aria-hidden="true" />
@@ -16,8 +16,7 @@
 </template>
 
 <script setup lang="ts">
-import { UI_SESSION_TONES } from '@playhub/ui/app/utils/ui-tones'
-import { estadoDe, horario } from '~/utils/talleres'
+import { estadoDe, horario, TONOS_TALLER } from '~/utils/talleres'
 import type { Taller } from '~/utils/talleres'
 
 const props = defineProps<{ taller: Taller }>()

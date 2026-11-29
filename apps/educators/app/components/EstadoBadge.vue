@@ -1,9 +1,9 @@
 <template>
-  <UiBadge :tone="UI_SESSION_TONES[estado]" dot>{{ t(`estado.${estado}`) }}</UiBadge>
+  <UiBadge :tone="TONOS_TALLER[estado]" dot>{{ t(`estado.${estado}`) }}</UiBadge>
 </template>
 
 <script setup lang="ts">
-import { UI_SESSION_TONES } from '@playhub/ui/app/utils/ui-tones'
+import { TONOS_TALLER } from '~/utils/talleres'
 import type { EstadoTaller } from '~/utils/talleres'
 
 // El mismo estado se ve igual en Admin y Educators (UI_SESSION_TONES): hoy en sol, próximo en
