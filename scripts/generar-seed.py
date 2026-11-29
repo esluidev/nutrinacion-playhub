@@ -10,6 +10,12 @@ repo = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().pare
 talleres = json.loads((repo / 'apps/educators/app/fixtures/talleres.json').read_text())
 guia = json.loads((repo / 'apps/educators/app/fixtures/guia-el-huevo.json').read_text())['escenas']
 sb = json.loads((repo / 'apps/player/content/storyboards/alimentacion/el-huevo/storyboard.json').read_text())
+# Las escenas que se juegan en casa (0023): sin las del taller en grupo, por su plantilla, como las cuenta Player
+# (apps/player/app/runner/escenasDelModo.ts).
+DEL_TALLER = {'anuncio', 'beber', 'repasar', 'resumen'}
+plantillas = [json.loads((repo / f"apps/player/content/storyboards/alimentacion/el-huevo/scenes/{e['folder']}/scene.json").read_text()).get('template')
+              for e in sb['scenes']]
+escenas_hogar = sum(1 for p in plantillas if p not in DEL_TALLER) or len(plantillas)
 
 # La jornada del fixture: la misma para todos los talleres que la llevan (nombre y días relativos).
 jornada = next(t['jornada'] for t in talleres['talleres'] if t.get('jornada'))
@@ -111,10 +117,10 @@ update perfiles set telefono_movil = '+52 55 5555 2001' where email = 'admin@nor
 ''')
 
 w(f'''insert into storyboards (clave, slug, version_build, titulo, categoria, subcategoria, edicion, enfoques_salud,
-                         idiomas, idioma_principal, duracion_min, numero_escenas, estado_publicacion, paises_disponibles)
+                         idiomas, idioma_principal, duracion_min, numero_escenas, numero_escenas_hogar, estado_publicacion, paises_disponibles)
 values ({lit(sb['key'])}, {lit(sb['slug'])}, {lit(sb.get('version', ''))}, {lit(json.dumps(sb['title'], ensure_ascii=False))},
         {lit(sb['category'])}, {lit(sb['subcategory'])}, {lit(sb['audience'])}, {arr(sb.get('healthFocus', []))},
-        {arr(sb['languages'])}, {lit(sb.get('defaultLanguage', 'es'))}, {sb['estimatedDuration']}, {len(sb['scenes'])}, 'PUBLICADO', '{{GT}}');
+        {arr(sb['languages'])}, {lit(sb.get('defaultLanguage', 'es'))}, {sb['estimatedDuration']}, {len(sb['scenes'])}, {escenas_hogar}, 'PUBLICADO', '{{GT}}');
 
 -- La guía nace con el storyboard (trigger): se completa su cabecera y sus escenas.
 update guias set

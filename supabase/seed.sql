@@ -69,10 +69,10 @@ update perfiles set telefono_movil = '+52 55 5555 2001' where email = 'admin@nor
 
 -- ── Catálogo: el huevo, con la metadata de su JSON, publicado en Guatemala ─────
 insert into storyboards (clave, slug, version_build, titulo, categoria, subcategoria, edicion, enfoques_salud,
-                         idiomas, idioma_principal, duracion_min, numero_escenas, estado_publicacion, paises_disponibles)
+                         idiomas, idioma_principal, duracion_min, numero_escenas, numero_escenas_hogar, estado_publicacion, paises_disponibles)
 values ('6f375f8d-0467-4dd2-958a-91d6d6d1c060', 'el-huevo', '0.1.0', '{"es": "El huevo"}',
         'ALIMENTACION', 'NUTRIENTES', 'KIDS', '{DESNUTRICION}',
-        '{es}', 'es', 30, 9, 'PUBLICADO', '{GT}');
+        '{es}', 'es', 30, 9, 5, 'PUBLICADO', '{GT}');
 
 -- La guía nace con el storyboard (trigger): se completa su cabecera y sus escenas.
 update guias set
