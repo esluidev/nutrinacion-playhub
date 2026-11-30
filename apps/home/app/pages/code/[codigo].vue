@@ -75,7 +75,10 @@ function alMensaje(event: MessageEvent) {
 onMounted(() => window.addEventListener('message', alMensaje))
 onBeforeUnmount(() => window.removeEventListener('message', alMensaje))
 
+// Al salir del taller: a su inicio, a «¿Quién juega?» o a escribir otro código; mientras la app solo sirve para unirse
+// a talleres, siempre a escribir el código.
 function volver() {
-  navigateTo(actual.value ? '/inicio' : perfiles.value.length ? '/' : '/code', { replace: true })
+  const soloTalleres = useRuntimeConfig().public.soloTalleres
+  navigateTo(soloTalleres ? '/code' : actual.value ? '/inicio' : perfiles.value.length ? '/' : '/code', { replace: true })
 }
 </script>

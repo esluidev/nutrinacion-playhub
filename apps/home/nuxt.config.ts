@@ -23,6 +23,10 @@ export default defineNuxtConfig({
     public: {
       supabaseUrl: process.env.NUXT_PUBLIC_SUPABASE_URL,
       supabaseAnonKey: process.env.NUXT_PUBLIC_SUPABASE_ANON_KEY,
+      // Solo unirse a talleres (Luis, 2026-11-30): la parte de casa todavía no se usa, así que toda la app lleva a
+      // escribir el código del taller (`/code`; utils/solo-talleres.ts). Para abrir la parte de casa, compilar con
+      // NUXT_PUBLIC_SOLO_TALLERES=false.
+      soloTalleres: process.env.NUXT_PUBLIC_SOLO_TALLERES !== 'false',
     },
   },
 
