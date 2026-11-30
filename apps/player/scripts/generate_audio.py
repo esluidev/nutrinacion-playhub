@@ -58,7 +58,8 @@ from pathlib import Path
 
 DEFAULT_BASE_URL = "http://127.0.0.1:17493"
 POLL_INTERVAL_S = 0.5
-POLL_TIMEOUT_S = 180
+# Con VoiceBox en la CPU, una frase de diez segundos puede tardar varios minutos.
+POLL_TIMEOUT_S = 900
 BUCKET = "audios"
 MANIFEST = "audio.manifest.json"
 # Voz en MP3 a 48 kbps y en mono: suena bien y pesa unos 0,36 MB por minuto (Luis, 2026-11-29).
@@ -130,7 +131,9 @@ def remote_path(story_key: str, locale: str, key: str, version: int) -> str:
 
 
 # ── Perfil de voz ───────────────────────────────────────────────────────────
-def pick_profile(base: str, locale: str, override: str | None) -> dict:
+def pick_profile(base: str, locale: str, override: str | None, name: str | None = None) -> dict:
+    """La voz: la de --profile-id; si no, la de `narration.profile` del storyboard (su nombre en VoiceBox); si no,
+    la primera del idioma."""
     profiles = api_get(base, "/profiles")
     if not profiles:
         sys.exit("VoiceBox no tiene perfiles de voz: crea uno primero.")
@@ -138,6 +141,11 @@ def pick_profile(base: str, locale: str, override: str | None) -> dict:
         match = next((p for p in profiles if p["id"] == override), None)
         if not match:
             sys.exit(f"No existe el perfil {override}.")
+        return match
+    if name:
+        match = next((p for p in profiles if p["name"].strip().lower() == name.strip().lower()), None)
+        if not match:
+            sys.exit(f"VoiceBox no tiene la voz «{name}» que pide el storyboard.")
         return match
     return next((p for p in profiles if p.get("language") == locale), profiles[0])
 
@@ -342,7 +350,7 @@ def main() -> int:
 
         for locale in {j["locale"] for j in jobs}:
             if locale not in profiles_cache:
-                p = pick_profile(base, locale, args.profile_id)
+                p = pick_profile(base, locale, args.profile_id, narration.get("profile"))
                 profiles_cache[locale] = p
                 print(f"  voz [{locale}]: {p['name']} ({p['id']}) · motor={narration.get('engine', 'qwen')}")
 

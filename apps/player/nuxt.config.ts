@@ -41,7 +41,9 @@ export default defineNuxtConfig({
 
   // En desarrollo, Vite solo vigila app/ (su raíz) y los archivos que lee él mismo; los dibujos de la
   // librería entran con `?url` y no los vigila: corregido uno, seguía sirviendo el de antes. Vigilando
-  // content/library, un dibujo modificado recarga la página como cualquier otro archivo.
+  // content/library, un dibujo modificado recarga la página como cualquier otro archivo. Vigilando content/storyboards,
+  // un archivo nuevo que el runner busca con import.meta.glob (el audio.manifest.json que deja generate_audio.py) entra
+  // en su lista sin reiniciar: sin vigilarla, la lista se quedaba como estaba al arrancar.
   vite: {
     // Los dibujos de la librería (SVG de pocos KB) van dentro del código en vez de pedirse uno a uno: el runner los
     // tiene todos desde el arranque y ninguna escena espera a la red por un dibujo. Lo demás, como siempre.
@@ -49,9 +51,12 @@ export default defineNuxtConfig({
       assetsInlineLimit: (file: string) => (file.includes('/content/library/svg/') ? true : undefined),
     },
     plugins: [{
-      name: 'playhub:vigilar-libreria',
+      name: 'playhub:vigilar-contenido',
       configureServer(server) {
-        server.watcher.add(fileURLToPath(new URL('./content/library', import.meta.url)))
+        server.watcher.add([
+          fileURLToPath(new URL('./content/library', import.meta.url)),
+          fileURLToPath(new URL('./content/storyboards', import.meta.url)),
+        ])
       },
     }],
   },

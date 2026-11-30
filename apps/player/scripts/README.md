@@ -13,7 +13,7 @@ El formato de los textos está en `../../../skills/playhub-storyboard-games/refe
 - El runner busca la grabación por su clave, no por el texto: cambiar lo que se ve no la pierde.
 - Sin `voice`, se dice el `text`.
 - Una clave dice siempre lo mismo. Si dos textos usan la misma clave para decir cosas distintas, el script lo marca como error y no la graba.
-- La voz del storyboard va en `storyboard.json`, en `narration` (`engine`, `personality`, `seed` e `instruct`). Una voz clonada corre con `engine: "qwen"` (`qwen_custom_voice` rechaza perfiles clonados).
+- La voz del storyboard va en `storyboard.json`, en `narration`: `profile` (el nombre de la voz en VoiceBox, por ejemplo «Nishi Elevenlabs»), `engine`, `personality`, `seed` (la misma en todas las líneas, para que la voz no cambie entre una y otra) e `instruct`. Una voz clonada corre con `engine: "qwen"` (`qwen_custom_voice` rechaza perfiles clonados).
 
 ## Versiones
 
@@ -50,6 +50,7 @@ python3 scripts/generate_audio.py --all       # todos los storyboards de content
 | `--supabase-url URL` | `SUPABASE_URL` | URL de Supabase |
 | `--dry-run` | no | Listar lo que se grabaría y se borraría, sin VoiceBox ni Supabase |
 
-- **Perfil:** toma el primero cuyo `language` coincide con el idioma. Con varios perfiles del mismo idioma el resultado no es determinista: pasa `--profile-id`.
+- **Voz:** la de `--profile-id`; si no, la de `narration.profile`; si no, la primera cuyo `language` coincide con el idioma (con varias, el resultado no es determinista).
+- **Tiempo:** cada línea espera hasta 15 minutos. Con VoiceBox en la CPU una frase tarda casi un minuto por segundo de voz: graba con `--concurrency 1` para que las que esperan en la fila no se pasen del tiempo.
 - Imprime `✓`, `−` y `✗` por línea, con la duración y el peso de cada MP3, y sale con código distinto de 0 si alguna falló.
 - Por línea: `POST /generate` devuelve un id; se consulta `GET /history/{id}` hasta `completed` y `GET /history/{id}/export-audio` descarga el `.wav` (16 bits, mono, 24 kHz), que se convierte a MP3 en una carpeta temporal. `GET /profiles` lista las voces.
