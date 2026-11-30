@@ -1,0 +1,156 @@
+{
+  "es": {
+    "beneficio-cierre": {
+      "dice": "Mi cuerpo crece y usa muchas comidas.",
+      "version": 1
+    },
+    "beneficio-intro": {
+      "dice": "Dale al niño la clara o la yema, y mira dónde le sirve a su cuerpo.",
+      "version": 1
+    },
+    "bienvenida-intro": {
+      "dice": "Hoy vamos a conocer el huevo: de dónde viene, qué tiene adentro y qué le da a tu cuerpo. Primero vamos a ver de dónde viene.",
+      "version": 1
+    },
+    "casa": {
+      "dice": "A la casa llegan para preparar comida.",
+      "version": 1
+    },
+    "cascara": {
+      "dice": "La cáscara no se come.",
+      "version": 1
+    },
+    "clara": {
+      "dice": "La clara tiene proteína.",
+      "version": 1
+    },
+    "cocido": {
+      "dice": "Se come cocido, con clara y yema firmes.",
+      "version": 1
+    },
+    "codorniz": {
+      "dice": "Este huevo es de codorniz. Más pequeño y con manchitas.",
+      "version": 1
+    },
+    "descubrimiento-cierre": {
+      "dice": "Se comen huevos de gallina, codorniz y pato.",
+      "version": 1
+    },
+    "descubrimiento-intro": {
+      "dice": "¿Se parecerán todos los huevos? Toca un huevo y descubre su ave.",
+      "version": 1
+    },
+    "despedida-fijate": {
+      "dice": "Fíjate si son claros, cafés o con manchitas.",
+      "version": 1
+    },
+    "despedida-intro": {
+      "dice": "Toca las fotos de lo que hicimos. Hoy conocimos de dónde viene el huevo, sus partes y cómo cuidarlo antes de comerlo.",
+      "version": 1
+    },
+    "despedida-invitacion": {
+      "dice": "Si ves huevos en tu casa o en una tienda",
+      "version": 1
+    },
+    "frito": {
+      "dice": "Huevo frito. La clara y la yema están firmes.",
+      "version": 1
+    },
+    "gallina": {
+      "dice": "Este huevo es de gallina. Sin manchitas.",
+      "version": 1
+    },
+    "granja": {
+      "dice": "En la granja se recogen.",
+      "version": 1
+    },
+    "hervido": {
+      "dice": "Huevo hervido. La clara y la yema están firmes.",
+      "version": 1
+    },
+    "hidratacion-cierre": {
+      "dice": "El agua es la bebida de esta pausa.",
+      "version": 1
+    },
+    "hidratacion-despues": {
+      "dice": "¿Qué notaste después?",
+      "version": 1
+    },
+    "hidratacion-intro": {
+      "dice": "Toma un sorbo de agua, sin apuro, y toca el vaso.",
+      "version": 1
+    },
+    "huevo-abierto": {
+      "dice": "Un huevo tiene cáscara, clara y yema.",
+      "version": 1
+    },
+    "origen-cierre": {
+      "dice": "En este ejemplo, antes de la tienda estaban en una granja, donde se recogen.",
+      "version": 1
+    },
+    "origen-despues": {
+      "dice": "Después llegan a la casa.",
+      "version": 1
+    },
+    "origen-directo": {
+      "dice": "También pueden llegar directamente desde donde se recogen.",
+      "version": 1
+    },
+    "origen-intro": {
+      "dice": "Lleva los huevos de la granja a la casa. Los ponen aves, en una granja donde se cuidan.",
+      "version": 1
+    },
+    "pato": {
+      "dice": "Este huevo es de pato. Más grande y sin manchitas.",
+      "version": 1
+    },
+    "preparacion-firme": {
+      "dice": "Firme significa que ya no están líquidas.",
+      "version": 1
+    },
+    "preparacion-intro": {
+      "dice": "Lleva un huevo a la olla o a una sartén y cocínalo hasta que la clara y la yema estén firmes.",
+      "version": 1
+    },
+    "preparacion-liquido": {
+      "dice": "¿Está listo si queda líquido?",
+      "version": 1
+    },
+    "propiedades-amarillo": {
+      "dice": "¿Cómo llamamos a lo amarillo?",
+      "version": 1
+    },
+    "propiedades-intro": {
+      "dice": "Toca el huevo hasta que se abra. ¿Qué crees que hay adentro?",
+      "version": 1
+    },
+    "proteina": {
+      "dice": "La proteína ayuda a tus músculos.",
+      "version": 1
+    },
+    "retroalimentacion-cierre": {
+      "dice": "El huevo viene de una granja, tiene cáscara, clara y yema, y se come bien cocido.",
+      "version": 1
+    },
+    "retroalimentacion-intro": {
+      "dice": "Ordena lo que hemos hecho hasta ahora",
+      "version": 1
+    },
+    "revuelto": {
+      "dice": "Huevo revuelto. La clara y la yema están firmes.",
+      "version": 1
+    },
+    "tienda": {
+      "dice": "En la tienda se venden.",
+      "version": 1
+    },
+    "vitaminas": {
+      "dice": "Las vitaminas ayudan a tus ojos.",
+      "version": 1
+    },
+    "yema": {
+      "dice": "La yema tiene vitaminas.",
+      "version": 1
+    }
+  }
+}

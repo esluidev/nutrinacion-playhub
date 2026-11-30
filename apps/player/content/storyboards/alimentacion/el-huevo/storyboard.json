@@ -11,6 +11,7 @@
   "defaultLanguage": "es",
   "estimatedDuration": 30,
   "cover": true,
+  "narration": { "profile": "Nishi Elevenlabs", "engine": "qwen", "seed": 7 },
   "scenes": [
     { "folder": "bienvenida", "title": { "es": "Bienvenida" } },
     { "folder": "origen", "title": { "es": "Origen" } },
