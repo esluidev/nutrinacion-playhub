@@ -199,6 +199,7 @@ Las `educador_*` reciben el token, son `SECURITY DEFINER` y devuelven solo lo su
 | `0024_etiquetas` | Los enfoques de salud se llaman etiquetas, también en la tabla: el enum `etiqueta_storyboard` (antes `enfoque_salud`) y la columna `storyboards.etiquetas`. Suman `NUTRICION` y `AVES`, y la subcategoría `GENERAL` |
 | `0025_etiquetas_de_categoria` | `etiquetas_de_categoria` (antes `enfoques_de_categoria`) y `subcategoria_de_categoria` con los valores nuevos en Alimentación; `sincronizar_storyboard` y `hogar_catalogo` con `etiquetas`. Va aparte de 0024 porque un valor nuevo de un enum no se usa en la misma transacción |
 | `0026_bucket_audios` | Bucket `audios` para las voces de los storyboards (MP3, 1 MB por archivo como mucho), con escritura solo del superadmin; sustituye a `narracion` (0008), que no llegó a tener archivos |
+| `0027_subcategoria_descubrimiento` | La subcategoría `GENERAL` (0024) se renombra `DESCUBRIMIENTO`, la de «El Huevo», y la regla de Alimentación la nombra así |
 
 Qué se ejecuta en producción (y qué no), los pasos posteriores y la tabla de usuarios de prueba: [supabase/README.md](../supabase/README.md).
 
