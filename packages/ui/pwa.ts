@@ -31,6 +31,13 @@ export interface AppInstalable {
    * cabecera que dice quién puede incrustarlo (frame-ancestors) y que la página guardada no tendría.
    */
   siempreDeLaRed?: RegExp[]
+  /**
+   * Archivos de fuera de la app que el aparato guarda la primera vez que se usan, cada grupo en su propia reserva
+   * (`<clave>-<nombre>`) y con su límite de archivos, sin competir con el código: las voces del bucket `audios` en
+   * Player. Solo para archivos cuyo nombre cambia cuando cambian (llevan su versión): lo guardado no se vuelve a pedir.
+   * `url` empieza por el principio de la dirección (`^https?://…`): así se reconocen los de otro origen.
+   */
+  guardarAlUsar?: { nombre: string, url: RegExp, maximo: number }[]
 }
 
 // El lienzo del kit (`--color-night-25`): la pantalla de arranque y la barra del sistema.
@@ -44,6 +51,15 @@ const ICONOS = [
 
 export function pwaDeLaApp(app: AppInstalable): ModuleOptions {
   const completa = (app.guardar ?? 'completa') === 'completa'
+  const alUsar = (app.guardarAlUsar ?? []).map(grupo => ({
+    urlPattern: grupo.url,
+    handler: 'CacheFirst' as const,
+    options: {
+      cacheName: `${app.clave}-${grupo.nombre}`,
+      expiration: { maxEntries: grupo.maximo, purgeOnQuotaError: true },
+      cacheableResponse: { statuses: [200] },
+    },
+  }))
   return {
     registerType: 'prompt',
     manifest: {
@@ -70,13 +86,16 @@ export function pwaDeLaApp(app: AppInstalable): ModuleOptions {
         ? ['**/*.{js,css,html,ico,png,svg,woff2}']
         : ['**/*.{css,html,ico,png,svg,woff2}'],
       // El código del build lleva su huella en el nombre: lo que se guardó no cambia nunca.
-      runtimeCaching: completa
-        ? []
-        : [{
-            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/_nuxt/'),
-            handler: 'CacheFirst',
-            options: { cacheName: `${app.clave}-codigo`, expiration: { maxEntries: 400, purgeOnQuotaError: true } },
-          }],
+      runtimeCaching: [
+        ...(completa
+          ? []
+          : [{
+              urlPattern: ({ url, sameOrigin }: { url: URL, sameOrigin: boolean }) => sameOrigin && url.pathname.startsWith('/_nuxt/'),
+              handler: 'CacheFirst' as const,
+              options: { cacheName: `${app.clave}-codigo`, expiration: { maxEntries: 400, purgeOnQuotaError: true } },
+            }]),
+        ...alUsar,
+      ],
       cleanupOutdatedCaches: true,
     },
     client: {
