@@ -18,7 +18,7 @@
     { "folder": "propiedades", "title": { "es": "Propiedades" } },
     { "folder": "hidratacion", "title": { "es": "Hidratación" } },
     { "folder": "preparacion", "title": { "es": "Preparación" } },
-    { "folder": "beneficio", "title": { "es": "Beneficio" } },
+    { "folder": "beneficio", "title": { "es": "Beneficios" } },
     { "folder": "retroalimentacion", "title": { "es": "Retroalimentación" } },
     { "folder": "despedida", "title": { "es": "Despedida" } }
   ]
