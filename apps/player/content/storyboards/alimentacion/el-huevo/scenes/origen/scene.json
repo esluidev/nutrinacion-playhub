@@ -4,12 +4,12 @@
   "template": "historia",
   "affirmations": ["A0"],
   "meta": {
-    "instruction": { "es": "Vamos a seguir un recorrido posible" },
-    "completionFeedback": { "es": "En este ejemplo, antes de la tienda estaban en una granja, donde se recogen." }
+    "instruction": { "text": { "es": "Lleva los huevos de la granja a la casa" }, "voice": { "es": "Lleva los huevos de la granja a la casa. Los ponen aves, en una granja donde se cuidan." }, "audio": "origen-intro" },
+    "completionFeedback": { "text": { "es": "En este ejemplo, antes de la tienda estaban en una granja, donde se recogen." }, "audio": "origen-cierre" }
   },
   "strings": {
-    "next": { "es": "Después llegan a la casa." },
-    "direct": { "es": "También pueden llegar directamente desde donde se recogen." }
+    "next": { "text": { "es": "Después llegan a la casa." }, "audio": "origen-despues" },
+    "direct": { "text": { "es": "También pueden llegar directamente desde donde se recogen." }, "audio": "origen-directo" }
   },
   "library": { "rive": ["aves"], "svg": ["huevo-gallina", "nido", "nido-frente", "granja", "isla-corral", "tienda", "casa", "exterior-acera", "exterior-jardin", "mostrador", "cocina", "carton", "carton-frente", "mano-apunta"], "sfx": [] },
   "defaults": {

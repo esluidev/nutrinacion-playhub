@@ -4,11 +4,15 @@
   "template": "anuncio",
   "affirmations": [],
   "meta": {
-    "instruction": { "es": "Hoy vamos a conocer el huevo." },
+    "instruction": {
+      "text": { "es": "Hoy vamos a conocer el huevo." },
+      "voice": { "es": "Hoy vamos a conocer el huevo: de dónde viene, qué tiene adentro y qué le da a tu cuerpo. Primero vamos a ver de dónde viene." },
+      "audio": "bienvenida-intro"
+    },
     "completionFeedback": null
   },
   "strings": {
-    "title": { "es": "El huevo" },
+    "title": { "es": "El Huevo" },
     "subtitle": { "es": "Desde su origen hasta lo que aporta." }
   },
   "library": { "rive": [], "svg": ["huevo-gallina", "cocina-ventana-ancha"], "sfx": [] },

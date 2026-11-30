@@ -4,11 +4,11 @@
   "template": "abrir",
   "affirmations": ["A2", "A3"],
   "meta": {
-    "instruction": {"es": "¿Qué hay adentro?"},
-    "completionFeedback": {"es": "Un huevo tiene cáscara, clara y yema."}
+    "instruction": { "text": { "es": "Toca el huevo hasta que se abra" }, "voice": { "es": "Toca el huevo hasta que se abra. ¿Qué crees que hay adentro?" }, "audio": "propiedades-intro" },
+    "completionFeedback": { "text": { "es": "Un huevo tiene cáscara, clara y yema." }, "audio": "huevo-abierto" }
   },
   "strings": {
-    "opened": {"es": "¿Cómo llamamos a lo amarillo?"}
+    "opened": { "text": { "es": "¿Cómo llamamos a lo amarillo?" }, "audio": "propiedades-amarillo" }
   },
   "library": {"rive": [], "svg": ["cocina-alacena-ancha", "plato-hondo", "huevo-gallina", "huevo-grieta", "huevo-cascara-punta", "huevo-cascara-base", "huevo-clara", "huevo-yema", "mano-apunta"], "sfx": []},
   "defaults": {

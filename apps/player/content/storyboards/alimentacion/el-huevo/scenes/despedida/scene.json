@@ -4,11 +4,8 @@
   "template": "resumen",
   "affirmations": [],
   "meta": {
-    "instruction": {
-      "text": {"es": "Conocimos el huevo"},
-      "voice": {"es": "Conocimos el huevo. Hoy conocimos de dónde viene el huevo, sus partes y cómo cuidarlo antes de comerlo."}
-    },
-    "completionFeedback": {"es": "Fíjate si son claros, cafés o con manchitas."}
+    "instruction": { "text": { "es": "Toca las fotos de lo que hicimos" }, "voice": { "es": "Toca las fotos de lo que hicimos. Hoy conocimos de dónde viene el huevo, sus partes y cómo cuidarlo antes de comerlo." }, "audio": "despedida-intro" },
+    "completionFeedback": { "text": { "es": "Fíjate si son claros, cafés o con manchitas." }, "audio": "despedida-fijate" }
   },
   "strings": {
     "origen": {"es": "De dónde viene el huevo"},
@@ -16,7 +13,7 @@
     "propiedades": {"es": "Las partes del huevo"},
     "preparacion": {"es": "Cómo cuidarlo antes de comerlo"},
     "beneficio": {"es": "Lo que aporta el huevo"},
-    "invitacion": {"es": "Si ves huevos en tu casa o en una tienda"}
+    "invitacion": { "text": { "es": "Si ves huevos en tu casa o en una tienda" }, "audio": "despedida-invitacion" }
   },
   "library": {
     "rive": ["aves", "nino"],

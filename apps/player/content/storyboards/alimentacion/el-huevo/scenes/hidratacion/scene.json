@@ -4,11 +4,11 @@
   "template": "beber",
   "affirmations": [],
   "meta": {
-    "instruction": {"es": "Ahora toca tomar agua"},
-    "completionFeedback": {"es": "El agua es la bebida de esta pausa."}
+    "instruction": { "text": { "es": "Toma un sorbo de agua y toca el vaso" }, "voice": { "es": "Toma un sorbo de agua, sin apuro, y toca el vaso." }, "audio": "hidratacion-intro" },
+    "completionFeedback": { "text": { "es": "El agua es la bebida de esta pausa." }, "audio": "hidratacion-cierre" }
   },
   "strings": {
-    "after": {"es": "¿Qué notaste después?"}
+    "after": { "text": { "es": "¿Qué notaste después?" }, "audio": "hidratacion-despues" }
   },
   "library": {"rive": [], "svg": ["cocina-alacena-ancha"], "sfx": []},
   "defaults": {"interior": "cocina-alacena-ancha", "sips": 3, "pointsOnComplete": 10}

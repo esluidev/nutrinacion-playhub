@@ -8,7 +8,7 @@
       "exterior": "exterior-corral",
       "sizeScale": 0.68,
       "description": { "es": "Sin manchitas." },
-      "fact": { "es": "Este huevo es de gallina" },
+      "fact": { "text": { "es": "Este huevo es de gallina" }, "voice": { "es": "Este huevo es de gallina. Sin manchitas." }, "audio": "gallina" },
       "character": { "rive": "aves", "enum": { "ave": "gallina" }, "accept": "aceptar" }
     },
     {
@@ -19,7 +19,7 @@
       "exterior": "exterior-campo",
       "sizeScale": 0.49,
       "description": { "es": "Más pequeño y con manchitas." },
-      "fact": { "es": "Este huevo es de codorniz" },
+      "fact": { "text": { "es": "Este huevo es de codorniz" }, "voice": { "es": "Este huevo es de codorniz. Más pequeño y con manchitas." }, "audio": "codorniz" },
       "character": { "rive": "aves", "enum": { "ave": "codorniz" }, "accept": "aceptar" }
     },
     {
@@ -30,7 +30,7 @@
       "exterior": "exterior-estanque",
       "sizeScale": 0.8,
       "description": { "es": "Más grande y sin manchitas." },
-      "fact": { "es": "Este huevo es de pato" },
+      "fact": { "text": { "es": "Este huevo es de pato" }, "voice": { "es": "Este huevo es de pato. Más grande y sin manchitas." }, "audio": "pato" },
       "character": { "rive": "aves", "enum": { "ave": "pata" }, "accept": "aceptar" }
     },
     {
@@ -44,7 +44,7 @@
       "svg": "granja",
       "ground": "isla-corral",
       "character": { "rive": "aves", "enum": { "ave": "gallina" }, "accept": "aceptar" },
-      "fact": { "es": "En la granja se recogen." }
+      "fact": { "text": { "es": "En la granja se recogen." }, "audio": "granja" }
     },
     {
       "id": "tienda",
@@ -52,7 +52,7 @@
       "svg": "tienda",
       "exterior": "exterior-acera",
       "interior": "mostrador",
-      "fact": { "es": "En la tienda se venden." }
+      "fact": { "text": { "es": "En la tienda se venden." }, "audio": "tienda" }
     },
     {
       "id": "casa",
@@ -60,22 +60,22 @@
       "svg": "casa",
       "exterior": "exterior-jardin",
       "interior": "cocina",
-      "fact": { "es": "A la casa llegan para preparar comida." }
+      "fact": { "text": { "es": "A la casa llegan para preparar comida." }, "audio": "casa" }
     },
     {
       "id": "cascara",
       "name": { "es": "Cáscara" },
-      "fact": { "es": "La cáscara no se come." }
+      "fact": { "text": { "es": "La cáscara no se come." }, "audio": "cascara" }
     },
     {
       "id": "clara",
       "name": { "es": "Clara" },
-      "fact": { "es": "La clara tiene proteína." }
+      "fact": { "text": { "es": "La clara tiene proteína." }, "audio": "clara" }
     },
     {
       "id": "yema",
       "name": { "es": "Yema" },
-      "fact": { "es": "La yema tiene vitaminas." }
+      "fact": { "text": { "es": "La yema tiene vitaminas." }, "audio": "yema" }
     },
     {
       "id": "hervido",
@@ -83,7 +83,7 @@
       "svg": "olla",
       "interior": "cocina-ventana",
       "station": { "anchor": [100, 124], "inside": [100, 80], "front": "olla-frente", "raw": "huevo-gallina", "rawScale": 0.42, "done": "hervor", "served": "huevo-hervido", "servedScale": 0.72, "reveal": true },
-      "fact": { "es": "La clara y la yema están firmes." }
+      "fact": { "text": { "es": "La clara y la yema están firmes." }, "voice": { "es": "Huevo hervido. La clara y la yema están firmes." }, "audio": "hervido" }
     },
     {
       "id": "frito",
@@ -91,7 +91,7 @@
       "svg": "sarten",
       "interior": "cocina-alacena",
       "station": { "anchor": [104, 117], "inside": [104, 86], "raw": "huevo-frito-crudo", "done": "huevo-frito", "served": "huevo-frito" },
-      "fact": { "es": "La clara y la yema están firmes." }
+      "fact": { "text": { "es": "La clara y la yema están firmes." }, "voice": { "es": "Huevo frito. La clara y la yema están firmes." }, "audio": "frito" }
     },
     {
       "id": "revuelto",
@@ -99,27 +99,27 @@
       "svg": "sarten",
       "interior": "cocina-refrigerador",
       "station": { "anchor": [104, 117], "inside": [104, 86], "raw": "huevo-revuelto-crudo", "done": "huevo-revuelto", "tool": { "svg": "cuchara", "pivot": [30, 40], "at": [-12, -26], "rotate": 145, "scale": 0.6 }, "served": "huevo-revuelto" },
-      "fact": { "es": "La clara y la yema están firmes." }
+      "fact": { "text": { "es": "La clara y la yema están firmes." }, "voice": { "es": "Huevo revuelto. La clara y la yema están firmes." }, "audio": "revuelto" }
     },
     {
       "id": "proteina",
       "name": { "es": "Proteína" },
-      "fact": { "es": "La proteína ayuda a tus músculos." }
+      "fact": { "text": { "es": "La proteína ayuda a tus músculos." }, "audio": "proteina" }
     },
     {
       "id": "vitaminas",
       "name": { "es": "Vitaminas" },
-      "fact": { "es": "Las vitaminas ayudan a tus ojos." }
+      "fact": { "text": { "es": "Las vitaminas ayudan a tus ojos." }, "audio": "vitaminas" }
     },
     {
       "id": "huevo-abierto",
       "name": { "es": "Huevo" },
-      "fact": { "es": "Un huevo tiene cáscara, clara y yema." }
+      "fact": { "text": { "es": "Un huevo tiene cáscara, clara y yema." }, "audio": "huevo-abierto" }
     },
     {
       "id": "cocido",
       "name": { "es": "Bien cocido" },
-      "fact": { "es": "Se come cocido, con clara y yema firmes." }
+      "fact": { "text": { "es": "Se come cocido, con clara y yema firmes." }, "audio": "cocido" }
     }
   ]
 }

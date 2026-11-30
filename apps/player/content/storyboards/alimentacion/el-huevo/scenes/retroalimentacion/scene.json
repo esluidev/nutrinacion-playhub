@@ -4,8 +4,8 @@
   "template": "repasar",
   "affirmations": ["A0", "A2", "A3", "A4", "A5"],
   "meta": {
-    "instruction": {"es": "Vamos a recordar el recorrido del huevo"},
-    "completionFeedback": {"es": "Recordamos juntos el recorrido del huevo."}
+    "instruction": { "text": { "es": "Ordena lo que hemos hecho hasta ahora" }, "audio": "retroalimentacion-intro" },
+    "completionFeedback": { "text": { "es": "El huevo viene de una granja, tiene cáscara, clara y yema, y se come bien cocido." }, "audio": "retroalimentacion-cierre" }
   },
   "strings": {},
   "library": {"rive": ["nino"], "svg": ["granja", "isla-corral", "huevo-cascara-base", "huevo-cascara-punta", "plato-hondo", "huevo-clara", "huevo-yema", "plato", "huevo-frito"], "sfx": []},

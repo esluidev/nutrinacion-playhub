@@ -4,8 +4,8 @@
   "template": "comer",
   "affirmations": ["A4"],
   "meta": {
-    "instruction": {"es": "¿Dónde le sirve a tu cuerpo?"},
-    "completionFeedback": {"es": "Mi cuerpo crece y usa muchas comidas."}
+    "instruction": { "text": { "es": "Dale al niño la clara o la yema" }, "voice": { "es": "Dale al niño la clara o la yema, y mira dónde le sirve a su cuerpo." }, "audio": "beneficio-intro" },
+    "completionFeedback": { "text": { "es": "Mi cuerpo crece y usa muchas comidas." }, "audio": "beneficio-cierre" }
   },
   "library": {"rive": ["nino"], "svg": ["isla-cancha", "cocina-alacena", "cocina-ventana", "plato", "huevo-clara-cocida", "huevo-yema-cocida", "mano-apunta"], "sfx": []},
   "defaults": {
