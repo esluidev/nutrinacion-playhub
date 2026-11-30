@@ -140,7 +140,7 @@ export function tonoGuia(escritas: number, total: number): 'lime' | 'sun' | 'neu
 
 /** La subcategoría y las etiquetas de un storyboard, en palabras (los mismos que en Admin). */
 const NOMBRES_SUBCATEGORIA: Record<string, string> = {
-  GENERAL: 'General', NUTRIENTES: 'Nutrientes', HIDRATACION: 'Hidratación', CRECIMIENTO: 'Crecimiento', ENERGIA: 'Energía', DIGESTION: 'Digestión',
+  DESCUBRIMIENTO: 'Descubrimiento', NUTRIENTES: 'Nutrientes', HIDRATACION: 'Hidratación', CRECIMIENTO: 'Crecimiento', ENERGIA: 'Energía', DIGESTION: 'Digestión',
   PREVENCION: 'Prevención', PROCESADOS: 'Procesados', TEMPORADA: 'Temporada', FUERZA: 'Fuerza', COORDINACION: 'Coordinación',
   HIGIENE: 'Higiene', RUTINAS: 'Rutinas', PIEL: 'Piel', DESCANSO: 'Descanso', ACEPTACION: 'Aceptación', CREENCIAS: 'Creencias',
   MEDICINA: 'Medicina', HABITOS: 'Hábitos',
