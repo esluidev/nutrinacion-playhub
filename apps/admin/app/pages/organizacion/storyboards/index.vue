@@ -27,9 +27,11 @@
         class="ui-panel flex flex-col overflow-hidden"
         v-bind="uiAreaAttrs(sb.area)"
       >
-        <!-- Cover -->
-        <div class="ui-cover relative flex h-36 items-center justify-center">
-          <UiSymbol icon="book" class="bg-surface" />
+        <!-- La portada del storyboard llenando la franja; sin portada, el símbolo en el tono de su área. -->
+        <div class="ui-cover relative flex h-36 items-center justify-center overflow-hidden">
+          <PortadaStoryboard :portada="sb.portada" class="absolute inset-0 size-full object-cover">
+            <UiSymbol icon="book" class="bg-surface" />
+          </PortadaStoryboard>
           <!-- Pertenencia: público o personalizado de la organización -->
           <UiBadge :tone="TONO_PERTENENCIA[sb.pertenencia]" class="absolute right-3 top-3 bg-surface">
             {{ t(`storyboards.${sb.pertenencia}`) }}

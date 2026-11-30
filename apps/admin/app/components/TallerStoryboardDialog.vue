@@ -1,7 +1,7 @@
 <template>
   <!-- Elegir el storyboard de un taller nuevo (tarea 023). Funciona igual que elegir educadores: el diálogo ancho del kit,
        el filtro a la izquierda y el buscador a la derecha (como en Storyboards), tarjetas compactas en 3 columnas que se
-       marcan en cielo (la portada en pequeño con el tono de su área, el título, la edad y la duración, la categoría y las
+       marcan en cielo (su portada en pequeño o, sin ella, el símbolo con el tono de su área, el título, la edad y la duración, la categoría y las
        escenas), de 9 en 9 con la paginación del kit, y abajo «Cancelar» y «Elegir Storyboard»: nada cambia en el taller
        hasta confirmar. Con cientos, se busca (sin acentos ni mayúsculas), se filtra y se pasa de página. -->
   <UiDialog :open="open" :title="t('wizard.pickStoryboard')" size="xl" @update:open="(v) => emit('update:open', v)">
@@ -22,8 +22,10 @@
         @click="elegidoId = sb.id"
       >
         <span class="selected-mark z-10"><UiIcon name="check" /></span>
-        <span class="ui-cover flex w-16 shrink-0 items-center justify-center" v-bind="uiAreaAttrs(sb.area)">
-          <UiSymbol icon="book" size="sm" class="bg-surface" />
+        <span class="ui-cover relative flex w-24 shrink-0 items-center justify-center overflow-hidden" v-bind="uiAreaAttrs(sb.area)">
+          <PortadaStoryboard :portada="sb.portada" class="absolute inset-0 size-full object-cover">
+            <UiSymbol icon="book" size="sm" class="bg-surface" />
+          </PortadaStoryboard>
         </span>
         <span class="min-w-0 flex-1 py-3 pl-3.5 pr-10">
           <span class="block truncate text-body font-extrabold text-ink">{{ sb.title }}</span>

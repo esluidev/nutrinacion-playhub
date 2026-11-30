@@ -12,3 +12,12 @@ export async function urlDeApp(app: AppPlayHub): Promise<string | null> {
   const url = urlsDeLasApps(data)[app]
   return url ? urlEnEsteEquipo(url) : null
 }
+
+// La dirección de Player para toda la app, pedida una sola vez: con ella se arma la URL de una portada
+// (`storyboards.portada` es relativa a Player). `undefined` mientras no se sabe y `null` si no la hay.
+let playerPedido: Promise<void> | null = null
+export function useUrlDePlayer() {
+  const url = useState<string | null | undefined>('url-de-player', () => undefined)
+  if (import.meta.client && !playerPedido) playerPedido = urlDeApp('player').then((u) => { url.value = u })
+  return url
+}

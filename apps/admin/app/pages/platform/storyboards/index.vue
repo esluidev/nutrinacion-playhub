@@ -25,10 +25,13 @@
     >
       <template #cell-storyboard="{ row }">
         <div class="flex items-center gap-3">
-          <!-- La portada lleva el tono del área del storyboard (alimentación en sol, actividad física en cielo…). -->
-          <span class="ui-symbol ui-symbol-md text-body font-black text-(--tone-strong)" v-bind="tinte(row)" aria-hidden="true">
-            {{ loc(row.titulo).charAt(0).toUpperCase() }}
-          </span>
+          <!-- Su portada, en pequeño; sin portada, su inicial en el tono de su área (alimentación en sol, actividad
+               física en cielo…). -->
+          <PortadaStoryboard :portada="row.portada" class="h-10 w-16 shrink-0 rounded-(--radius-control-sm) object-cover">
+            <span class="ui-symbol ui-symbol-md text-body font-black text-(--tone-strong)" v-bind="tinte(row)" aria-hidden="true">
+              {{ loc(row.titulo).charAt(0).toUpperCase() }}
+            </span>
+          </PortadaStoryboard>
           <div class="min-w-0">
             <p class="truncate font-extrabold text-ink">{{ loc(row.titulo) }}</p>
             <p class="truncate font-mono text-caption text-muted">{{ row.slug }}</p>

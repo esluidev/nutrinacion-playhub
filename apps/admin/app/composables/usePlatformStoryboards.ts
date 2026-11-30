@@ -25,6 +25,7 @@ export interface StoryboardFila {
   idiomas: string[]
   duracion_min: number | null
   numero_escenas: number
+  portada: string | null
   estado_publicacion: EstadoPublicacion
   paises_disponibles: string[]
   organizacion_id: number | null
@@ -65,7 +66,7 @@ export interface StoryboardDetalle extends StoryboardFila {
 
 const SELECT_FILA = `
   id, clave, slug, version_build, titulo, categoria, subcategoria, edicion, etiquetas, idiomas,
-  duracion_min, numero_escenas, estado_publicacion, paises_disponibles, organizacion_id, publicado_hogar,
+  duracion_min, numero_escenas, portada, estado_publicacion, paises_disponibles, organizacion_id, publicado_hogar,
   organizaciones ( id, nombre )
 `
 

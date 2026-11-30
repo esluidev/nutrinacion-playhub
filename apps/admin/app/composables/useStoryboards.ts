@@ -38,6 +38,7 @@ export interface Storyboard {
   description: string
   category: string           // su área educativa (alimentación, actividad física, …), traducida
   area?: UiArea              // la categoría (storyboards.categoria): tiñe con data-area
+  portada?: string | null    // storyboards.portada, relativa a Player (PortadaStoryboard)
   // Pertenencia: público = del catálogo base, sin organización dueña (storyboards.organizacion_id
   // nulo). Personalizado = hecho para la organización. No es un nivel de pago: el acceso lo
   // dan los países donde opera.
@@ -74,6 +75,7 @@ interface StoryboardRow {
   numero_escenas: number
   idiomas: string[]
   organizacion_id: number | null
+  portada: string | null
   guia: { descripcion: Localized | null, objetivo: Localized | null, publico: Localized | null } | null
 }
 
@@ -82,7 +84,7 @@ type CampoGuia = 'verbo' | 'subtitulo' | 'descripcion' | 'objetivo' | 'pedagogia
 type EscenaRow = { id: number, orden: number, carpeta: string, titulo: Localized } & Record<CampoGuia, Localized | null>
 
 const SELECT_STORYBOARD = `
-  id, clave, slug, titulo, categoria, edicion, duracion_min, numero_escenas, idiomas, organizacion_id,
+  id, clave, slug, titulo, categoria, edicion, duracion_min, numero_escenas, idiomas, organizacion_id, portada,
   guia:guias ( descripcion, objetivo, publico )
 `
 
@@ -111,6 +113,7 @@ export function useStoryboards() {
       targetAge: t(`catalogo.edicion.${row.edicion}`),
       duration: row.duracion_min ? `${row.duracion_min} min` : '—',
       area: uiAreaOf(row.categoria),
+      portada: row.portada,
       scenesCount: row.numero_escenas,
       objective: loc(row.guia?.objetivo, locale.value),
       publico: loc(row.guia?.publico, locale.value),
