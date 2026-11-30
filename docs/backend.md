@@ -63,7 +63,7 @@ storyboards (metadata del JSON + publicación) ── guias ── guia_escenas
 ### Lo que no está en la base
 
 - **El contenido del juego:** escenas, narración, consignas, feedback de las escenas, datos, Rive, SVG y efectos viven en los JSON del storyboard, en el build de Player.
-- **Las voces:** bucket `narracion`, de lectura pública, previsto (tarea 013); el runner todavía carga las del build.
+- **Las voces:** en el bucket `audios` de Storage (0026), de lectura pública: MP3 (48 kbps, mono) por storyboard e idioma, con su versión en el nombre (`<clave del storyboard>/<idioma>/<clave>-v<versión>.mp3`). Las sube `scripts/generate_audio.py` de Player con la llave de servicio; solo el superadmin escribe. El runner las baja por su URL pública con la versión que dice `audio.manifest.json` del storyboard; nadie las lee de la base.
 - **Personas:** ni participantes ni familias ([decisión 011](decisions/011-organizacion-como-unidad-de-operacion.md)). Un taller dice a qué grupo de audiencia atiende y cuántos asistentes espera; su cierre, cuántos estuvieron (niñas y niños, como números del grupo).
 
 ### Reglas del modelo
@@ -198,6 +198,7 @@ Las `educador_*` reciben el token, son `SECURITY DEFINER` y devuelven solo lo su
 | `0023_escenas_del_hogar` | `storyboards.numero_escenas_hogar`: las escenas que se juegan en casa, sin las del taller en grupo (Bienvenida, agua, repaso y Despedida, por su plantilla). La cuenta Player al registrar (`sincronizar_storyboard`) y la devuelve `hogar_catalogo`; null hasta que Player lo actualiza | `recuperacion_autorizar` y `educador_cuenta_para_codigo` |
 | `0024_etiquetas` | Los enfoques de salud se llaman etiquetas, también en la tabla: el enum `etiqueta_storyboard` (antes `enfoque_salud`) y la columna `storyboards.etiquetas`. Suman `NUTRICION` y `AVES`, y la subcategoría `GENERAL` |
 | `0025_etiquetas_de_categoria` | `etiquetas_de_categoria` (antes `enfoques_de_categoria`) y `subcategoria_de_categoria` con los valores nuevos en Alimentación; `sincronizar_storyboard` y `hogar_catalogo` con `etiquetas`. Va aparte de 0024 porque un valor nuevo de un enum no se usa en la misma transacción |
+| `0026_bucket_audios` | Bucket `audios` para las voces de los storyboards (MP3, 1 MB por archivo como mucho), con escritura solo del superadmin; sustituye a `narracion` (0008), que no llegó a tener archivos |
 
 Qué se ejecuta en producción (y qué no), los pasos posteriores y la tabla de usuarios de prueba: [supabase/README.md](../supabase/README.md).
 
