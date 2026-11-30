@@ -1,8 +1,8 @@
 import { muted } from './settings'
 
 // Child-friendly Web Speech voice, ported verbatim from ruleta-frijoles-v2.
-// Pre-recorded ElevenLabs narration replaces this in the audio task; this is
-// the documented fallback. Respects the global HUD mute.
+// The fallback when a line has no recording in the `audios` bucket (or it
+// does not arrive in time), in the storyboard's language. Respects the global HUD mute.
 //
 // CONTRATO: `speak()` devuelve una promesa que SIEMPRE resuelve (nunca rechaza):
 // al terminar la voz, inmediatamente con mute o sin speechSynthesis, al ser
@@ -35,7 +35,9 @@ const WATCHDOG_MS = 2500
 // liberan — quien la esperaba nunca queda colgado.
 let pendingSettle: (() => void) | null = null
 
-export function speak(text: string, onState?: (speaking: boolean) => void): Promise<void> {
+/** Lo que dice la voz del navegador, en el idioma del storyboard (`locale`): en español, la voz de siempre; en otro
+ *  idioma, la primera del navegador en ese idioma. */
+export function speak(text: string, onState?: (speaking: boolean) => void, locale = 'es'): Promise<void> {
   if (muted.value) return Promise.resolve()
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return Promise.resolve()
 
@@ -45,7 +47,8 @@ export function speak(text: string, onState?: (speaking: boolean) => void): Prom
 
   return new Promise((resolve) => {
     const utter = new SpeechSynthesisUtterance(text)
-    utter.lang = VOICE_CONFIG.lang
+    const espanol = locale.startsWith('es')
+    utter.lang = espanol ? VOICE_CONFIG.lang : locale
     utter.rate = VOICE_CONFIG.rate
     utter.pitch = VOICE_CONFIG.pitch
     utter.volume = VOICE_CONFIG.volume
@@ -53,18 +56,19 @@ export function speak(text: string, onState?: (speaking: boolean) => void): Prom
     const voices = window.speechSynthesis.getVoices()
     let chosen: SpeechSynthesisVoice | undefined
 
-    for (const name of VOICE_CONFIG.preferredVoices) {
+    if (!espanol) chosen = voices.find(v => v.lang.toLowerCase().startsWith(locale.toLowerCase()))
+    for (const name of espanol ? VOICE_CONFIG.preferredVoices : []) {
       chosen = voices.find(v => v.name.includes(name))
       if (chosen) break
     }
-    if (!chosen) {
+    if (!chosen && espanol) {
       for (const lang of LANG_PRIORITY) {
         chosen = voices.find(v => v.lang === lang && /female|mujer|dalia|paulina|monica|sabina/i.test(v.name))
           ?? voices.find(v => v.lang === lang)
         if (chosen) break
       }
     }
-    if (!chosen) chosen = voices.find(v => v.lang.startsWith('es'))
+    if (!chosen && espanol) chosen = voices.find(v => v.lang.startsWith('es'))
     if (chosen) utter.voice = chosen
 
     let started = false

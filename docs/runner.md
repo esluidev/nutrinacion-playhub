@@ -141,7 +141,6 @@ En local, `localhost:3001` dentro de `localhost:3002` también es el mismo sitio
 En la [tarea 013](../tasks/013-runner-en-el-aula.md):
 - la prueba de la conexión del taller en teléfonos reales;
 - `preparar` para usar sin conexión;
-- voces desde el bucket;
 - prueba en iPad y Android;
 - «Probar» de Platform con `UiRunner`.
 

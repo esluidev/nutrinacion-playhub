@@ -67,6 +67,10 @@ export default defineNuxtConfig({
     descripcion: 'Construye, prueba y publica los juegos de Nutrinación Play.',
     guardar: 'esqueleto',
     siempreDeLaRed: [/^\/play\//, /^\/workshop\//],
+    // Las voces del bucket `audios` (runner/audio/voces.ts): se guardan en el aparato al bajarse, en su propia
+    // reserva. Llevan su versión en el nombre, así que nunca se vuelven a pedir. 3 000 son unos 50 storyboards en un
+    // idioma, unos 55 MB.
+    guardarAlUsar: [{ nombre: 'audios', url: /^https?:\/\/[^/]+(?:\/supabase)?\/storage\/v1\/object\/public\/audios\//, maximo: 3000 }],
   }),
 
   // Las portadas de los storyboards, para la app del hogar (tarea 025): al compilar, cada `portada.svg` se copia a

@@ -425,7 +425,9 @@ import type { Component } from 'vue'
 import type { RunnerMode, StoryboardGuide } from '@playhub/ui/app/utils/runner-contract'
 import type { UiIconName } from '@playhub/ui/app/utils/ui-icons'
 import type { UiTone } from '@playhub/ui/app/utils/ui-tones'
-import { cancelNarration, narrate, NARRATOR_KEY } from './audio/narration'
+import { cancelNarration, cargarManifiesto, narrate, NARRATOR_KEY, prepararVoces } from './audio/narration'
+import type { NarrationContext } from './audio/narration'
+import { clavesDeEscena } from './audio/voces'
 import { textoDe, vozDe } from './audio/voz'
 import type { Parte, Voz } from './audio/voz'
 import { muted, setMuted } from './audio/settings'
@@ -438,6 +440,7 @@ import { decodeImage, fontsReady, isPreloaded, mark, preloadScene, within } from
 import { profileOf } from './profiles'
 import PerfilPieza from './PerfilPieza.vue'
 import { AVATARES, dibujoDe, nombreVisible, nombresSinRepetir, tonoDe } from '@playhub/ui/app/utils/avatares'
+import { urlEnEsteEquipo } from '@playhub/ui/app/utils/equipo-local'
 import type { Avatar, TonoAvatar } from '@playhub/ui/app/utils/avatares'
 import { canalDemostracion } from './conexion/demo'
 import { RITMO, leerMensaje } from './conexion/mensajes'
@@ -498,7 +501,16 @@ const isGame = (scene: RunnerScene) => scene.json.template !== 'anuncio'
 const leads = props.mode === 'educator' || props.mode === 'home'
 // La narración del storyboard en su idioma. En casa suena sola: la introducción de cada escena al verse y cada hoja
 // al abrirse, porque no hay un educador que lo diga. En el taller la dice el educador; «Escuchar» sirve en todos.
-const narrationContext = { category: props.storyboard.category, storyboardId: props.storyboard.json.slug, locale: props.locale }
+// Las grabaciones viven en el bucket `audios` (audio/voces.ts): su manifiesto se carga al abrir el storyboard.
+const narrationContext: NarrationContext = {
+  storyboard: props.storyboard.json.key,
+  locale: props.locale,
+  supabaseUrl: urlEnEsteEquipo(String(useRuntimeConfig().public.supabaseUrl ?? '')),
+  manifiesto: null,
+}
+const vocesListas = cargarManifiesto(props.storyboard.category, props.storyboard.json.slug).then((manifiesto) => {
+  narrationContext.manifiesto = manifiesto
+})
 const narrates = props.mode === 'home'
 // En casa, el niño: su apodo y su avatar, un animal del kit (`dibujoDe`) en un círculo. Cada animal lleva
 // el tono de fondo que mejor lo separa de su pelaje, entre los tonos del kit para las personas (cielo, uva o rosa).
@@ -880,9 +892,18 @@ function goTo(index: number, focus = true) {
   show(index, focus)
 }
 
+// En casa, las grabaciones de una escena se bajan al prepararla (la actual y la que viene): cuando suenan ya están.
+// En el taller y en la vista previa solo se piden al pulsar «Escuchar».
+function prepararVocesDe(index: number) {
+  const scene = scenes[index]
+  if (!narrates || !scene) return
+  void vocesListas.then(() => prepararVoces(narrationContext, clavesDeEscena(scene.json, props.storyboard.datos.items)))
+}
+
 // En casa, la introducción de la escena suena cuando la escena ya se ve, si sigue siendo la actual y nada la tapa.
 function narrateIntro(index: number) {
   if (!narrates) return
+  prepararVocesDe(index)
   void sceneLoad.whenShown(index).then(() => {
     if (unmounted || current.value !== index || blocked.value) return
     listen(introOf(scenes[index]!))
@@ -922,6 +943,7 @@ function warmNext() {
   const index = current.value + 1
   const scene = scenes[index]
   if (!scene || !loaded.value || props.mode === 'device' || states[index]!.visited || states[index]!.warm) return
+  prepararVocesDe(index)
   void preloadScene(scene).then(() => {
     if (!unmounted && current.value + 1 === index) mountScene(index, true)
   })
@@ -1695,7 +1717,8 @@ let unmounted = false
 async function start() {
   const first = current.value
   mark('inicio')
-  await within(LOAD_LIMIT, Promise.all([fontsReady(), preloadScene(scenes[first]!), props.mode === 'home' ? decodeImage(dibujoDe(player.avatar)) : null]))
+  prepararVocesDe(first)
+  await within(LOAD_LIMIT, Promise.all([fontsReady(), preloadScene(scenes[first]!), vocesListas, props.mode === 'home' ? decodeImage(dibujoDe(player.avatar)) : null]))
   if (unmounted) return
   mark('preparado')
   if (props.mode === 'device') mountScene(first)
