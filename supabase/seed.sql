@@ -228,11 +228,12 @@ begin
   -- Uno encargado al grupo (María y Lucía) dentro de la jornada (tarea 028): el lugar es el de la jornada y la audiencia
   -- la fija el taller; el día, la hora y el aula los agenda cada una en Educators.
   insert into workshops (fecha_inicio, fecha_fin, idioma_contenido, notas, storyboard_id, jornada_id, grupo_audiencia_id,
-                         educador_grupo_id, organizacion_id)
+                         organizacion_id)
   select greatest(current_date + 1, j.fecha_inicio), j.fecha_fin, 'es', 'Datos de prueba: equipo de la mañana', v_storyboard,
-         v_jornada, (select id from grupos_audiencia where nombre = '3.º B' and organizacion_id = v_org), v_grupo, v_org
+         v_jornada, (select id from grupos_audiencia where nombre = '3.º B' and organizacion_id = v_org), v_org
     from jornadas j where j.id = v_jornada
   returning id into v_workshop;
+  insert into workshop_educador_grupos (workshop_id, educador_grupo_id, organizacion_id) values (v_workshop, v_grupo, v_org);
   update workshops set estado = 'PUBLICADO' where id = v_workshop;
 end $$;
 

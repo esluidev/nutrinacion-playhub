@@ -323,7 +323,7 @@ export function useEducators() {
   }
 
   // Borrar el grupo no toca a sus educadores ni a los talleres que se le encargaron: quedan sin grupo y con todas sus
-  // asignaciones (`educador_grupo_id` queda en null, 0022).
+  // asignaciones (sale de los grupos de esos talleres, 0029).
   async function deleteGrupo(grupoId: number) {
     if (demo) return { error: null }
     const { error } = await useSupabaseClient().from('educador_grupos').delete().eq('id', grupoId)

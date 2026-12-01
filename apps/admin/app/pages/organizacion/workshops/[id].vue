@@ -1,9 +1,10 @@
 <template>
   <!-- El detalle de un taller (tarea 023): la misma tarjeta de «Nuevo Taller» y se edita igual. Nombre, storyboard,
-       educadores, cuándo y dónde, y audiencia, a la vista y con sus campos mientras no se ha dado (borrador, en revisión
-       o publicado sin empezar); todo se guarda junto con un solo «Guardar Cambios» al pie, y «Cancelar» lo descarta.
-       Dado, la tarjeta solo se lee. En la cabecera, la acción del estado (Publicar, Enviar a Revisión, Cancelar Taller o
-       Reprogramar) y el menú ⋮ con lo que se usa poco: Devolver a Borrador, Duplicar, Archivar y, aparte y en coral,
+       educadores, cuándo y dónde, audiencia y estado, a la vista y con sus campos mientras no se ha dado (borrador, en
+       revisión o publicado sin empezar); todo, también el estado (tarea 030: uno publicado vuelve a borrador o a revisión
+       mientras nadie lo empiece), se guarda junto con un solo «Guardar Cambios» al pie, y «Cancelar» lo descarta. Dado,
+       la tarjeta solo se lee. En la cabecera, lo que no es preparar el taller (Cancelar Taller, que pide el motivo, o
+       Reprogramar, que pide la fecha) y el menú ⋮ con lo que se usa poco: Duplicar, Archivar y, aparte y en coral,
        Eliminar (solo si no se ha dado; lo exige la base). A la derecha, lo que pasa con el taller: su estado, el cierre
        del educador, los dispositivos que se unieron y su historial. Debajo de la tarjeta, sus asignaciones (tarea 028): cada
        educador con su día, su hora, su lugar y su audiencia, y cómo va (por agendar, agendada, en curso, dada); se agenda
@@ -18,22 +19,9 @@
         <p class="ui-text mt-1.5">{{ subtitulo }}</p>
       </div>
 
-      <!-- La acción del estado. Con cambios sin guardar, «Guardar Cambios» es el único lima y esta pasa a contorno (y
-           guarda antes de cambiar el estado). -->
+      <!-- Cancelar o reprogramar: piden un motivo o una fecha, así que no van en la sección del estado -->
       <div class="ui-page-header-actions">
-        <UiButton v-if="workshop.estado === 'BORRADOR'" variant="outline" icon="send" :disabled="ocupado" @click="pasarA('EN_REVISION')">
-          {{ t('workshops.sendReview') }}
-        </UiButton>
-        <UiButton
-          v-if="workshop.estado === 'BORRADOR' || workshop.estado === 'EN_REVISION'"
-          :variant="sinGuardar ? 'outline' : 'primary'"
-          icon="check"
-          :disabled="ocupado"
-          @click="pasarA('PUBLICADO')"
-        >
-          {{ t('workshops.publish') }}
-        </UiButton>
-        <UiButton v-else-if="workshop.estado === 'PUBLICADO'" variant="outline" icon="ban" :disabled="ocupado" @click="motivo = ''; cancelando = true">
+        <UiButton v-if="workshop.estado === 'PUBLICADO'" variant="outline" icon="ban" :disabled="ocupado" @click="motivo = ''; cancelando = true">
           {{ t('workshops.cancel') }}
         </UiButton>
         <UiButton v-else-if="workshop.status === 'sin_realizar' || workshop.estado === 'CANCELADO'" icon="calendar" @click="nuevaFecha = ''; reprogramando = true">
@@ -85,13 +73,13 @@
           <template v-if="puedeEditar && hayEducadores" #accion>
             <button type="button" class="ui-link text-caption" data-tone="sky" @click="eligiendoEducadores = true">{{ t('wizard.change') }}</button>
           </template>
-          <!-- Dado: el grupo al que se encargó o los que lo tuvieron -->
-          <div v-if="!puedeEditar && workshop.grupo" class="flex min-w-0 items-center gap-3">
-            <UiSymbol icon="users" size="md" :tone="uiToneFor(workshop.grupo.nombre)" />
-            <div class="min-w-0">
-              <p class="truncate text-body font-extrabold text-ink">{{ workshop.grupo.nombre }}</p>
-              <p class="ui-caption mt-px">{{ tCount(t, 'wizard.groupMembers', workshop.avance.total) }}</p>
+          <!-- Dado: los grupos a los que se encargó, con cuántos lo tuvieron, o los que lo tuvieron -->
+          <div v-if="!puedeEditar && workshop.grupos.length" class="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <div v-for="g in workshop.grupos" :key="g.id" class="flex min-w-0 items-center gap-3">
+              <UiSymbol icon="users" size="md" :tone="uiToneFor(g.nombre)" />
+              <p class="truncate text-body font-extrabold text-ink">{{ g.nombre }}</p>
             </div>
+            <p class="ui-caption">{{ tCount(t, 'wizard.groupMembers', workshop.avance.total) }}</p>
           </div>
           <div v-else-if="!puedeEditar" class="flex flex-wrap gap-x-6 gap-y-3">
             <div v-for="edu in educadoresDados" :key="edu.id" class="flex min-w-0 items-center gap-3">
@@ -148,6 +136,11 @@
               <dd :class="['mt-0.5', d.ancho ? 'ui-text' : 'text-body font-extrabold text-ink']">{{ d.value }}</dd>
             </div>
           </dl>
+        </TallerSeccion>
+
+        <!-- 6 · Estado: mientras se prepara (dado, lo dice la cabecera) -->
+        <TallerSeccion v-if="puedeEditar" id="estado" :numero="6" :titulo="t('wizard.stepState')" completa class="border-t border-line">
+          <TallerEstado :publicado="workshop.estado === 'PUBLICADO'" />
         </TallerSeccion>
 
         <!-- El pie, para todo lo que se ajuste -->
@@ -340,7 +333,7 @@ const { t, locale } = useT()
 const route = useRoute()
 const { toast } = useToast()
 const {
-  getWorkshop, loading: cargando, enviarARevision, volverABorrador, publicarTaller, cancelarTaller,
+  getWorkshop, loading: cargando, cancelarTaller,
   reprogramarTaller, archivarTaller, duplicarTaller, eliminarTaller, segundosConectados, agregarAsignacion, quitarAsignacion,
 } = useWorkshops()
 const { getEducator, getGroupMembers, activeEducators } = useEducators()
@@ -393,7 +386,7 @@ function irA(seccion: SeccionTaller) {
   document.getElementById(`seccion-${seccion}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
-// Uno publicado lo pide todo (lo exige la base): si falta algo, se marca y la página baja a la primera sección
+// Publicado lo pide todo (lo exige la base): si falta algo, se marca y la página baja a la primera sección
 // incompleta; una fecha fuera de su jornada pregunta antes si se amplía.
 function listoParaPublicar(): boolean {
   intentado.value = true
@@ -406,9 +399,13 @@ function listoParaPublicar(): boolean {
 }
 
 // ── Guardar o descartar ──────────────────────────────────────────────────────
+// Guarda los datos y el estado elegido; si el estado cambió, el aviso dice a cuál.
 async function guardar() {
-  if (workshop.value?.estado === 'PUBLICADO' && !listoParaPublicar()) return
-  if (await guardarCambios()) toast.success(t('workshops.saved'))
+  const estado = state.value.estado
+  if (estado === 'PUBLICADO' && !listoParaPublicar()) return
+  const cambia = workshop.value?.estado !== estado
+  if (!(await guardarCambios())) return
+  toast.success(!cambia ? t('workshops.saved') : estado === 'PUBLICADO' ? t('workshops.published') : estado === 'EN_REVISION' ? t('workshops.sentReview') : t('workshops.backDraft'))
 }
 
 function descartar() {
@@ -439,19 +436,10 @@ async function accion(fn: (id: number) => Promise<{ error: string | null }>, ok:
   return true
 }
 
-// Enviar a revisión o publicar. Con cambios sin guardar, primero se guardan.
-async function pasarA(estado: 'EN_REVISION' | 'PUBLICADO') {
-  if (estado === 'PUBLICADO' && !listoParaPublicar()) return
-  if (sinGuardar.value && !(await guardarCambios())) return
-  if (estado === 'PUBLICADO') await accion(publicarTaller, t('workshops.published'))
-  else await accion(enviarARevision, t('workshops.sentReview'))
-}
-
 // El menú ⋮: según el estado, y Eliminar al final (deshabilitado si ya se dio).
 const acciones = computed<AccionDelMenu[]>(() => {
   const e = workshop.value?.estado
   const lista: AccionDelMenu[] = []
-  if (e === 'EN_REVISION') lista.push({ key: 'borrador', label: t('workshops.backToDraft'), icon: 'pencil' })
   lista.push({ key: 'duplicar', label: t('workshops.duplicate'), icon: 'copy' })
   if (e === 'BORRADOR' || e === 'EN_REVISION' || e === 'FINALIZADO' || e === 'CANCELADO') {
     lista.push({ key: 'archivar', label: t('workshops.archive'), icon: 'package' })
@@ -461,8 +449,7 @@ const acciones = computed<AccionDelMenu[]>(() => {
 })
 
 async function alElegir(key: string) {
-  if (key === 'borrador') await accion(volverABorrador, t('workshops.backDraft'))
-  else if (key === 'duplicar') await duplicar()
+  if (key === 'duplicar') await duplicar()
   else if (key === 'archivar') archivando.value = true
   else if (key === 'eliminar') eliminando.value = true
 }

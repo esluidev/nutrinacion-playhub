@@ -73,11 +73,11 @@
         <span v-else class="text-body font-semibold text-subtle">—</span>
       </template>
       <template #cell-educador="{ row }">
-        <!-- Encargado a un grupo: el grupo y cómo van sus asignaciones (tarea 028) -->
-        <div v-if="row.grupo" class="flex min-w-0 items-center gap-2.5">
-          <UiSymbol icon="users" size="sm" :tone="uiToneFor(row.grupo.nombre)" />
+        <!-- Encargado a grupos: sus grupos y cómo van sus asignaciones (tarea 028; varios grupos, 0029) -->
+        <div v-if="row.grupos.length" class="flex min-w-0 items-center gap-2.5">
+          <UiSymbol icon="users" size="sm" :tone="uiToneFor(row.grupos[0]!.nombre)" />
           <div class="min-w-0">
-            <p class="truncate text-body font-semibold text-muted">{{ row.grupo.nombre }}</p>
+            <p class="truncate text-body font-semibold text-muted" :title="nombresDeGrupos(row)">{{ nombresDeGrupos(row) }}</p>
             <p class="truncate text-caption font-semibold text-subtle">{{ t('assignments.scheduledOf', { n: row.avance.agendadas, total: row.avance.total }) }}</p>
           </div>
         </div>
@@ -164,6 +164,8 @@ const opcionesQuien = computed(() => [
   ...activeGroups.value.map(g => ({ value: `g:${g.id}`, label: g.nombre, group: t('planner.whoGroups') })),
   ...activeEducators.value.map(e => ({ value: `e:${e.id}`, label: e.nombre, group: t('planner.whoEducators') })),
 ])
+// «Parvularia 4, Pediatría»: los grupos a los que se encargó el taller.
+const nombresDeGrupos = (w: Workshop) => w.grupos.map(g => g.nombre).join(', ')
 const educadoresDeQuien = computed<Set<number> | null>(() => {
   if (quien.value === 'todos') return null
   const id = Number(quien.value.slice(2))
@@ -212,7 +214,7 @@ function fechaConDia(fecha: string): string {
 }
 
 function coincideConBusqueda(w: Workshop, q: string): boolean {
-  return [w.title, w.storyboard, w.location, w.jornada?.nombre, w.programa?.nombre, ...w.asignados.map(a => a.nombre)]
+  return [w.title, w.storyboard, w.location, w.jornada?.nombre, w.programa?.nombre, ...w.grupos.map(g => g.nombre), ...w.asignados.map(a => a.nombre)]
     .some(x => sinAcentos(x ?? '').includes(q))
 }
 
@@ -223,7 +225,7 @@ const filtrados = computed(() => {
     (estado.value === 'todos' ? w.status !== 'archivado' : w.status === estado.value)
     && fechaEnRango(w.date, rango, w.dateEnd)
     && perteneceA(w, pertenencia.value)
-    && (!educadoresDeQuien.value || w.asignados.some(a => educadoresDeQuien.value!.has(a.id)) || (quien.value.startsWith('g:') && w.grupo?.id === Number(quien.value.slice(2))))
+    && (!educadoresDeQuien.value || w.asignados.some(a => educadoresDeQuien.value!.has(a.id)) || (quien.value.startsWith('g:') && w.grupos.some(g => g.id === Number(quien.value.slice(2)))))
     && (!q || coincideConBusqueda(w, q)))
   return ordenarTalleres(lista, hoy)
 })

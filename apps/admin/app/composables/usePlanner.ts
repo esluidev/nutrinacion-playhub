@@ -137,7 +137,7 @@ export function usePlanner() {
     .filter(w => !educadoresDelFiltro.value || w.asignados.some(a => educadoresDelFiltro.value!.has(a.id)))
     .map(w => ({
       id: w.id,
-      nombre: [w.title, w.grupo?.nombre].filter(Boolean).join(' · '),
+      nombre: [w.title, w.grupos.map(g => g.nombre).join(', ')].filter(Boolean).join(' · '),
       detalle: t('assignments.scheduledOf', { n: w.avance.agendadas, total: w.avance.total }),
       fecha_inicio: w.date,
       fecha_fin: w.dateEnd,

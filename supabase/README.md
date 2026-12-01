@@ -4,7 +4,7 @@ Qué se ejecuta en producción, qué es solo para local y con qué usuarios se p
 
 ## Qué va a producción
 
-**Solo las 28 migraciones de `migrations/`, en orden:**
+**Solo las 30 migraciones de `migrations/`, en orden:**
 
 | Archivo | Qué crea |
 |---|---|
@@ -36,12 +36,14 @@ Qué se ejecuta en producción, qué es solo para local y con qué usuarios se p
 | `0026_bucket_audios.sql` | Bucket `audios` para las voces de los storyboards, de lectura pública; quita `narracion` |
 | `0027_subcategoria_descubrimiento.sql` | La subcategoría `GENERAL` pasa a llamarse `DESCUBRIMIENTO` |
 | `0028_permisos_como_en_local.sql` | Da en la nube los permisos de local sobre tablas, secuencias y funciones (un proyecto nuevo ya no los da) y los mismos por defecto |
+| `0029_varios_grupos_por_taller.sql` | Un taller se encarga a uno o varios grupos de educadores (`workshop_educador_grupos`), no a uno solo |
+| `0030_publicado_vuelve_a_preparacion.sql` | Un taller publicado que nadie ha empezado vuelve a borrador o a revisión |
 
 Se aplican en un **proyecto nuevo y vacío**:
 
 ```bash
 supabase link --project-ref <ref-del-proyecto-nuevo>   # con la sesión del CLI iniciada, no pide contraseña
-supabase db push --remote --dry-run   # sin --remote, el CLI 3 apunta a la base local; debe listar 0001 a 0028
+supabase db push --remote --dry-run   # sin --remote, el CLI 3 apunta a la base local; debe listar 0001 a 0030
 supabase db push --remote
 ```
 

@@ -175,7 +175,7 @@ const grupo = computed(() => getGroup(id))
 const { locale } = useT()
 const { workshops } = useWorkshops()
 const talleres = computed(() => workshops.value
-  .filter(w => w.grupo?.id === id && w.status !== 'archivado')
+  .filter(w => w.grupos.some(g => g.id === id) && w.status !== 'archivado')
   .sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999')))
 const plazoDe = (w: { date: string, dateEnd: string }) => (!w.date
   ? t('workshops.noDate')

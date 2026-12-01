@@ -574,6 +574,31 @@ isOneToOne: false
       referencedColumns: ["id","organizacion_id"]
     }
                   ]
+                },"workshop_educador_grupos": {
+                  Row: {
+                    "educador_grupo_id": number,"organizacion_id": number,"workshop_id": number
+                  }
+                  Insert: {
+                    "educador_grupo_id": number,"organizacion_id": number,"workshop_id": number
+                  }
+                  Update: {
+                    "educador_grupo_id"?: number,"organizacion_id"?: number,"workshop_id"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "workshop_educador_grupos_educador_grupo_id_organizacion_id_fkey"
+      columns: ["educador_grupo_id","organizacion_id"]
+isOneToOne: false
+      referencedRelation: "educador_grupos"
+      referencedColumns: ["id","organizacion_id"]
+    },{
+      foreignKeyName: "workshop_educador_grupos_workshop_id_organizacion_id_fkey"
+      columns: ["workshop_id","organizacion_id"]
+isOneToOne: false
+      referencedRelation: "workshops"
+      referencedColumns: ["id","organizacion_id"]
+    }
+                  ]
                 },"workshop_feedback": {
                   Row: {
                     "asistentes_ninas": number | null,"asistentes_ninos": number | null,"asistentes_reales": number,"calificacion": number,"claridad_contenido": Database["public"]['Enums']["claridad_contenido"],"created_at": string,"dificultades_grupo": string | null,"id": number,"material_faltante": string | null,"participacion_grupo": Database["public"]['Enums']["participacion_grupo"],"updated_at": string,"workshop_asignacion_id": number
@@ -626,22 +651,16 @@ isOneToOne: false
                   ]
                 },"workshops": {
                   Row: {
-                    "asistentes_estimados": number | null,"cancelado_en": string | null,"created_at": string,"educador_grupo_id": number | null,"espacio": string | null,"estado": Database["public"]['Enums']["estado_workshop"],"fecha_fin": string | null,"fecha_inicio": string | null,"finalizado_en": string | null,"grupo_audiencia_id": number | null,"hora_fin": string | null,"hora_inicio": string | null,"id": number,"idioma_contenido": Database["public"]['Enums']["idioma"],"jornada_id": number | null,"lugar_id": number | null,"modalidad": Database["public"]['Enums']["modalidad_workshop"],"motivo_cancelacion": string | null,"notas": string | null,"organizacion_id": number,"programa_id": number | null,"publicado_en": string | null,"reprogramaciones": number,"storyboard_id": number,"titulo": string | null
+                    "asistentes_estimados": number | null,"cancelado_en": string | null,"created_at": string,"espacio": string | null,"estado": Database["public"]['Enums']["estado_workshop"],"fecha_fin": string | null,"fecha_inicio": string | null,"finalizado_en": string | null,"grupo_audiencia_id": number | null,"hora_fin": string | null,"hora_inicio": string | null,"id": number,"idioma_contenido": Database["public"]['Enums']["idioma"],"jornada_id": number | null,"lugar_id": number | null,"modalidad": Database["public"]['Enums']["modalidad_workshop"],"motivo_cancelacion": string | null,"notas": string | null,"organizacion_id": number,"programa_id": number | null,"publicado_en": string | null,"reprogramaciones": number,"storyboard_id": number,"titulo": string | null
                   }
                   Insert: {
-                    "asistentes_estimados"?: number | null,"cancelado_en"?: string | null,"created_at"?: string,"educador_grupo_id"?: number | null,"espacio"?: string | null,"estado"?: Database["public"]['Enums']["estado_workshop"],"fecha_fin"?: string | null,"fecha_inicio"?: string | null,"finalizado_en"?: string | null,"grupo_audiencia_id"?: number | null,"hora_fin"?: string | null,"hora_inicio"?: string | null,"id"?: never,"idioma_contenido"?: Database["public"]['Enums']["idioma"],"jornada_id"?: number | null,"lugar_id"?: number | null,"modalidad"?: Database["public"]['Enums']["modalidad_workshop"],"motivo_cancelacion"?: string | null,"notas"?: string | null,"organizacion_id": number,"programa_id"?: number | null,"publicado_en"?: string | null,"reprogramaciones"?: number,"storyboard_id": number,"titulo"?: string | null
+                    "asistentes_estimados"?: number | null,"cancelado_en"?: string | null,"created_at"?: string,"espacio"?: string | null,"estado"?: Database["public"]['Enums']["estado_workshop"],"fecha_fin"?: string | null,"fecha_inicio"?: string | null,"finalizado_en"?: string | null,"grupo_audiencia_id"?: number | null,"hora_fin"?: string | null,"hora_inicio"?: string | null,"id"?: never,"idioma_contenido"?: Database["public"]['Enums']["idioma"],"jornada_id"?: number | null,"lugar_id"?: number | null,"modalidad"?: Database["public"]['Enums']["modalidad_workshop"],"motivo_cancelacion"?: string | null,"notas"?: string | null,"organizacion_id": number,"programa_id"?: number | null,"publicado_en"?: string | null,"reprogramaciones"?: number,"storyboard_id": number,"titulo"?: string | null
                   }
                   Update: {
-                    "asistentes_estimados"?: number | null,"cancelado_en"?: string | null,"created_at"?: string,"educador_grupo_id"?: number | null,"espacio"?: string | null,"estado"?: Database["public"]['Enums']["estado_workshop"],"fecha_fin"?: string | null,"fecha_inicio"?: string | null,"finalizado_en"?: string | null,"grupo_audiencia_id"?: number | null,"hora_fin"?: string | null,"hora_inicio"?: string | null,"id"?: never,"idioma_contenido"?: Database["public"]['Enums']["idioma"],"jornada_id"?: number | null,"lugar_id"?: number | null,"modalidad"?: Database["public"]['Enums']["modalidad_workshop"],"motivo_cancelacion"?: string | null,"notas"?: string | null,"organizacion_id"?: number,"programa_id"?: number | null,"publicado_en"?: string | null,"reprogramaciones"?: number,"storyboard_id"?: number,"titulo"?: string | null
+                    "asistentes_estimados"?: number | null,"cancelado_en"?: string | null,"created_at"?: string,"espacio"?: string | null,"estado"?: Database["public"]['Enums']["estado_workshop"],"fecha_fin"?: string | null,"fecha_inicio"?: string | null,"finalizado_en"?: string | null,"grupo_audiencia_id"?: number | null,"hora_fin"?: string | null,"hora_inicio"?: string | null,"id"?: never,"idioma_contenido"?: Database["public"]['Enums']["idioma"],"jornada_id"?: number | null,"lugar_id"?: number | null,"modalidad"?: Database["public"]['Enums']["modalidad_workshop"],"motivo_cancelacion"?: string | null,"notas"?: string | null,"organizacion_id"?: number,"programa_id"?: number | null,"publicado_en"?: string | null,"reprogramaciones"?: number,"storyboard_id"?: number,"titulo"?: string | null
                   }
                   Relationships: [
                     {
-      foreignKeyName: "workshops_educador_grupo_id_organizacion_id_fkey"
-      columns: ["educador_grupo_id","organizacion_id"]
-isOneToOne: false
-      referencedRelation: "educador_grupos"
-      referencedColumns: ["id","organizacion_id"]
-    },{
       foreignKeyName: "workshops_grupo_audiencia_id_organizacion_id_fkey"
       columns: ["grupo_audiencia_id","organizacion_id"]
 isOneToOne: false
@@ -945,6 +964,9 @@ isOneToOne: false
                            },
 "usuario_de_correo":
 { Args: { "p_correo": string }; Returns: string
+                           },
+"workshop_asigna_grupos":
+{ Args: { "p_grupo_id"?: number,"p_workshop_id": number }; Returns: undefined
                            },
 "workshop_empezado":
 { Args: { "p_workshop_id": number }; Returns: boolean

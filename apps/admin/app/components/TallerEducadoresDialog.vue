@@ -1,11 +1,11 @@
 <template>
   <!-- Elegir quién da un taller nuevo (tarea 023). Funciona igual que elegir el storyboard: el diálogo ancho del kit, las
-       pestañas (educadores uno a uno o un grupo entero) a la izquierda y el buscador a la derecha (como en Educadores),
+       pestañas (educadores uno a uno o grupos enteros) a la izquierda y el buscador a la derecha (como en Educadores),
        tarjetas compactas en 3 columnas que se marcan en cielo (avatar, nombre y profesión con su grupo; el grupo, su
        símbolo y sus educadores activos), de 9 en 9 con la paginación del kit, y abajo «Cancelar» y «Elegir
        Educadores»: nada cambia en el taller hasta confirmar. Con cientos, se busca (sin acentos ni mayúsculas) y se pasa
-       de página. El taller se encarga a un solo grupo (tarea 028): cada miembro activo recibe su asignación y la agenda.
-       Un grupo sin educadores activos no se puede marcar: no asignaría a nadie. -->
+       de página. El taller se encarga a uno o varios grupos (0029): cada miembro activo de ellos recibe su asignación,
+       una sola aunque esté en dos, y la agenda. Un grupo sin educadores activos no se puede marcar: no asignaría a nadie. -->
   <UiDialog :open="open" :title="t('wizard.pickEducators')" size="xl" @update:open="(v) => emit('update:open', v)">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <UiTabs v-model="modoTabs" :items="pestanas" fit />
@@ -44,9 +44,9 @@
           type="button"
           data-tone="sky"
           class="select-card flex-row items-center justify-start gap-3 px-4 py-3 pr-10 text-left"
-          :aria-pressed="grupoElegido === grupo.id"
+          :aria-pressed="gruposElegidos.includes(grupo.id)"
           :disabled="!miembrosActivos(grupo.id)"
-          @click="grupoElegido = grupoElegido === grupo.id ? null : grupo.id"
+          @click="alternar(gruposElegidos, grupo.id)"
         >
           <span class="selected-mark"><UiIcon name="check" /></span>
           <UiSymbol icon="users" size="md" :tone="uiToneFor(grupo.nombre)" />
@@ -67,10 +67,10 @@
     <template #actions>
       <p class="ui-caption mr-auto flex min-w-0 items-center gap-3 self-center">
         <span>{{ resumen }}</span>
-        <button v-if="ids.length || grupoElegido" type="button" class="ui-link text-caption" data-tone="sky" @click="limpiar">{{ t('educators.clearSelection') }}</button>
+        <button v-if="ids.length || gruposElegidos.length" type="button" class="ui-link text-caption" data-tone="sky" @click="limpiar">{{ t('educators.clearSelection') }}</button>
       </p>
       <UiButton tone="neutral" @click="emit('update:open', false)">{{ t('common.cancel') }}</UiButton>
-      <UiButton icon="check" :disabled="!ids.length && !grupoElegido" @click="confirmar">{{ t('wizard.confirmEducators') }}</UiButton>
+      <UiButton icon="check" :disabled="!ids.length && !gruposElegidos.length" @click="confirmar">{{ t('wizard.confirmEducators') }}</UiButton>
     </template>
   </UiDialog>
 </template>
@@ -85,10 +85,10 @@ const { t } = useT()
 const { activeEducators, activeGroups, getGroupMembers } = useEducators()
 const { state } = useWorkshopWizard()
 
-// Lo marcado en el diálogo (educadores o un grupo, uno u otro): pasa al taller solo al confirmar.
+// Lo marcado en el diálogo (educadores o grupos, unos u otros): pasa al taller solo al confirmar.
 const modo = ref<'individual' | 'group'>('individual')
 const ids = ref<number[]>([])
-const grupoElegido = ref<number | null>(null)
+const gruposElegidos = ref<number[]>([])
 const modoTabs = computed({
   get: () => modo.value as string,
   set: v => (modo.value = v as 'individual' | 'group'),
@@ -106,7 +106,7 @@ function alternar(lista: number[], id: number) {
 }
 function limpiar() {
   ids.value = []
-  grupoElegido.value = null
+  gruposElegidos.value = []
 }
 
 // Por nombre, profesión o grupo (los grupos, por nombre), sin acentos ni mayúsculas.
@@ -128,9 +128,12 @@ const paginaEducadores = computed(() => corte(educadoresFiltrados.value))
 const paginaGrupos = computed(() => corte(gruposFiltrados.value))
 watch([busqueda, modo], () => { paginaActual.value = 1 })
 
-// «2 educadores elegidos» (en un grupo, sus educadores activos): los marcados pueden quedar en otra página.
+// «2 educadores elegidos» (con grupos, sus educadores activos, cada uno una vez aunque esté en dos): los marcados pueden
+// quedar en otra página.
 const resumen = computed(() => {
-  if (modo.value === 'group') return tCount(t, 'wizard.educatorsChosen', grupoElegido.value ? miembrosActivos(grupoElegido.value) : 0)
+  if (modo.value === 'group') {
+    return tCount(t, 'wizard.educatorsChosen', new Set(gruposElegidos.value.flatMap(id => getGroupMembers(id).map(e => e.id))).size)
+  }
   return tCount(t, 'wizard.educatorsChosen', ids.value.length)
 })
 
@@ -140,19 +143,19 @@ watch(() => props.open, (abierto) => {
   if (!abierto) return
   modo.value = state.value.educatorMode || 'individual'
   ids.value = [...state.value.educatorIds]
-  grupoElegido.value = state.value.groupId
+  gruposElegidos.value = [...state.value.groupIds]
   busqueda.value = ''
   paginaActual.value = 1
 })
 watch(modo, (nuevo) => {
-  if (nuevo === 'individual') grupoElegido.value = null
+  if (nuevo === 'individual') gruposElegidos.value = []
   else ids.value = []
 })
 
 function confirmar() {
   state.value.educatorMode = modo.value
   state.value.educatorIds = modo.value === 'individual' ? [...ids.value] : []
-  state.value.groupId = modo.value === 'group' ? grupoElegido.value : null
+  state.value.groupIds = modo.value === 'group' ? [...gruposElegidos.value] : []
   emit('update:open', false)
 }
 </script>

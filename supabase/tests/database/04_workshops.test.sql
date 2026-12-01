@@ -4,7 +4,7 @@
 -- transacción que se deshace.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(69);
+select plan(72);
 
 create schema pruebas;
 grant usage on schema pruebas to anon, authenticated;
@@ -106,8 +106,14 @@ select pruebas.como('50000000-0000-4000-8000-000000000002');
 select lives_ok(format($$ update workshops set estado = 'PUBLICADO' where id = %s $$, current_setting('t.w')),
   'el admin lo revisa y lo publica');
 select isnt((select publicado_en from workshops where id = current_setting('t.w')::bigint), null, 'queda la fecha de publicación');
-select throws_ok(format($$ update workshops set estado = 'BORRADOR' where id = %s $$, current_setting('t.w')), 'P0001', null,
-  'publicado no vuelve a borrador');
+select lives_ok(format($$ update workshops set estado = 'BORRADOR' where id = %s $$, current_setting('t.w')),
+  'publicado y sin empezar, vuelve a borrador (0030)');
+select lives_ok(format($$ update workshops set estado = 'PUBLICADO' where id = %s $$, current_setting('t.w')),
+  'y se vuelve a publicar');
+select lives_ok(format($$ update workshops set estado = 'EN_REVISION' where id = %s $$, current_setting('t.w')),
+  'publicado y sin empezar, vuelve a revisión');
+select lives_ok(format($$ update workshops set estado = 'PUBLICADO' where id = %s $$, current_setting('t.w')),
+  'y se publica otra vez');
 select throws_ok(format($$ update workshops set fecha_inicio = null, fecha_fin = null where id = %s $$, current_setting('t.w')), 'P0001', null,
   'publicado, no se queda sin fecha (la hora, el lugar y la audiencia son de cada asignación: tarea 028)');
 select lives_ok(format($$ update workshops set espacio = 'Aula 4', grupo_audiencia_id = %s where id = %s $$, current_setting('t.grupo_c'), current_setting('t.w')),
@@ -219,12 +225,12 @@ select throws_ok(format($$ insert into workshop_asignaciones (workshop_id, educa
   'P0001', null, 'ni a uno dado de baja');
 select throws_ok(format($$ insert into workshop_asignaciones (workshop_id, educador_id) values (%s, %s) $$, current_setting('t.w4'), current_setting('t.pedro')),
   '23503', null, 'ni a uno de otra organización');
-select lives_ok(format($$ update workshops set educador_grupo_id = %s where id = %s $$, current_setting('t.grupo'), current_setting('t.w4')),
+select lives_ok(format($$ insert into workshop_educador_grupos (workshop_id, educador_grupo_id, organizacion_id) select id, %s, organizacion_id from workshops where id = %s $$, current_setting('t.grupo'), current_setting('t.w4')),
   'el taller se encarga al equipo (tarea 028)');
 select is((select count(*)::int from workshop_asignaciones where workshop_id = current_setting('t.w4')::bigint
             and educador_id = current_setting('t.maria')::bigint), 1,
   'María, del equipo, recibe su asignación');
-select throws_ok(format($$ update workshops set educador_grupo_id = %s where id = %s $$, current_setting('t.grupo_norte'), current_setting('t.w4')),
+select throws_ok(format($$ insert into workshop_educador_grupos (workshop_id, educador_grupo_id, organizacion_id) select id, %s, organizacion_id from workshops where id = %s $$, current_setting('t.grupo_norte'), current_setting('t.w4')),
   '23503', null, 'no se encarga a un grupo de otra organización');
 select throws_ok(format($$ insert into educador_grupo_miembros (educador_grupo_id, educador_id) values (%s, %s) $$, current_setting('t.grupo'), current_setting('t.pedro')),
   '23503', null, 'un grupo solo tiene educadores de su organización');

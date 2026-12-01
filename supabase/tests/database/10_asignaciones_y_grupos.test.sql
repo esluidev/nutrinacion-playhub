@@ -5,7 +5,7 @@
 -- (prefijo «As», correos @as.test) en una transacción que se deshace.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(34);
+select plan(43);
 
 create schema pruebas;
 grant usage on schema pruebas to anon, authenticated;
@@ -77,10 +77,12 @@ select current_setting('t.grupo')::bigint, id from educadores where correo in ('
 -- ── Encargar el taller al grupo ───────────────────────────────────────────────
 -- El admin fija la audiencia y deja el día (en una semana), la hora y el lugar a cada uno.
 select pruebas.como('a0000000-0000-4000-8000-000000000001');
-insert into workshops (titulo, fecha_inicio, fecha_fin, idioma_contenido, storyboard_id, organizacion_id, grupo_audiencia_id, educador_grupo_id)
+insert into workshops (titulo, fecha_inicio, fecha_fin, idioma_contenido, storyboard_id, organizacion_id, grupo_audiencia_id)
 values ('As El huevo', current_date + 1, current_date + 7, 'es', current_setting('t.sb')::bigint, current_setting('t.org')::bigint,
-        current_setting('t.p4')::bigint, current_setting('t.grupo')::bigint);
+        current_setting('t.p4')::bigint);
 select set_config('t.w', (select id from workshops where titulo = 'As El huevo')::text, true);
+insert into workshop_educador_grupos (workshop_id, educador_grupo_id, organizacion_id)
+values (current_setting('t.w')::bigint, current_setting('t.grupo')::bigint, current_setting('t.org')::bigint);
 select is((select array_agg(e.nombre order by e.nombre) from workshop_asignaciones a join educadores e on e.id = a.educador_id
             where a.workshop_id = current_setting('t.w')::bigint),
   array['Ana', 'Beto', 'Eva'], 'cada miembro activo del grupo recibe su asignación (Carla, apartada, no)');
@@ -98,6 +100,8 @@ select set_config('t.ana', pruebas.asig('t.w', 'ana@as.test')::text, true);
 select is((select (t->>'porAgendar') || ' ' || (t->'fijado'->>'audiencia') || ' ' || (t->'fijado'->>'fecha') || ' ' || (t->'plazo'->>'hasta')
              from jsonb_array_elements(educador_workshops()) t where t->>'id' = current_setting('t.ana')),
   'true true false ' || (current_date + 7), 'Educators la ve por agendar, con lo que fija el taller y su plazo');
+select is((select t->>'grupoEducadores' from jsonb_array_elements(educador_workshops()) t where t->>'id' = current_setting('t.ana')),
+  'As Parvularia 4', 'y con su grupo');
 select throws_ok(format('select educador_iniciar(%s)', current_setting('t.ana')), 'P0001', null,
   'sin agendar no se empieza');
 select is((select jsonb_array_length(o->'lugares') || ' ' || (o->'audiencias' @> jsonb_build_array(jsonb_build_object('id', current_setting('t.p4')::bigint)))
@@ -134,6 +138,10 @@ select throws_ok(format('select educador_quitar_asignacion(%s)', current_setting
 -- ── Cada asignación, su QR ────────────────────────────────────────────────────
 select set_config('t.codigo_ana', educador_iniciar(current_setting('t.ana')::bigint)->>'codigo', true);
 select matches(current_setting('t.codigo_ana'), '^[A-HJKMNP-Z2-9]{6}$', 'Ana empieza la suya y abre su conexión');
+select pruebas.como('a0000000-0000-4000-8000-000000000001');
+select throws_ok(format($$ update workshops set estado = 'BORRADOR' where id = %s $$, current_setting('t.w')),
+  'P0001', 'Ya se empezó: no vuelve a borrador ni a revisión', 'empezado, ya no vuelve a borrador (0030)');
+select pruebas.como('a0000000-0000-4000-8000-000000000011');
 select throws_ok(format($$ select educador_agendar(%s, %L) $$, current_setting('t.ana'),
                         jsonb_build_object('fecha', current_date + 3, 'horaInicio', '08:00', 'lugarId', current_setting('t.escuela_a'))),
   'P0001', null, 'lo empezado ya no se mueve');
@@ -178,10 +186,12 @@ reset role;
 insert into educador_grupo_miembros (educador_grupo_id, educador_id)
 select current_setting('t.grupo')::bigint, id from educadores where correo = 'beto@as.test';
 select pruebas.como('a0000000-0000-4000-8000-000000000001');
-insert into workshops (titulo, fecha_inicio, fecha_fin, idioma_contenido, storyboard_id, organizacion_id, lugar_id, grupo_audiencia_id, educador_grupo_id)
+insert into workshops (titulo, fecha_inicio, fecha_fin, idioma_contenido, storyboard_id, organizacion_id, lugar_id, grupo_audiencia_id)
 values ('As Feria', current_date + 5, current_date + 5, 'es', current_setting('t.sb')::bigint, current_setting('t.org')::bigint,
-        current_setting('t.feria')::bigint, current_setting('t.publico')::bigint, current_setting('t.grupo')::bigint);
+        current_setting('t.feria')::bigint, current_setting('t.publico')::bigint);
 select set_config('t.feria_w', (select id from workshops where titulo = 'As Feria')::text, true);
+insert into workshop_educador_grupos (workshop_id, educador_grupo_id, organizacion_id)
+values (current_setting('t.feria_w')::bigint, current_setting('t.grupo')::bigint, current_setting('t.org')::bigint);
 update workshops set estado = 'PUBLICADO' where id = current_setting('t.feria_w')::bigint;
 select pruebas.como('a0000000-0000-4000-8000-000000000011');
 select educador_agendar(pruebas.asig('t.feria_w', 'ana@as.test'), jsonb_build_object('horaInicio', '09:00'));
@@ -203,10 +213,51 @@ select is((select count(*)::int from jsonb_array_elements(current_setting('t.r')
 select is((select r->'alcance'->>'total' from (select current_setting('t.r')::jsonb as r) x),
   '0', 'el público general cuenta asistencias, no alcance');
 
+-- ── Varios grupos en un taller (0029) ─────────────────────────────────────────
+-- Pediatría: Ana (también en Parvularia 4) y Dora.
+reset role;
+insert into educador_grupos (nombre, organizacion_id) values ('As Pediatría', current_setting('t.org')::bigint);
+select set_config('t.grupo2', (select id from educador_grupos where nombre = 'As Pediatría')::text, true);
+insert into educador_grupo_miembros (educador_grupo_id, educador_id)
+select current_setting('t.grupo2')::bigint, id from educadores where correo in ('ana@as.test', 'dora@as.test');
+select pruebas.como('a0000000-0000-4000-8000-000000000001');
+insert into workshops (titulo, fecha_inicio, fecha_fin, idioma_contenido, storyboard_id, organizacion_id, grupo_audiencia_id)
+values ('As Dos grupos', current_date + 1, current_date + 7, 'es', current_setting('t.sb')::bigint, current_setting('t.org')::bigint,
+        current_setting('t.p4')::bigint);
+select set_config('t.w2', (select id from workshops where titulo = 'As Dos grupos')::text, true);
+select lives_ok(format($$ insert into workshop_educador_grupos (workshop_id, educador_grupo_id, organizacion_id) values (%1$s, %2$s, %4$s), (%1$s, %3$s, %4$s) $$,
+                       current_setting('t.w2'), current_setting('t.grupo'), current_setting('t.grupo2'), current_setting('t.org')),
+  'el taller se encarga a los dos grupos');
+select is((select array_agg(e.nombre order by e.nombre) from workshop_asignaciones a join educadores e on e.id = a.educador_id
+            where a.workshop_id = current_setting('t.w2')::bigint),
+  array['Ana', 'Beto', 'Dora', 'Eva'], 'cada miembro activo de los dos recibe una sola asignación (Ana está en los dos)');
+select lives_ok(format($$ delete from workshop_educador_grupos where workshop_id = %s and educador_grupo_id = %s $$,
+                       current_setting('t.w2'), current_setting('t.grupo')),
+  'se le quita Parvularia 4');
+select is((select array_agg(e.nombre order by e.nombre) from workshop_asignaciones a join educadores e on e.id = a.educador_id
+            where a.workshop_id = current_setting('t.w2')::bigint),
+  array['Ana', 'Dora'], 'salen los que solo estaban en Parvularia 4; Ana, que sigue en Pediatría, se queda');
+insert into workshop_educador_grupos (workshop_id, educador_grupo_id, organizacion_id)
+values (current_setting('t.w2')::bigint, current_setting('t.grupo')::bigint, current_setting('t.org')::bigint);
+reset role;
+delete from educador_grupo_miembros
+ where educador_grupo_id = current_setting('t.grupo2')::bigint and educador_id = (select id from educadores where correo = 'ana@as.test');
+select is((select count(*)::int from workshop_asignaciones a join educadores e on e.id = a.educador_id
+            where a.workshop_id = current_setting('t.w2')::bigint and e.correo = 'ana@as.test'), 1,
+  'Ana sale de Pediatría, pero sigue en Parvularia 4: conserva la suya');
+select pruebas.como('a0000000-0000-4000-8000-000000000001');
+delete from workshop_educador_grupos where workshop_id = current_setting('t.w2')::bigint;
+select is((select count(*)::int from workshop_asignaciones where workshop_id = current_setting('t.w2')::bigint), 4,
+  'sin ningún grupo, sus asignaciones se quedan (pasa a educadores uno a uno)');
+update workshops set estado = 'ARCHIVADO' where id = current_setting('t.w2')::bigint;
+select throws_ok(format($$ insert into workshop_educador_grupos (workshop_id, educador_grupo_id, organizacion_id) values (%s, %s, %s) $$,
+                        current_setting('t.w2'), current_setting('t.grupo2'), current_setting('t.org')),
+  'P0001', null, 'un taller archivado no cambia de grupos');
+
 -- ── Borrar el grupo no toca los talleres ──────────────────────────────────────
 select set_config('t.antes', (select count(*)::text from workshop_asignaciones where workshop_id = current_setting('t.w')::bigint), true);
 select lives_ok(format($$ delete from educador_grupos where id = %s $$, current_setting('t.grupo')), 'se borra el grupo');
-select is((select educador_grupo_id from workshops where id = current_setting('t.w')::bigint), null, 'el taller se queda sin grupo');
+select is((select count(*)::int from workshop_educador_grupos where workshop_id = current_setting('t.w')::bigint), 0, 'el taller se queda sin grupo');
 select is((select count(*)::text from workshop_asignaciones where workshop_id = current_setting('t.w')::bigint), current_setting('t.antes'),
   'y con todas sus asignaciones');
 

@@ -1,10 +1,11 @@
 <template>
   <!-- «Nuevo Taller» en una sola tarjeta (tarea 023): sus secciones a la vista y en el orden en que se piensan (nombre,
-       storyboard, educadores, cuándo y dónde, audiencia), cada una con su marca y lo que le falta en su cabecera. El
-       storyboard y los educadores se eligen en su diálogo (uno solo, desde la página); lo demás, ahí mismo. Abajo,
-       cómo se guarda: «Publicar» (la principal) lo pide todo y, si falta algo, baja a la primera sección incompleta y
-       marca sus campos; «Guardar como Borrador» y «Enviar a Revisión» solo necesitan el storyboard. Entra con
-       `?storyboard=`, `?fecha=`, `?programa=` o `?jornada=&fecha=` (useWorkshopWizard). -->
+       storyboard, educadores, cuándo y dónde, audiencia y estado), cada una con su marca y lo que le falta en su
+       cabecera. El storyboard y los educadores se eligen en su diálogo (uno solo, desde la página); lo demás, ahí mismo.
+       El estado se elige como la modalidad (tarea 030; empieza en Publicado) y abajo hay un solo botón, «Guardar»: con
+       Publicado lo pide todo y, si falta algo, baja a la primera sección incompleta y marca sus campos; con Borrador o En
+       revisión solo necesita el storyboard. Entra con `?storyboard=`, `?fecha=`, `?programa=` o `?jornada=&fecha=`
+       (useWorkshopWizard). -->
   <div class="mx-auto max-w-[980px]">
     <header class="ui-page-header">
       <div class="min-w-0 flex-1">
@@ -19,7 +20,7 @@
         <UiIcon name="check" class="animate-draw-check" />
       </UiSymbol>
       <h2 class="ui-title mb-2">{{ t('wizard.successTitle') }}</h2>
-      <p class="ui-text mb-8">{{ t('wizard.successText') }}</p>
+      <p class="ui-text mb-8">{{ t(`wizard.successText.${estadoGuardado}`) }}</p>
       <div class="mx-auto flex max-w-3xl flex-col flex-wrap items-center justify-center gap-3 sm:flex-row">
         <UiButton v-if="ultimo?.jornadaId" icon="plus" class="w-full sm:w-auto" @click="agregarOtro">{{ t('wizard.addAnother') }}</UiButton>
         <UiButton :variant="ultimo?.jornadaId ? 'outline' : 'primary'" class="w-full sm:w-auto" @click="navigateTo('/organizacion/planner')">{{ t('wizard.goPlanner') }}</UiButton>
@@ -99,11 +100,14 @@
         <TallerAudiencia />
       </TallerSeccion>
 
-      <!-- Pie: solo cómo se guarda. «Publicar» va activo: si falta algo, lleva a la primera sección incompleta -->
+      <!-- 6 · Estado: como la modalidad -->
+      <TallerSeccion id="estado" :numero="6" :titulo="t('wizard.stepState')" completa class="border-t border-line">
+        <TallerEstado />
+      </TallerSeccion>
+
+      <!-- Pie: un solo botón. Va activo: con Publicado, si falta algo, lleva a la primera sección incompleta -->
       <div class="ui-panel-footer flex flex-wrap items-center justify-end gap-3">
-        <UiButton variant="outline" :disabled="isSubmitting" :loading="guardando === 'BORRADOR'" @click="guardar('BORRADOR')">{{ t('wizard.saveDraft') }}</UiButton>
-        <UiButton variant="outline" :disabled="isSubmitting" :loading="guardando === 'EN_REVISION'" @click="guardar('EN_REVISION')">{{ t('wizard.sendReview') }}</UiButton>
-        <UiButton icon="check" :disabled="isSubmitting" :loading="guardando === 'PUBLICADO'" @click="guardar('PUBLICADO')">{{ t('wizard.publish') }}</UiButton>
+        <UiButton icon="check" :disabled="isSubmitting" :loading="isSubmitting" @click="guardar">{{ t('wizard.save') }}</UiButton>
       </div>
     </div>
 
@@ -155,10 +159,11 @@ function irA(seccion: SeccionTaller) {
   document.getElementById(`seccion-${seccion}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
-// Cómo se guarda. Publicar lo pide todo: si falta algo, se marca y la página baja a la primera sección incompleta; una
-// fecha fuera de la jornada pregunta antes si se amplía. Borrador y revisión solo necesitan el storyboard.
-const guardando = ref<WizardEstado | null>(null)
-async function guardar(estado: WizardEstado) {
+// Guardar con el estado elegido. Publicado lo pide todo: si falta algo, se marca y la página baja a la primera sección
+// incompleta; una fecha fuera de la jornada pregunta antes si se amplía. Borrador y revisión solo necesitan el storyboard.
+const estadoGuardado = ref<WizardEstado>('PUBLICADO')
+async function guardar() {
+  const estado = state.value.estado
   if (estado === 'PUBLICADO') {
     intentado.value = true
     const primera = primeraSinCompletar.value
@@ -170,11 +175,9 @@ async function guardar(estado: WizardEstado) {
     eligiendoStoryboard.value = true
     return
   }
-  state.value.estado = estado
-  guardando.value = estado
   const r = await submit()
-  guardando.value = null
   if (r) {
+    estadoGuardado.value = estado
     isSuccess.value = true
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
