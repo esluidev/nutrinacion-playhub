@@ -4,7 +4,7 @@ Qué se ejecuta en producción, qué es solo para local y con qué usuarios se p
 
 ## Qué va a producción
 
-**Solo las 18 migraciones de `migrations/`, en orden:**
+**Solo las 28 migraciones de `migrations/`, en orden:**
 
 | Archivo | Qué crea |
 |---|---|
@@ -15,7 +15,7 @@ Qué se ejecuta en producción, qué es solo para local y con qué usuarios se p
 | `0005_rls.sql` | Quién lee y escribe cada tabla; las funciones `platform_*` |
 | `0006_acceso_educadores.sql` | Entrada a Educators con PIN y sus funciones |
 | `0007_catalogo_desde_player.sql` | Registrar y publicar storyboards desde Player |
-| `0008_storage.sql` | Bucket de audios de narración |
+| `0008_storage.sql` | Bucket `narracion` (lo sustituye `audios` en `0026`) |
 | `0009_tareas.sql` | Tarea horaria que finaliza los workshops vencidos (pg_cron) |
 | `0010_recuperacion.sql` | Quién generaba el enlace para recuperar el acceso a Admin (se quitó en `0021`) |
 | `0011_correo_invitaciones.sql` | El estado del correo de cada invitación (cuándo salió o por qué no) |
@@ -29,13 +29,20 @@ Qué se ejecuta en producción, qué es solo para local y con qué usuarios se p
 | `0019_cuentas_de_educadores.sql` | El educador tiene una cuenta de Supabase Auth (correo y PIN de 6 dígitos) y entra a cada organización por invitación; sin PIN ni sesiones propias y sin bloqueo por intentos |
 | `0020_cuenta_del_hogar_en_auth.sql` | La cuenta del adulto en la app del hogar es una cuenta de Supabase Auth (correo, un enlace que llega al correo y su clave); sin PIN ni sesiones propias y sin bloqueo. La base solo guarda sus perfiles |
 | `0021_olvide_mi_clave.sql` | «Olvidé mi clave» con un enlace al correo en las tres apps públicas (y el de crear la cuenta del hogar, que era un código); se quita el enlace de recuperación que generaban el titular y soporte |
+| `0022_asignaciones_de_los_talleres.sql` | Los talleres con plazo y sus asignaciones por educador (fecha, hora, lugar, audiencia), y los talleres para un grupo de educadores |
+| `0023_escenas_del_hogar.sql` | Cuántas escenas de un storyboard se juegan en casa (`numero_escenas_hogar`), que registra Player |
+| `0024_etiquetas.sql` | Los enfoques de salud pasan a llamarse etiquetas (enum y columna) y suman valores nuevos |
+| `0025_etiquetas_de_categoria.sql` | Las reglas por categoría y las funciones del catálogo con etiquetas |
+| `0026_bucket_audios.sql` | Bucket `audios` para las voces de los storyboards, de lectura pública; quita `narracion` |
+| `0027_subcategoria_descubrimiento.sql` | La subcategoría `GENERAL` pasa a llamarse `DESCUBRIMIENTO` |
+| `0028_permisos_como_en_local.sql` | Da en la nube los permisos de local sobre tablas, secuencias y funciones (un proyecto nuevo ya no los da) y los mismos por defecto |
 
 Se aplican en un **proyecto nuevo y vacío**:
 
 ```bash
-supabase link --project-ref <ref-del-proyecto-nuevo>
-supabase db push --dry-run   # debe listar 0001 a 0021
-supabase db push
+supabase link --project-ref <ref-del-proyecto-nuevo>   # con la sesión del CLI iniciada, no pide contraseña
+supabase db push --remote --dry-run   # sin --remote, el CLI 3 apunta a la base local; debe listar 0001 a 0028
+supabase db push --remote
 ```
 
 - **Nunca en el proyecto viejo de la nube.** Ese proyecto ya tiene registradas como aplicadas las versiones 0001 a 0011 de las migraciones antiguas. `db push` daría por hechas las nuevas con el mismo número y la base quedaría con el modelo anterior.
