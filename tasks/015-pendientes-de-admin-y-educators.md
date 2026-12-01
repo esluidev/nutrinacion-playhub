@@ -1,6 +1,6 @@
 ---
 id: 015
-estado: backlog
+estado: finalizada
 prioridad: media
 creada: 2026-11-03
 ---
@@ -26,8 +26,11 @@ Cerrar lo pequeño que quedó abierto en las tareas [004](004-admin-ui-kit.md), 
 
 ## Pendientes y siguiente paso
 
+**Cerrada el 2026-12-01.** Lo de abajo quedó sin hacer en esta tarea; si todavía hace falta, va en una tarea nueva.
+
 Los puntos 1 y 3 son decisiones de Luis; el resto se puede hacer en cualquier orden.
 
 ## Log
 
 - 2026-11-03 15:06 — Creada al cerrar las tareas 001–011 (Luis: «finaliza todo y quita cosas del backlog, ordena las tareas»). Comprobado en el código que siguen abiertos A8, B3, B4, D1 y F6 de la 010, los colores de la 004 y el borrado no atómico de la 011. Fuera, por resueltos: el cierre del menú de usuario (ahora `UiUserMenu` del kit) y el resto de la tabla de la 008.
+- 2026-12-01 07:50 — Finalizada por Luis («finalices todas las tareas abiertas»): las apps están en producción y lo que viene son correcciones, ajustes o mejoras, en tareas nuevas. Estado anterior: `backlog`. Lo que quedaba en «Pendientes y siguiente paso» no se hizo aquí.

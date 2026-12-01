@@ -1,6 +1,6 @@
 ---
 id: 025
-estado: haciendo
+estado: finalizada
 prioridad: alta
 creada: 2026-11-27
 ---
@@ -42,6 +42,8 @@ Acordado con Luis el 2026-11-27:
 
 ## Pendientes y siguiente paso
 
+**Cerrada el 2026-12-01.** Lo de abajo quedó sin hacer en esta tarea; si todavía hace falta, va en una tarea nueva.
+
 - **Portadas:** «El huevo» tiene la suya (armada con piezas de la librería); cada storyboard nuevo necesita su `portada.svg` (dibujarla con la skill). Sin ella, la app pone el dibujo de su tema.
 - **Probar unirse con un taller real:** Ejecutar en Educators, escanear el QR (abre `/code/<código>` del hogar), elegir un perfil o «Con otro nombre», esperar (con «Instalar App» donde se pueda), ser aprobado y jugar; quitarlo o terminar el taller lo devuelve a la app. Sin probar aquí: abrir la conexión escribe en la base.
 - **Correo del código:** sin probar el envío real por Resend (en local se simuló la respuesta de la función; el resto, de punta a punta). En producción: desplegar `enviar-codigo-hogar` con los secretos de Resend y el dominio verificado.
@@ -64,3 +66,4 @@ Acordado con Luis el 2026-11-27:
 - 2026-11-28 11:59 · La cuenta del adulto pasa a Supabase Auth y pierde el bloqueo (Luis: «la cuenta del hogar sí pasa por Supabase, al menos es lo que yo pedí»; «yo no pedí esto»). El flujo no cambia: correo, código que llega al correo, PIN; los perfiles del dispositivo suben al crearla. Hecho y verificado en la [tarea 027](027-cuentas-de-educadores.md) (`0020`, `enviar-codigo-hogar`, `useCuenta`).
 
 - 2026-11-30 · Luis: por ahora la app del hogar no se usa en casa, solo para unirse a los talleres. Se eligió llevar todo a escribir el código en vez de una página de «en construcción» (quien abre la app viene a unirse; sin callejón sin salida ni párrafos). `soloTalleres` en nuxt.config (encendido; `NUXT_PUBLIC_SOLO_TALLERES=false` al compilar lo apaga): el middleware lleva cualquier página a `/code` (`utils/solo-talleres.ts`, con pruebas), al salir de un taller se vuelve ahí y la barra lleva solo el logo. Verificado: Vitest (36), typecheck y en el navegador `/`, `/inicio` y `/perfiles/nuevo` llevan a `/code`, y `/code/<código>` abre la página para unirse de Player.
+- 2026-12-01 07:50 — Finalizada por Luis («finalices todas las tareas abiertas»): las apps están en producción y lo que viene son correcciones, ajustes o mejoras, en tareas nuevas. Estado anterior: `haciendo`. Lo que quedaba en «Pendientes y siguiente paso» no se hizo aquí.

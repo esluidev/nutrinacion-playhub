@@ -1,6 +1,6 @@
 ---
 id: 026
-estado: haciendo
+estado: finalizada
 prioridad: alta
 creada: 2026-11-28
 ---
@@ -148,6 +148,8 @@ Corregido el 2026-11-28, salvo el punto de la tarea 015 (es de Luis). Estaba as�
 
 ## Pendientes y siguiente paso
 
+**Cerrada el 2026-12-01.** Lo de abajo quedó sin hacer en esta tarea; si todavía hace falta, va en una tarea nueva.
+
 Luis decide el orden.
 
 Dicho por Luis el 2026-11-28, tras aclararle los puntos 3, 4 y 6:
@@ -187,3 +189,4 @@ Puede esperar: A7 y R4 (hasta que crezcan los datos y el catálogo), H3 (regla d
 - 2026-11-28 14:09 — S21, lo que decidió Luis: la recuperación «se hará de forma normal… olvidé mi contraseña» en las tres apps públicas, sin enlace del titular («aunque una persona sea colaboradora única de la organización tampoco se le puede generar enlace»); el código de recuperar la clave y el de crear la cuenta del hogar, 15 minutos (las invitaciones, sus 7 días); y para escribir la clave, «una especie de switch» entre PIN y contraseña, con el PIN que «debe parecer que es un PIN» y no «un input abierto». Player, solo contraseña («solo yo y otro socio somos superadministradores»; «Player no es pública»). Validó la maqueta («no es algo tan profesional o bien definido») y pidió construir la pieza y enseñarla antes de llevarla a las demás. Hecho: en el kit, `UiPinInput`, `UiSecretInput`, `utils/secret.ts`, `useSecretKind`, su CSS y su fila en `DESIGN.md`; y puesta solo en la entrada de Educators (`pages/entrar.vue`, sin el botón «Usar Contraseña»). Verificación: `typecheck` de las cuatro apps y `npm test` de Educators (61), aprobado; `check-ui` y `check-context`, aprobado. En el navegador (`localhost:3002/entrar`): escribir (una letra no entra), borrar, pegar «246 810», el aviso con el PIN incompleto, un PIN equivocado, cambiar a contraseña (borra lo escrito, cambia el botón a «Olvidé Mi Contraseña» y se recuerda al recargar) y a 375 px de ancho sin desbordar. Falta: llevarla a Admin y al hogar y a las demás pantallas de Educators (invitación, PIN olvidado, cambiar PIN), «Olvidé mi contraseña» en Admin por código, quitar el enlace del titular (con él, 0021 y la decisión 009), el código a 15 minutos y la lámina del laboratorio del kit.
 - 2026-11-28 14:23 — Luis: «espero que hayas tomado en cuenta que al momento que se acepta una invitación en admin o educadores también esté disponible el control para seleccionar si el usuario quiere establecer una contraseña o PIN y sería igual para la app del hogar al crear la cuenta». Hecho y registrado en la [tarea 027](027-cuentas-de-educadores.md): S18 y S21, con la [decisión 016](../docs/decisions/016-una-clave-y-olvide-mi-clave.md).
 - 2026-11-29 — Los grupos de educadores, el A1 y el A2 se trabajan en la [tarea 028](028-asignaciones-de-los-talleres.md), con el modelo que aprobó Luis: cada taller tiene asignaciones (un educador, su lugar y su horario) y puede encargarse a un grupo. Con la `0022`, lo empezado ya no cambia de fecha (A1, en la base) y «realizado» es el mismo en las listas y en el reporte, con «Faltan N reportes» cuando faltan cierres (A2). Luis decide si los da por resueltos.
+- 2026-12-01 07:50 — Finalizada por Luis («finalices todas las tareas abiertas»): las apps están en producción y lo que viene son correcciones, ajustes o mejoras, en tareas nuevas. Estado anterior: `haciendo`. Lo que quedaba en «Pendientes y siguiente paso» no se hizo aquí.

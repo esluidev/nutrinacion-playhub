@@ -6,7 +6,7 @@
                  @playhub/ui  (UI Kit: capa de Nuxt que heredan las cuatro apps; UiRunner y el contrato del runner)
          ┌─────────────────────┼──────────────────────┐
        Admin                 Player                Educators
-  admin.nutrinacion.com  player.nutrinacion.com  educator.nutrinacion.com
+playmin.nutrinacion.com player.nutrinacion.com   playdu.nutrinacion.com
          │          runner /play/** (público)    web táctil, datos de
          │          + gestión (superadmin)       prueba hasta la 006
          ▼                   │ registra el catálogo

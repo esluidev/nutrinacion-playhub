@@ -3,7 +3,7 @@
 Player expone el runner y las apps lo muestran en un iframe ([decisión 004](decisions/004-runner-incrustado.md)). Este documento es el contrato entre ambos lados. El código del contrato está en `packages/ui/app/utils/runner-contract.ts` y lo usan los dos.
 
 ```text
-educator.nutrinacion.com                         player.nutrinacion.com
+playdu.nutrinacion.com                           player.nutrinacion.com
 ┌─────────────────────────────────┐              ┌──────────────────────────────┐
 │ /workshops/<id>/play?mode=live  │   iframe     │ /play/<clave>?mode=…         │
 │ <UiRunner :src :guide           │ ───────────▶ │ runner (sin sesión)          │

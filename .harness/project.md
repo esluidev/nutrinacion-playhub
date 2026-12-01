@@ -9,7 +9,7 @@ PlayHub (marca Nutrinación) es educación nutricional y de cuidado de la salud 
 
 Este repositorio (`playhub-applications/`, remoto `esluidev/nutrinacion-playhub`) contiene las aplicaciones. Vive dentro del proyecto PlayHub (`../`), que no es un repositorio Git y reúne producto, storyboards, assets, UI Kit y el player de referencia; su entrada es `../AGENTS.md`.
 
-Estado: las tareas 001–011 están finalizadas (2026-11-03). La plataforma gira alrededor de la organización como única unidad de operación ([decisión 011](../docs/decisions/011-organizacion-como-unidad-de-operacion.md)): sin participantes. Después llegaron los programas, lugares, comunidades y grupos de audiencia ([tarea 021](../tasks/021-programas-y-reportes.md)), el catálogo del hogar ([tarea 022](../tasks/022-catalogo-del-hogar.md)) y la app del hogar ([tarea 025](../tasks/025-app-del-hogar.md)). Lo abierto está en las tareas 012–026; el estado y la prioridad de cada una, en su archivo. El siguiente objetivo lo fija Luis.
+Estado: las tareas 001–011 están finalizadas (2026-11-03). La plataforma gira alrededor de la organización como única unidad de operación ([decisión 011](../docs/decisions/011-organizacion-como-unidad-de-operacion.md)): sin participantes. Después llegaron los programas, lugares, comunidades y grupos de audiencia ([tarea 021](../tasks/021-programas-y-reportes.md)), el catálogo del hogar ([tarea 022](../tasks/022-catalogo-del-hogar.md)) y la app del hogar ([tarea 025](../tasks/025-app-del-hogar.md)). Desde el 2026-12-01 las apps están en producción ([tarea 012](../tasks/012-puesta-en-marcha-en-la-nube.md)) y las tareas 001–028 están finalizadas: lo que viene son correcciones, ajustes o mejoras sobre el producto funcionando, cada una en una tarea nueva. El siguiente objetivo lo fija Luis.
 
 ## Componentes y stack
 
@@ -22,7 +22,7 @@ Estado: las tareas 001–011 están finalizadas (2026-11-03). La plataforma gira
 | App del hogar | `apps/home` | Las familias ([tarea 025](../tasks/025-app-del-hogar.md)): los perfiles de los niños en el dispositivo, el catálogo del hogar con el runner incrustado en modo casa, unirse a un taller con `/code` y la cuenta opcional del adulto (de Supabase Auth, correo y PIN: [decisión 015](../docs/decisions/015-cuenta-del-hogar-en-supabase-auth.md); sus perfiles, por las funciones `hogar_*`) | Nuxt 4 SPA, densidad táctil: `apps/home/package.json` |
 | Backend | `supabase/` | Esquema, RLS, funciones del educador y del hogar, Storage y Edge Functions compartidos | Base `0001`–`0021` (reescrita el 2026-10-28, entonces sin comunidades ni hogar; las cuentas de educadores son la `0019` y la del hogar, la `0020` ([decisión 011](../docs/decisions/011-organizacion-como-unidad-de-operacion.md); modelo de [005](../docs/decisions/005-base-nueva-y-acceso-educador.md), [006](../docs/decisions/006-modelo-y-catalogo-desde-player.md) y [007](../docs/decisions/007-educador-hogar-y-ciclo-del-workshop.md)), seed y pruebas pgTAP autocontenidas; correo de invitaciones por Resend, [decisión 012](../docs/decisions/012-invitaciones-por-correo.md)) |
 
-Las apps comparten el kit por npm workspaces (`npm install` en la raíz, un solo lockfile) y cada una se despliega por separado, en su subdominio de `nutrinacion.com` (`admin.`, `educator.`, `player.` y, la app del hogar, `play.`). Su `AGENTS.md` (con `CLAUDE.md` como symlink) tiene sus reglas, estructura y comandos, y manda dentro de su carpeta. Topología y flujo: [docs/architecture.md](../docs/architecture.md).
+Las apps comparten el kit por npm workspaces (`npm install` en la raíz, un solo lockfile) y cada una se despliega por separado, en su subdominio de `nutrinacion.com` (`playmin.` Admin, `playdu.` Educators, `player.` Player y `play.` la app del hogar), en DigitalOcean App Platform: cada una es un componente con el origen en la raíz del monorepo y se compila con `--workspace apps/<app>`; Admin, Educators y la del hogar como sitio estático, Player como Web Service (pone `frame-ancestors`). La base es el proyecto «PlayHub» de Supabase ([`supabase/README.md`](../supabase/README.md)); cómo se montó, en la [tarea 012](../tasks/012-puesta-en-marcha-en-la-nube.md). Su `AGENTS.md` (con `CLAUDE.md` como symlink) tiene sus reglas, estructura y comandos, y manda dentro de su carpeta. Topología y flujo: [docs/architecture.md](../docs/architecture.md).
 
 ## Reglas particulares
 
@@ -81,13 +81,13 @@ Requisitos: Node 22 y npm, dependencias instaladas con `npm install` en la raíz
 
 ## Decisiones pendientes
 
-- **Despliegue:** con workspaces, cada app debe instalarse desde la raíz del monorepo; revisar la configuración de la plataforma antes del próximo despliegue.
+Ninguna registrada.
 
 ### Riesgos activos
 
-Heredados o detectados; cada uno pasa a una tarea cuando se aborde.
+Heredados o detectados; cada uno pasa a una tarea nueva cuando se aborde. Las tareas enlazadas están cerradas y guardan el detalle.
 
-- **Base y apps sin proyecto en la nube** ([tarea 012](../tasks/012-puesta-en-marcha-en-la-nube.md)): Las cuatro apps funcionan contra Supabase local, con las migraciones hasta `0021`. Falta decidir el hosting y, en el proyecto nuevo, pg_cron, la clave de Resend y el alta cerrada (`enable_signup = false`). El proyecto anterior de la nube tiene tablas abiertas a cualquier sesión (marcarse superadmin): es de prueba y se abandona.
+- **Puesta en marcha a medias** ([tarea 012](../tasks/012-puesta-en-marcha-en-la-nube.md)): Player, Admin y Educators llevan la llave `sb_publishable`, que las Edge Functions con `verify_jwt` rechazan sin sesión (hay que poner la anon JWT antigua y volver a desplegar); faltan la Site URL y los ajustes de Auth, la app del hogar en App Platform y el contenido en la nube (El Huevo registrado y sus audios en el bucket).
 - **Runner sin probar en un aula real** ([tarea 013](../tasks/013-runner-en-el-aula.md)): iPad y Android (audio sin toque extra, almacenamiento del iframe), sin conexión, voces y dispositivos reales; dentro de Educators aún salen los dispositivos de demostración.
 - **La guía no llega completa al educador** ([tarea 014](../tasks/014-guia-completa-para-el-educador.md)): ni la cabecera de la guía ni el material de cada escena.
 - **Pendientes menores** ([tarea 015](../tasks/015-pendientes-de-admin-y-educators.md)): corregir un cierre, el buscador ⌘K, colores por decidir, el borrado de una jornada no atómico y pruebas de las Edge Functions.

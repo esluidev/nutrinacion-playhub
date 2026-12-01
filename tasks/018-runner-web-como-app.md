@@ -1,6 +1,6 @@
 ---
 id: 018
-estado: haciendo
+estado: finalizada
 prioridad: alta
 creada: 2026-11-09
 ---
@@ -46,6 +46,8 @@ Entra el runner de Player (`apps/player/app/runner/`) y los efectos de pasar el 
 - [ ] QA de Luis en la tableta.
 
 ## Pendientes y siguiente paso
+
+**Cerrada el 2026-12-01.** Lo de abajo quedó sin hacer en esta tarea; si todavía hace falta, va en una tarea nueva.
 
 - **Probar en la tableta con el build de producción.** El 3001 es el servidor de desarrollo: carga el código a trozos, y parte del «aparece por partes» venía de ahí. El build ya está hecho (`apps/player/.output`). Lo levanta Luis: `npm --prefix apps/player run preview -- --port 3005 --host 0.0.0.0`, y en la tableta `http://192.168.101.2:3005/play/alimentacion/el-huevo?mode=educator&escena=origen`.
 - **La primera carga en un dispositivo.** Con todo en caché el marco aparece entero a los 0,4 s (medido). La primera vez tardó unos 3 s en este Mac: ahora se espera al motor de Rive (2,1 MB de wasm) antes de enseñar nada, donde antes se veía el marco al momento y la gallina llegaba después. Falta medir qué parte pesa (hay marcas `playhub:*` en `performance`) y decidir con Luis si lo primero debe esperar al personaje o entrar sin él cuando tarda. Un service worker lo dejaría instantáneo desde la segunda vez ([tarea 013](013-runner-en-el-aula.md)).
@@ -155,3 +157,4 @@ Entra el runner de Player (`apps/player/app/runner/`) y los efectos de pasar el 
   - Luis preguntó si Educators y la app del hogar irían mejor en Flutter (PWA ahora, nativa más adelante), con los juegos en web como están. Análisis con lo medido en la tarea 017: la fluidez del APK venía de que Flutter dibujaba el juego; con el juego en una WebView o un iframe se siente igual que hoy, y Flutter solo cambiaría el envoltorio. Como PWA, Flutter fue menos fluido en la tableta modesta y su arranque pesa unos 789 KB más 2,1–2,8 MB de motor, frente a 180 KB de Educators. Además pediría un segundo kit en Dart y QA doble, y revertiría la decisión 002.
   - Después preguntó por qué Nuxt y no Vue solo. Educators corre como SPA, sin servidor; de Nuxt usa la capa del kit (20 de sus 28 componentes), las rutas por archivos y su middleware, `useState`, `useHead` y `runtimeConfig`, todo con equivalente en Vue. Vue solo ahorraría unos 20 KB al arrancar (medido el 2026-11-10: 54 frente a 74 KB), pero el kit tendría que publicarse también como librería de Vue y el repositorio tendría dos convenciones.
   - Decisión de Luis: **Nuxt**, como PWA. Sin cambios de código.
+- 2026-12-01 07:50 — Finalizada por Luis («finalices todas las tareas abiertas»): las apps están en producción y lo que viene son correcciones, ajustes o mejoras, en tareas nuevas. Estado anterior: `haciendo`. Lo que quedaba en «Pendientes y siguiente paso» no se hizo aquí.

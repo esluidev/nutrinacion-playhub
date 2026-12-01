@@ -1,6 +1,6 @@
 ---
 id: 014
-estado: backlog
+estado: finalizada
 prioridad: media
 creada: 2026-11-03
 ---
@@ -31,8 +31,11 @@ Que el educador reciba toda la guía que escribe Platform, en la ficha y en el r
 
 ## Pendientes y siguiente paso
 
+**Cerrada el 2026-12-01.** Lo de abajo quedó sin hacer en esta tarea; si todavía hace falta, va en una tarea nueva.
+
 C4 y C5 se pueden hacer ya; las decisiones, con Luis.
 
 ## Log
 
 - 2026-11-03 15:06 — Creada al cerrar las tareas 001–011 (Luis: «finaliza todo y quita cosas del backlog, ordena las tareas»). Viene de C1, C4, C5, E5 y el hallazgo 1 de la 010. Comprobado en el código: `material` sigue fuera de `runner-contract.ts` y `0015` no devuelve la cabecera de la guía.
+- 2026-12-01 07:50 — Finalizada por Luis («finalices todas las tareas abiertas»): las apps están en producción y lo que viene son correcciones, ajustes o mejoras, en tareas nuevas. Estado anterior: `backlog`. Lo que quedaba en «Pendientes y siguiente paso» no se hizo aquí.

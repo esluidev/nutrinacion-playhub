@@ -1,6 +1,6 @@
 ---
 id: 019
-estado: haciendo
+estado: finalizada
 prioridad: alta
 creada: 2026-11-17
 ---
@@ -50,6 +50,8 @@ Fuera: la estructura de los textos y la narración del JSON de cada escena (lo s
 
 ## Pendientes y siguiente paso
 
+**Cerrada el 2026-12-01.** Lo de abajo quedó sin hacer en esta tarea; si todavía hace falta, va en una tarea nueva.
+
 - Elegir con Luis cómo entra un modelo: qué herramientas (estado, registrar o actualizar, escribir la guía, publicar) y con qué sesión.
 - Eliminar un storyboard que sí está en el build (uno registrado por error) no tiene botón: hoy solo se archiva. Añadirlo si hace falta.
 
@@ -61,3 +63,4 @@ Fuera: la estructura de los textos y la narración del JSON de cada escena (lo s
 - 2026-11-18 · Luis: la lista de Player estaba sobrecargada; todo lo de un storyboard se hace en su detalle. La lista queda con el buscador, los filtros «Categoría» y «Estado» como desplegables (los chips y el contador se van) y la tabla Storyboard · Categoría (antes «Eje») · Edición · Estado · Países · Guía. Se quitan «Releer la base» (la página lee la base al entrar; si falla, el aviso trae «Volver a leer»), «Registrar el pendiente», y «Actualizar» y «Probar» de cada fila. El kit: el menú de un filtro de barra (`UiSelect` `toolbar`) lleva arriba la leyenda de lo que filtra, en las tres apps. `apps/player`: `npm run typecheck` aprobado; `npm test` aprobado (12 archivos, 198 pruebas, con las de `pasaFiltroEstado`).
 - 2026-11-18 · QA de la lista en el navegador (Player en 3001, base local). En el panel estrecho «Desactualizado» se montaba sobre las banderas: la tabla del kit reparte el ancho a partes iguales, así que cada columna lleva un ancho fijo según lo que muestra; por debajo de unos 960 px la tabla se desplaza de lado en vez de aplastar el título. A 1280 × 800 cabe todo. Los dos filtros abren su menú con la leyenda arriba («Estado», «Categoría»); «Sin registrar» deja la tabla vacía con su aviso y «Publicado» devuelve El huevo; la fila abre el detalle, que dice «Categoría» en vez de «Eje». Sin errores en la consola. Aprobado. No probado: la leyenda en los filtros de Admin (mismo componente).
 - 2026-11-25 · Luis: el detalle del storyboard en Player tenía demasiada información y era difícil de entender y gestionar (la clave dos veces, slug, códigos entre paréntesis, rutas de carpetas, dos estados sin explicar, párrafos de ayuda y el formulario de publicación siempre abierto). Ahora: cabecera con el título, su estado de publicación y una línea de resumen, «Probar» y, solo si hace falta, «Registrar» o «Actualizar»; un aviso solo cuando hay algo que hacer con la base (con «Ver los cambios»); las escenas en dos tercios (plantilla en palabras, guía por idioma con ✓, escribir y probar); en un tercio la publicación para leer con «Editar» (`PublicacionDialog`), la guía con «Guía General» y los datos en palabras (`nombreSubcategoria`, `nombreEnfoque`, `nombrePlantilla`, con prueba) con su estado frente a la base. Typecheck y pruebas aprobados. Visto en el navegador con la sesión de Luis, en escritorio y tableta: el detalle, «Editar» (cerrado sin guardar), la lista que abre el detalle por clave y la guía de una escena; los países pasaron a etiquetas y la clave a una línea.
+- 2026-12-01 07:50 — Finalizada por Luis («finalices todas las tareas abiertas»): las apps están en producción y lo que viene son correcciones, ajustes o mejoras, en tareas nuevas. Estado anterior: `haciendo`. Lo que quedaba en «Pendientes y siguiente paso» no se hizo aquí.

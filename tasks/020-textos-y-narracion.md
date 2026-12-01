@@ -1,6 +1,6 @@
 ---
 id: 020
-estado: haciendo
+estado: finalizada
 prioridad: alta
 creada: 2026-11-18
 ---
@@ -34,6 +34,8 @@ Fuera: escribir los textos del huevo (qué se narra, el texto corto y la voz, de
 
 ## Pendientes y siguiente paso
 
+**Cerrada el 2026-12-01.** Lo de abajo quedó sin hacer en esta tarea; si todavía hace falta, va en una tarea nueva.
+
 - Los textos del huevo, con Luis, desde la guía: qué se narra en cada escena, el texto corto y la voz.
 - La voz del storyboard (`narration` en `storyboard.json`): motor, semilla y tono, a acordar con Luis antes de generar.
 - Un navegador puede no dejar sonar la narración de la primera escena hasta el primer toque: los navegadores bloquean el sonido que empieza sin que nadie haya tocado la página. Revisarlo cuando exista la app del hogar, que abre el runner tras un toque.
@@ -65,4 +67,4 @@ Fuera: escribir los textos del huevo (qué se narra, el texto corto y la voz, de
   - `npm test`, aprobado (13 archivos, 210 pruebas).
   - `npm run build`, aprobado.
   - En la raíz, `check-ui` y `check-context`, aprobados.
-
+- 2026-12-01 07:50 — Finalizada por Luis («finalices todas las tareas abiertas»): las apps están en producción y lo que viene son correcciones, ajustes o mejoras, en tareas nuevas. Estado anterior: `haciendo`. Lo que quedaba en «Pendientes y siguiente paso» no se hizo aquí.

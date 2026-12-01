@@ -1,6 +1,6 @@
 ---
 id: 021
-estado: haciendo
+estado: finalizada
 prioridad: alta
 creada: 2026-11-22
 ---
@@ -116,6 +116,8 @@ Fuera:
 
 ## Pendientes y siguiente paso
 
+**Cerrada el 2026-12-01.** Lo de abajo quedó sin hacer en esta tarea; si todavía hace falta, va en una tarea nueva.
+
 Empezar por la base. Antes de escribir las páginas, acordar con Luis:
 
 - **Dosis completa:** propuesta, 10 o más de 12 sesiones (alrededor del 80 %), una regla fija del reporte y no un campo del programa.
@@ -146,3 +148,4 @@ Relación con otras tareas: el borrado no atómico de la jornada de la [015](015
 - 2026-11-26 · A pedido de Luis, el taller 523 (GAFTXB) pasa de 8 a 3 dispositivos en la base local (`workshop_educadores` 393): los conectados al terminar, con la regla nueva.
 - 2026-11-26 · Luis: el total de asistentes es lo principal y las niñas y los niños, casi opcionales («¿qué pasa si un educador no se dio cuenta?»). El reporte pide «Asistentes» y, en una audiencia cerrada, debajo, «Niñas» y «Niños» opcionales: con uno, el otro es el resto (se ve en gris en su campo y se guarda); con los dos, tienen que sumar los asistentes, o sale «Las niñas y los niños no suman los asistentes.» (`desgloseDe`, con su prueba; `Contador` con `opcional` y `sugerido`). En la base, fuera el trigger que exigía el desglose en un grupo cerrado (0004; el check de «los dos o ninguno, y suman» sigue) y `educador_guardar_feedback` pone el resto de cualquiera de los dos (0006); aplicado en la base local, con sus pruebas en 02 y 06. Visto en el panel sin enviar.
 - 2026-11-26 · Luis: los botones de menos y más de los números del reporte saturaban la interfaz. `Contador` queda en un campo de número más ancho (160), con el teclado numérico y sin las flechas del navegador; el número sugerido sigue en gris. Visto en el panel sin enviar.
+- 2026-12-01 07:50 — Finalizada por Luis («finalices todas las tareas abiertas»): las apps están en producción y lo que viene son correcciones, ajustes o mejoras, en tareas nuevas. Estado anterior: `haciendo`. Lo que quedaba en «Pendientes y siguiente paso» no se hizo aquí.

@@ -1,6 +1,6 @@
 ---
 id: 016
-estado: haciendo
+estado: finalizada
 prioridad: alta
 creada: 2026-11-09
 ---
@@ -79,6 +79,8 @@ Decisiones acordadas con Luis:
 - [ ] 9 Despedida (compartida): no existe en el Player.
 
 ## Pendientes y siguiente paso
+
+**Cerrada el 2026-12-01.** Lo de abajo quedó sin hacer en esta tarea; si todavía hace falta, va en una tarea nueva.
 
 - **Suelos `suelo-corral`, `suelo-campo` y `suelo-estanque`:** son de prueba. Están en `playhub/assets/escenarios/` y en la librería, pero no en el catálogo de escenarios. Tienen que pasar por la aprobación de assets.
 - **Skill:** subir `playhub/skills/playhub-storyboard-games.zip` a claude.ai y quitar de ahí `playhub-scenery-design`.
@@ -496,3 +498,4 @@ Decisiones acordadas con Luis:
 - 2026-11-20 · Las preguntas de las ventanas de confirmar, iguales que la de reiniciar (Luis: «Sí, iguálalas»): «¿Salir del taller?», «¿Terminar el taller?» y «¿Quitar a {name}?»; en un dispositivo, «¿Salir del taller?» en lugar de «¿Sales del taller?»; en inglés, «Leave the workshop?» y «Finish the workshop?». En `i18n.ts` y en el player de referencia del laboratorio (`packages/ui/lab/player.js`, también reiniciar). `typecheck`, Vitest (229) y `lab:build`.
 - 2026-11-21 · En casa, Anterior y Siguiente con un ángulo (Luis: «las flechas actuales hacen parecer que es un botón de play y no de avanzar; tampoco pongas esa flecha típica, lo ideal sería algo parecido al angle de iOS»): `chevron-left` y `chevron-right` del kit, de 24 con un trazo de 3 (`RunnerFrame.vue`, `runner.css`). El Siguiente del taller sigue con el triángulo y Terminar con su check. Comprobado en una página sin ventana en casa (desactivado y activo) y en el taller; `typecheck`. Documentado en `PLAYER-DESIGN.md`.
 - 2026-11-21 · El ángulo también en el Siguiente del taller (Luis: «sí, también»). Para Guía se probaron en el pie el portapapeles y la brújula del kit; Luis se queda con el libro («el libro es mejor que los otros dos»).
+- 2026-12-01 07:50 — Finalizada por Luis («finalices todas las tareas abiertas»): las apps están en producción y lo que viene son correcciones, ajustes o mejoras, en tareas nuevas. Estado anterior: `haciendo`. Lo que quedaba en «Pendientes y siguiente paso» no se hizo aquí.

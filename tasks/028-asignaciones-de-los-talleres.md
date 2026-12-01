@@ -1,6 +1,6 @@
 ---
 id: 028
-estado: revision
+estado: finalizada
 prioridad: alta
 creada: 2026-11-29
 ---
@@ -76,6 +76,8 @@ Queda fuera: que conste un segundo educador acompañante en la misma asignación
 
 ## Pendientes y siguiente paso
 
+**Cerrada el 2026-12-01.** Lo de abajo quedó sin hacer en esta tarea; si todavía hace falta, va en una tarea nueva.
+
 - **Sin probar en el navegador:** ejecutar un taller y unirse con el código. Lo cubren las pruebas 07 y 10 de la base; probarlo aquí habría dejado un taller empezado que ya no se borra.
 - **QA de Luis:** un grupo de muchos educadores y el caso de pediatría (agregar asignaciones desde Admin a un mismo educador).
 - **Seed:** regenerado, pero no ejecutado sobre una base vacía. Se prueba con el próximo `supabase db reset` que Luis autorice.
@@ -131,3 +133,4 @@ Queda fuera: que conste un segundo educador acompañante en la misma asignación
   - Seed nuevo **no ejecutado** sobre una base vacía: choca con los datos reales de Luis y solo se prueba con un reset.
   - De paso queda resuelto el A1 de la tarea 026: lo empezado ya no cambia de fecha.
 - 2026-11-29 — Luis aprueba el modelo tras cuatro versiones: `workshops` es el taller; `workshop_educadores` pasa a `workshop_asignaciones`, con un solo educador, su lugar y su horario; sin tabla padre nueva. Base local: migración `0021`, 1 organización, 2 talleres, 2 asignaciones, 2 cierres y 2 conexiones.
+- 2026-12-01 07:50 — Finalizada por Luis («finalices todas las tareas abiertas»): las apps están en producción y lo que viene son correcciones, ajustes o mejoras, en tareas nuevas. Estado anterior: `revision`. Lo que quedaba en «Pendientes y siguiente paso» no se hizo aquí.

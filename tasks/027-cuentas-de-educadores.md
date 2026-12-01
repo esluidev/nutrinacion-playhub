@@ -1,6 +1,6 @@
 ---
 id: 027
-estado: haciendo
+estado: finalizada
 prioridad: alta
 creada: 2026-11-28
 ---
@@ -45,6 +45,8 @@ Fuera, por ahora:
 
 ## Pendientes y siguiente paso
 
+**Cerrada el 2026-12-01.** Lo de abajo quedó sin hacer en esta tarea; si todavía hace falta, va en una tarea nueva.
+
 - En local, el educador que ya existía quedó como «Sin invitación»: hay que enviársela desde Admin (su PIN anterior ya no existe).
 - En la nube ([tarea 012](012-puesta-en-marcha-en-la-nube.md)): desplegar las dos funciones nuevas y dejar la contraseña mínima en 6 sin requisitos (`supabase/README.md`).
 - Un educador que también entra a Admin tiene una sola credencial; quien nace como educador y pasa después a administrador entraría a Admin con su PIN. No se hizo nada especial: Admin ya acepta contraseñas de 6 caracteres. Si se quiere Admin más exigente, es pedirle más a la contraseña al crearla o cambiarla en Admin.
@@ -80,3 +82,4 @@ Fuera, por ahora:
 - 2026-11-28 16:16 — Luis decide sobre confirmar el correo en la cuenta del hogar: «Sí, déjala». Sin cambios de código: ya se confirma con el enlace. El porqué, en la [decisión 016](../docs/decisions/016-una-clave-y-olvide-mi-clave.md).
 - 2026-11-28 18:36 — Luis: «en algunas pantallas los formularios/tarjetas de acceso están centradas verticalmente y en otras no; sería de revisar todas las aplicaciones y todas las páginas relacionadas al sistema de autenticación». Medido en el navegador a 1280 × 800 (el hueco sobre la tarjeta y el de debajo): Admin (`/login`, `/recuperar`, `/clave` con enlace y vencido, `/invitacion` no válida), Educators (`/entrar`, `/pin`, `/clave`), Player (`/entrar`) y `/pais` del hogar ya estaban centradas: usan `UiAuthShell`, que centra. Las que no: las tres de la cuenta del hogar (`cuenta`, `cuenta/enlace`, `cuenta/clave`), que van en el layout `familia` y quedaban arriba, pegadas a la barra (28 px arriba, 353 abajo). Hecho: `my-auto` en su tarjeta; ahora quedan centradas bajo la barra (185 y 197 px; la diferencia es el relleno del layout), también a 375 × 812. Sin tocar, por no ser de acceso: «¿Quién juega?», «País e idioma» y «Nuevo perfil» desde «Agregar», del mismo layout, que siguen arriba. `typecheck` y `npm test` del hogar y `check-ui`: aprobado.
 - 2026-11-29 04:39 — Luis, sobre las otras tarjetas solas del hogar: «Sí, céntralas». Hecho con `my-auto` en la tarjeta: «¿Quién juega?» (`index`), «Nuevo perfil» desde «Agregar» (`perfiles/nuevo`) y «País e idioma» (`ajustes`), que además tenía el título fuera y la tarjeta a la izquierda y ahora es como sus hermanas (título dentro, `max-w-md`, centrada). También las dos del mismo patrón que encontré al revisar y que no había nombrado: «Editar perfil» (`perfiles/[id]`) y «Unirme a un taller» (`code`). Medido a 1280 × 800, hueco arriba y abajo: «¿Quién juega?» 256 y 268; «País e idioma» 230 y 242 (416 a cada lado); «Nuevo perfil» 52 y 64; «Editar perfil» 45 y 57; «Unirme a un taller» 239 y 251; los 12 px de diferencia son el relleno del layout. `typecheck` y `npm test` del hogar (34) y `check-ui`: aprobado. Sin capturas: el panel del navegador estaba oculto y no pinta. El dispositivo de prueba (país y un perfil, escritos en el almacenamiento de `127.0.0.1:3003`) quedó borrado.
+- 2026-12-01 07:50 — Finalizada por Luis («finalices todas las tareas abiertas»): las apps están en producción y lo que viene son correcciones, ajustes o mejoras, en tareas nuevas. Estado anterior: `haciendo`. Lo que quedaba en «Pendientes y siguiente paso» no se hizo aquí.

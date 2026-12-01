@@ -1,6 +1,6 @@
 ---
 id: 013
-estado: haciendo
+estado: finalizada
 prioridad: alta
 creada: 2026-11-03
 ---
@@ -43,6 +43,8 @@ Que un educador dé el taller con el runner incrustado en Educators en sus dispo
 - [ ] Un taller preparado se da sin red.
 
 ## Pendientes y siguiente paso
+
+**Cerrada el 2026-12-01.** Lo de abajo quedó sin hacer en esta tarea; si todavía hace falta, va en una tarea nueva.
 
 C2 y C3 en curso (2026-11-24): primero la base, después el dispositivo en Player, el panel del educador en el runner, Educators y el reporte. La prueba en teléfonos reales necesita la red local o el despliegue ([tarea 012](012-puesta-en-marcha-en-la-nube.md)). Las voces siguen pendientes de decisión de Luis.
 
@@ -97,3 +99,4 @@ C2 y C3 en curso (2026-11-24): primero la base, después el dispositivo en Playe
 - 2026-11-27 · Luis: la dirección bajo el QR, en negrita, sola (sin «y escribe el código») y con algo para copiarla; la lee gente que no es técnica. Va en una línea, en negrita, con el icono de copiar al lado sin caja de botón (check en lima al copiar). Nunca se corta: la columna del código pasa de 252 a 280 y una dirección más larga baja la letra hasta caber (probadas la IP del Wi‑Fi, una IP más larga y un dominio de producción). `copiarTexto` pasa de Admin al kit. Fuera el aviso de privacidad del pie de la columna.
 - 2026-11-27 · Luis: en una tableta Android unida por el QR, en Descubrimiento, un niño arrastró varias veces donde el juego no arrastra y saltó algo como una selección y una copia transparente de todo el juego que se quedó, solo con los bordes de las piezas (no era una captura ni un gesto de Android: no había capturas y los gestos no se parecían). Es como Chrome pinta una selección arrastrada cuando su contenido no se selecciona. El bloqueo de selección cubría el body y lo de dentro, pero no `html`, y el body mide 0 de alto (el marco es fijo): una selección podía abarcar la página entera y quedarse aunque se tocara el tablero (comprobado en el escritorio, donde no se arrastra). Ahora la raíz tampoco se selecciona, ninguna selección empieza (`selectstart`) y la que hubiera se borra al tocar; los campos de texto sí. No se pudo reproducir en Android aquí: falta probarlo en esa tableta.
 - 2026-11-29 · Luis decidió las voces (C6): se generan (la voz del navegador cambia entre navegadores), en MP3 a 48 kbps y en mono (≈ 1,1 MB por storyboard e idioma), en un bucket de Supabase llamado `audios` («solo audios»: `narracion` no decía qué guarda), con una versión entendible en el nombre (`<clave>-v2.mp3`) para que un aparato nunca use una vieja, y bajadas por escena con su contenido. Hecho: 0026 crea `audios` (MP3, 1 MB por archivo, escribe el superadmin) y quita `narracion`; `generate_audio.py` graba con VoiceBox, convierte con ffmpeg, sube con la llave de servicio, borra la versión anterior y lo que ya no se usa, y anota todo en `audio.manifest.json` del storyboard; el runner deja de buscar audios en el build (`audio/voces.ts`), carga el manifiesto al abrir, en casa baja las de cada escena al prepararla (en el taller, al pulsar «Escuchar»; con el sonido apagado, nada) y, si una no llega en 2,5 s, habla el navegador en el idioma del storyboard; la app instalada las guarda en su propia reserva (`guardarAlUsar` del kit). Verificado: Vitest (276), typecheck, subir, reemplazar por la v2 y borrar en el bucket local, y en el Player una voz de prueba bajada del bucket y reproducida con «Escuchar» sin la voz del navegador (después borrada). Sin probar: grabar con VoiceBox (no tenía el modelo cargado y las grabaciones se quedaban en «generando»). Falta revisar los textos del huevo, ponerles sus claves `audio` y grabarlos.
+- 2026-12-01 07:50 — Finalizada por Luis («finalices todas las tareas abiertas»): las apps están en producción y lo que viene son correcciones, ajustes o mejoras, en tareas nuevas. Estado anterior: `haciendo`. Lo que quedaba en «Pendientes y siguiente paso» no se hizo aquí.

@@ -1,6 +1,6 @@
 ---
 id: 017
-estado: haciendo
+estado: finalizada
 prioridad: alta
 creada: 2026-11-09
 ---
@@ -42,6 +42,8 @@ Fuera: las demás plantillas, la sesión con dispositivos, la narración, el con
 - [ ] QA de Luis en la tableta.
 
 ## Pendientes y siguiente paso
+
+**Cerrada el 2026-12-01.** Lo de abajo quedó sin hacer en esta tarea; si todavía hace falta, va en una tarea nueva.
 
 - **Borrada el 2026-11-16, a petición de Luis** («elimina la aplicación de flutter que está ahí sin ser usada»): `apps/runner-flutter` y sus tres entradas en `.claude/launch.json`. Nunca estuvo en Git (la carpeta entera quedó fuera de los commits); se movió a la Papelera del Mac, de donde Luis la puede vaciar o recuperar. El runner sigue en web ([tarea 018](018-runner-web-como-app.md)).
 - **Hecho — QA en la tableta modesta, segunda vuelta:** comparar `:3003` (optimizada) y `:3004` (WebAssembly) con `:3001/play/alimentacion/el-huevo?mode=educator&escena=origen`. Por la IP de la wifi del Mac (`http://192.168.101.2:…`): Tailscale ya no está instalado en este equipo.
@@ -90,3 +92,4 @@ Fuera: las demás plantillas, la sesión con dispositivos, la narración, el con
   - En el simulador, el primer toque tras una pausa se pierde también en los botones del propio Safari: es del simulador, no de la app.
   - **No dice nada de la fluidez:** el simulador usa el procesador del Mac. Falta un dispositivo Apple real, abriendo `http://192.168.101.2:3003/`.
   - Sin commit.
+- 2026-12-01 07:50 — Finalizada por Luis («finalices todas las tareas abiertas»): las apps están en producción y lo que viene son correcciones, ajustes o mejoras, en tareas nuevas. Estado anterior: `haciendo`. Lo que quedaba en «Pendientes y siguiente paso» no se hizo aquí.
