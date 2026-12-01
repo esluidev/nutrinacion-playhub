@@ -8,7 +8,7 @@
          día, una tarjeta con las asignaciones de ese día. Las que se cruzan van en filas distintas y las que no, comparten
          fila (filasDeBandas). Así la fecha nunca se separa de su columna. -->
     <div class="hidden lg:block">
-      <div class="grid grid-cols-7 gap-x-3" :style="{ gridTemplateRows: `auto repeat(${filasDeJornadas}, auto) minmax(420px, 1fr)` }">
+      <div class="grid grid-cols-7 gap-x-3" :style="{ gridTemplateRows: filasDeLaRejilla }">
         <!-- La bandeja de cada día, de arriba abajo: el fondo de su fecha, sus jornadas y sus talleres -->
         <div
           v-for="(day, i) in weekDays"
@@ -155,6 +155,10 @@ const resaltada = ref<string | null>(null)
 
 // Cuántas filas de jornadas lleva la semana (0 si no hay ninguna).
 const filasDeJornadas = computed(() => Math.max(0, ...weekBands.value.map(b => b.fila)))
+// Las filas de la rejilla: la de las fechas, una por fila de bandas y la de los talleres. Sin bandas no se escribe
+// `repeat(0, auto)`, que no es CSS válido: el navegador descartaba la plantilla entera y la bandeja de cada día se quedaba
+// en la fila de su fecha, sin llegar hasta abajo.
+const filasDeLaRejilla = computed(() => ['auto', ...Array<string>(filasDeJornadas.value).fill('auto'), 'minmax(420px, 1fr)'].join(' '))
 
 const dragOverDate = ref<string | null>(null)
 
